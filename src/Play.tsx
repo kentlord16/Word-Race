@@ -150,6 +150,13 @@ export function Play(props: Props) {
     return () => clearTimeout(t);
   }, [bonusBanner]);
 
+  // A daily tower saved under an older, taller goal may already be past the
+  // top: count it as climbed.
+  useEffect(() => {
+    if (goal && solvedCount >= goal && !outcome) finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 3 · 2 · 1
   useEffect(() => {
     if (count === 0 || paused) return;

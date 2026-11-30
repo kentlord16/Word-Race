@@ -6,7 +6,7 @@ Two word-guessing games, built for speed and bragging rights.
 
 ## Modes
 
-- **🏗️ Daily tower** (the main event): climb 8 floors, one word each, from 3 letters up to 10. No clock — come back whenever you like; progress saves after every guess. Miss a word and the tower falls. Same words for everyone each day.
+- **🏗️ Daily tower** (the main event): climb 7 floors, one word each, from 3 letters up to 9. No clock — come back whenever you like; progress saves after every guess. Miss a word and the tower falls. Same words for everyone each day.
 - **🔥 Streaks:** reach the top on consecutive days to build a streak. The home screen shows your streak, your last 7 days and when the next tower goes up.
 - **⚡ Daily race:** one 3-minute race a day, five-letter words, same for everyone.
 - **Quick play:** Tower (3 → 10 letters, then a level up) or Race (five letters), in 3 or 5 minutes, with a best score for each. Missed or skipped words are replaced by a fresh word of the same length.

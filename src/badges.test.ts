@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BADGES, NO_STATS, addGame, newlyEarned, nextStreakTarget, runOfDays } from './badges';
-import { type Board, type Result, TOWER_LENGTHS } from './game';
+import { type Board, DAILY_LENGTHS, type Result } from './game';
 
 const b = (word: string, solved: boolean, guesses = 3, extra: Partial<Board> = {}): Board => ({ word, solved, guesses, ...extra });
 const race = (boards: Board[], extra: Partial<Result> = {}): Result => ({ kind: 'race', seed: 's', minutes: 3, boards, powers: [], ...extra });
@@ -26,9 +26,9 @@ describe('addGame', () => {
   });
 
   it('scores a daily tower climbed to the top, flawless or not', () => {
-    const boards = TOWER_LENGTHS.map((n) => b('x'.repeat(n), true));
+    const boards = DAILY_LENGTHS.map((n) => b('x'.repeat(n), true));
     const flawless = addGame(NO_STATS, { ...ctx, result: { kind: 'tower', seed: 't', minutes: null, daily: 3, powers: [], boards } });
-    expect([flawless.topOuts, flawless.flawless, flawless.longest]).toEqual([1, 1, 10]);
+    expect([flawless.topOuts, flawless.flawless, flawless.longest]).toEqual([1, 1, 9]);
     const helped = addGame(NO_STATS, { ...ctx, result: { kind: 'tower', seed: 't', minutes: null, daily: 3, powers: ['letter'], boards } });
     expect([helped.topOuts, helped.flawless]).toEqual([1, 0]);
   });

@@ -3,6 +3,7 @@ import {
   type Board,
   type Challenge,
   DAILY_FLOORS,
+  DAILY_LENGTHS,
   DAILY_RACE_MINUTES,
   type DayResult,
   KINDS,
@@ -406,7 +407,7 @@ function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Six guesses a word (seven for 9- and 10-letter words). <b>Daily tower</b>: climb 8 floors, from 3 letters to 10, with no clock. Miss a word and the
+        Six guesses a word (seven for 9- and 10-letter words). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a word and the
         tower falls. Reach the top every day to build a streak.
       </p>
       <p className="muted">
@@ -445,8 +446,8 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
     : fell
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
       : tower && (floors > 0 || tower.guesses.length > 0)
-        ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${TOWER_LENGTHS[floors]} letters`
-        : `${DAILY_FLOORS} floors · 3 to 10 letters · no clock`;
+        ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
+        : `${DAILY_FLOORS} floors · 3 to ${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · no clock`;
 
   return (
     <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
@@ -463,7 +464,7 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
       </header>
 
       <div className="climb" aria-hidden="true">
-        {TOWER_LENGTHS.map((n, i) => (
+        {DAILY_LENGTHS.map((n, i) => (
           <i
             key={n}
             className={i < floors ? 'built' : fell && i === floors ? 'fell' : !tower?.done && i === floors ? 'now' : ''}

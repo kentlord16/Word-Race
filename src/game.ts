@@ -11,8 +11,9 @@ export type Minutes = (typeof MODES)[number];
 /** Tower climbs through these lengths; a timed tower then starts over, one level up. */
 export const TOWER_LENGTHS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const RACE_LENGTH = 5;
-/** The daily tower is one climb to the top: 3 letters up to 10. */
-export const DAILY_FLOORS = TOWER_LENGTHS.length;
+/** The daily tower is one climb to the top: 7 floors, 3 letters up to 9. */
+export const DAILY_FLOORS = 7;
+export const DAILY_LENGTHS = TOWER_LENGTHS.slice(0, DAILY_FLOORS);
 
 export type Kind = 'tower' | 'race';
 export const KINDS: Kind[] = ['tower', 'race'];

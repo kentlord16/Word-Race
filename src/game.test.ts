@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DAILY_LENGTHS,
   TOWER_LENGTHS,
   compareScores,
   dailyNumber,
@@ -180,15 +181,15 @@ describe('runs and sharing', () => {
       4,
     );
     expect(text).toContain('Word Tower Daily #3');
-    expect(text).toContain('I climbed 2/8 floors');
+    expect(text).toContain('I climbed 2/7 floors');
     expect(text).toContain('💡 used · 🔥 4-day streak');
     expect(text.indexOf('🟨🟨🟨🟨')).toBeLessThan(text.indexOf('🟩🟩🟩'));
   });
 
   it('crowns a daily tower climbed to the top', () => {
-    const boards = TOWER_LENGTHS.map((n) => board('x'.repeat(n), true));
+    const boards = DAILY_LENGTHS.map((n) => board('x'.repeat(n), true));
     const text = shareText({ kind: 'tower', seed: 'tower3', minutes: null, daily: 3, powers: [], boards });
-    expect(text).toContain('🏆 I reached the top! 8/8');
+    expect(text).toContain('🏆 I reached the top! 7/7');
     expect(text).toContain('No power-ups');
   });
 });
