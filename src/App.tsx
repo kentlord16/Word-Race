@@ -26,6 +26,7 @@ import {
   streakOf,
   unit,
 } from './game';
+import { BADGES, type Badge, GROUPS, type Progress as BadgeProgress, addGame, isEarned, newlyEarned, nextStreakTarget } from './badges';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -33,7 +34,22 @@ import { type DailyTower, type Saved, bestKey, load, save } from './store';
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score };
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[] }
+  | { name: 'badges' };
+
+const progressOf = (s: Saved): BadgeProgress => ({
+  stats: s.stats,
+  solved: s.solved,
+  best: s.best,
+  bestStreak: bestStreakOf(s.history),
+});
+
+/** Record any badges the player has now earned; returns the saved data and what's new. */
+function award(s: Saved, today: number): [Saved, Badge[]] {
+  const fresh = newlyEarned(progressOf(s), s.badges);
+  if (!fresh.length) return [s, []];
+  return [{ ...s, badges: { ...s.badges, ...Object.fromEntries(fresh.map((b) => [b.id, today])) } }, fresh];
+}
 
 const KIND_INFO: Record<Kind, { title: string; icon: string; blurb: string }> = {
   tower: { title: 'Tower', icon: '🏗️', blurb: '3 to 10 letters. Every word is a floor.' },
@@ -41,7 +57,8 @@ const KIND_INFO: Record<Kind, { title: string; icon: string; blurb: string }> = 
 };
 
 export function App() {
-  const [saved, setSaved] = useState(load);
+  // Badges already earned before they existed (or on another version) are recorded quietly.
+  const [saved, setSaved] = useState(() => award(load(), dailyNumber())[0]);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
 
@@ -109,23 +126,38 @@ export function App() {
     const key = result.minutes && !result.daily ? bestKey(result.kind, result.minutes) : null;
     const best = key ? saved.best[key] : undefined;
     const newBest = !!key && score.solved > 0 && (!best || compareScores(score, best) > 0);
-    const dailyTower = result.daily && result.kind === 'tower';
-    setSaved((s) => ({
-      ...s,
-      games: s.games + 1,
-      solved: s.solved + score.solved,
-      ...(newBest && key && { best: { ...s.best, [key]: score } }),
-      ...(result.daily && result.kind === 'race' && { dailyRace: { day: result.daily, solved: score.solved } }),
+    const dailyTower = !!result.daily && result.kind === 'tower';
+    const dailyRace = !!result.daily && result.kind === 'race';
+    const raceHistory = dailyRace ? { ...saved.raceHistory, [result.daily!]: score.solved } : saved.raceHistory;
+    const otherDailyDone = dailyTower ? saved.dailyRace?.day === today : dailyRace && !!saved.dailyTower?.done && saved.dailyTower.day === today;
+
+    const next: Saved = {
+      ...saved,
+      games: saved.games + 1,
+      solved: saved.solved + score.solved,
+      raceHistory,
+      stats: addGame(saved.stats, { result, challenge: from, otherDailyDone, raceHistory }),
+      ...(newBest && key && { best: { ...saved.best, [key]: score } }),
+      ...(dailyRace && { dailyRace: { day: result.daily!, solved: score.solved } }),
       ...(dailyTower && {
         dailyTower: { day: result.daily!, boards: result.boards, guesses: [], powers: result.powers, boost: NO_BOOST, done: true },
         history: {
-          ...s.history,
+          ...saved.history,
           [result.daily!]: { floors: score.solved, top: score.solved >= DAILY_FLOORS, powers: result.powers.length },
         },
       }),
-    }));
+    };
+    const [withBadges, badges] = award(next, today);
+    setSaved(withBadges);
     if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges });
+  }
+
+  /** Count a share; returns any badge it earned. */
+  function shared(): Badge[] {
+    const [next, badges] = award({ ...saved, stats: { ...saved.stats, shares: saved.stats.shares + 1 } }, today);
+    setSaved(next);
+    return badges;
   }
 
   if (screen.name === 'play') {
@@ -160,6 +192,7 @@ export function App() {
         {...screen}
         name={saved.name}
         onName={(name) => update({ name })}
+        onShared={shared}
         streak={streakOf(saved.history, today)}
         bestStreak={bestStreakOf(saved.history)}
         againLabel={result.daily ? `Play a ${againMinutes}-min ${KIND_INFO[result.kind].title.toLowerCase()}` : 'Play again'}
@@ -169,9 +202,14 @@ export function App() {
     );
   }
 
+  if (screen.name === 'badges') {
+    return <Badges saved={saved} onBack={() => setScreen({ name: 'home' })} />;
+  }
+
   return (
     <Home
       saved={saved}
+      onBadges={() => setScreen({ name: 'badges' })}
       today={today}
       update={update}
       challenge={challenge}
@@ -207,9 +245,10 @@ interface HomeProps {
   onDecline: () => void;
   onStart: (kind: Kind, minutes: Minutes, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
+  onBadges: () => void;
 }
 
-function Home({ saved, today, update, challenge, onDecline, onStart, onDaily }: HomeProps) {
+function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, onBadges }: HomeProps) {
   const [showHow, setShowHow] = useState(saved.games === 0);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
@@ -284,6 +323,8 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily }: 
           </svg>
         )}
       </button>
+
+      <BadgesRow saved={saved} onOpen={onBadges} />
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">
@@ -450,8 +491,110 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
         </p>
       )}
 
+      <StreakTarget today={today} history={history} />
       <Week today={today} history={history} />
     </section>
+  );
+}
+
+/** The next streak milestone, and the date you'd reach it. */
+function StreakTarget({ today, history }: { today: number; history: Record<number, DayResult> }) {
+  const streak = streakOf(history, today);
+  const doneToday = !!history[today]?.top;
+  if (history[today] && !doneToday) return null;
+  const { target, day } = nextStreakTarget(streak, today, doneToday);
+  const date = dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return (
+    <p className="streak-target">
+      🎯 <b>{target}-day streak</b> on {date}
+      {streak > 0 && <small> · {target - streak} to go</small>}
+    </p>
+  );
+}
+
+function BadgesRow({ saved, onOpen }: { saved: Saved; onOpen: () => void }) {
+  const earned = BADGES.filter((b) => saved.badges[b.id]).sort((a, b) => saved.badges[b.id] - saved.badges[a.id]);
+  return (
+    <button className="badges-row" onClick={onOpen}>
+      <span className="daily-icon" aria-hidden="true">
+        🏅
+      </span>
+      <span className="daily-text">
+        <strong>Badges</strong>
+        <small>
+          {earned.length} of {BADGES.length} earned
+        </small>
+      </span>
+      <span className="badge-peek" aria-hidden="true">
+        {earned.slice(0, 3).map((b) => (
+          <i key={b.id}>{b.icon}</i>
+        ))}
+      </span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
+}
+
+/** Every badge, grouped, with progress toward the ones still locked. */
+function Badges({ saved, onBack }: { saved: Saved; onBack: () => void }) {
+  const progress = progressOf(saved);
+  const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
+  return (
+    <main className="screen badges-screen">
+      <header className="badges-head">
+        <button className="icon-btn" onClick={onBack} aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <h1>Badges</h1>
+        <span className="badges-count">
+          {earned}/{BADGES.length}
+        </span>
+      </header>
+      <div className="badges-meter" aria-hidden="true">
+        <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
+      </div>
+      {GROUPS.map((group) => (
+        <section key={group} className="badge-group" aria-labelledby={`g-${group}`}>
+          <h2 id={`g-${group}`} className="section-title">
+            {group}
+          </h2>
+          <ul className="badge-grid">
+            {BADGES.filter((b) => b.group === group).map((b) => {
+              const day = saved.badges[b.id];
+              const value = Math.min(b.value(progress), b.target);
+              return (
+                <li key={b.id} className={`badge${day ? ' earned' : ''}`}>
+                  <span className="badge-icon" aria-hidden="true">
+                    {b.icon}
+                  </span>
+                  <strong>{b.name}</strong>
+                  <small>{b.desc}</small>
+                  {day ? (
+                    <span className="badge-date">
+                      ✓ {dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </span>
+                  ) : b.target > 1 ? (
+                    <span className="badge-progress" aria-label={`${value} of ${b.target}`}>
+                      <i style={{ transform: `scaleX(${value / b.target})` }} />
+                      <em>
+                        {value}/{b.target}
+                        {b.unit ? ` ${b.unit}` : ''}
+                      </em>
+                    </span>
+                  ) : (
+                    <span className="badge-date locked">Locked</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </main>
   );
 }
 
@@ -494,8 +637,10 @@ interface DoneProps {
   challenge: Challenge | null;
   newBest: boolean;
   best?: Score;
+  badges: Badge[];
   name: string;
   onName: (name: string) => void;
+  onShared: () => Badge[];
   streak: number;
   bestStreak: number;
   againLabel: string;
@@ -505,6 +650,12 @@ interface DoneProps {
 
 function Done(props: DoneProps) {
   const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, onAgain, onHome } = props;
+  const [badges, setBadges] = useState(props.badges);
+  useEffect(() => {
+    if (!props.badges.length) return;
+    const t = setTimeout(() => sfx.badge(), 900);
+    return () => clearTimeout(t);
+  }, [props.badges.length]);
   const score = scoreOf(result);
   const shown = useCountUp(score.solved);
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
@@ -554,6 +705,11 @@ function Done(props: DoneProps) {
       ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes!, name: name.trim(), ...score })}`
       : base;
     const text = shareText(result, dailyTower ? streak : 0);
+    const earned = props.onShared();
+    if (earned.length) {
+      setBadges([...badges, ...earned]);
+      sfx.badge();
+    }
     try {
       if (navigator.share) return await navigator.share({ title: tower ? 'Word Tower' : 'Word Race', text, url });
       await navigator.clipboard.writeText(`${text}\n${url}`);
@@ -626,6 +782,8 @@ function Done(props: DoneProps) {
         </p>
       )}
 
+      {badges.length > 0 && <NewBadges badges={badges} />}
+
       {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
       <GotAway boards={result.boards} unfinished={result.unfinished} />
 
@@ -657,6 +815,23 @@ function Done(props: DoneProps) {
 
       {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
     </main>
+  );
+}
+
+function NewBadges({ badges }: { badges: Badge[] }) {
+  return (
+    <section className="new-badges" aria-label="New badges">
+      <h3>{badges.length === 1 ? 'New badge!' : `${badges.length} new badges!`}</h3>
+      <ul>
+        {badges.map((b, i) => (
+          <li key={b.id} style={{ '--n': i } as CSSProperties}>
+            <span aria-hidden="true">{b.icon}</span>
+            <strong>{b.name}</strong>
+            <small>{b.desc}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

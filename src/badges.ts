@@ -1,0 +1,165 @@
+// Achievements. Each badge reads one number from the player's stats and
+// unlocks when it reaches the badge's target, so progress bars come for free.
+import { DAILY_FLOORS, type Result, type Score, baseGuesses, compareScores, scoreOf } from './game';
+
+export interface Stats {
+  /** Head-to-head challenges won. */
+  wins: number;
+  shares: number;
+  /** Daily towers climbed to the top, and how many of those used no power-ups. */
+  topOuts: number;
+  flawless: number;
+  holeInOnes: number;
+  clutches: number;
+  /** Longest word solved. */
+  longest: number;
+  /** Fastest solve in a timed game, in ms (0 = none yet). */
+  fastest: number;
+  /** Most words solved in the first 30 seconds of a timed game. */
+  quickStart: number;
+  /** Days both dailies were finished. */
+  doubles: number;
+  /** Most daily races played on consecutive days. */
+  raceStreak: number;
+}
+
+export const NO_STATS: Stats = {
+  wins: 0,
+  shares: 0,
+  topOuts: 0,
+  flawless: 0,
+  holeInOnes: 0,
+  clutches: 0,
+  longest: 0,
+  fastest: 0,
+  quickStart: 0,
+  doubles: 0,
+  raceStreak: 0,
+};
+
+/** Everything badges can look at. */
+export interface Progress {
+  stats: Stats;
+  solved: number;
+  best: Record<string, Score>;
+  bestStreak: number;
+}
+
+export type Group = 'Daily' | 'Tower' | 'Race' | 'Head to head' | 'Skill' | 'Milestones';
+export const GROUPS: Group[] = ['Daily', 'Tower', 'Race', 'Head to head', 'Skill', 'Milestones'];
+
+export interface Badge {
+  id: string;
+  group: Group;
+  icon: string;
+  name: string;
+  desc: string;
+  target: number;
+  value: (p: Progress) => number;
+  /** How to show progress, e.g. "4/7 days". */
+  unit?: string;
+}
+
+const best = (p: Progress, key: string) => p.best[key]?.solved ?? 0;
+
+export const BADGES: Badge[] = [
+  // Daily
+  { id: 'top-out', group: 'Daily', icon: '🏆', name: 'Top Out', desc: 'Reach the top of a daily tower', target: 1, value: (p) => p.stats.topOuts },
+  { id: 'flawless', group: 'Daily', icon: '💎', name: 'Flawless', desc: 'Reach the top with no power-ups', target: 1, value: (p) => p.stats.flawless },
+  { id: 'streak-3', group: 'Daily', icon: '🔥', name: 'On a Roll', desc: 'Reach the top 3 days in a row', target: 3, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-7', group: 'Daily', icon: '🌟', name: 'Week Warrior', desc: 'Reach the top 7 days in a row', target: 7, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-14', group: 'Daily', icon: '🚀', name: 'Fortnight', desc: 'Reach the top 14 days in a row', target: 14, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-30', group: 'Daily', icon: '👑', name: 'Unstoppable', desc: 'Reach the top 30 days in a row', target: 30, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'race-streak', group: 'Daily', icon: '📅', name: 'Regular', desc: 'Play the daily race 7 days in a row', target: 7, unit: 'days', value: (p) => p.stats.raceStreak },
+  { id: 'double', group: 'Daily', icon: '🎯', name: 'Daily Double', desc: 'Finish both dailies in one day', target: 1, value: (p) => p.stats.doubles },
+
+  // Tower
+  { id: 'first-floor', group: 'Tower', icon: '🧱', name: 'First Floor', desc: 'Solve your first word', target: 1, value: (p) => p.solved },
+  { id: 'ten-letters', group: 'Tower', icon: '📏', name: 'Ten Letters', desc: 'Solve a 10-letter word', target: 10, unit: 'letters', value: (p) => p.stats.longest },
+  { id: 'sky-high', group: 'Tower', icon: '🏙️', name: 'Sky High', desc: 'Build 6 floors in a 3-minute tower', target: 6, unit: 'floors', value: (p) => best(p, 'tower-3') },
+  { id: 'level-two', group: 'Tower', icon: '🛸', name: 'Level Two', desc: 'Climb past the 10-letter floor in a timed tower', target: 9, unit: 'floors', value: (p) => Math.max(best(p, 'tower-3'), best(p, 'tower-5')) },
+
+  // Race
+  { id: 'speed-demon', group: 'Race', icon: '⚡', name: 'Speed Demon', desc: 'Solve a word in under 10 seconds', target: 1, value: (p) => (p.stats.fastest > 0 && p.stats.fastest < 10_000 ? 1 : 0) },
+  { id: 'sprinter', group: 'Race', icon: '🏃', name: 'Sprinter', desc: 'Solve 3 words in the first 30 seconds', target: 3, unit: 'words', value: (p) => p.stats.quickStart },
+  { id: 'fast-lane', group: 'Race', icon: '🏎️', name: 'Fast Lane', desc: 'Solve 8 words in a 3-minute race', target: 8, unit: 'words', value: (p) => best(p, 'race-3') },
+  { id: 'marathoner', group: 'Race', icon: '🏅', name: 'Marathoner', desc: 'Solve 12 words in a 5-minute race', target: 12, unit: 'words', value: (p) => best(p, 'race-5') },
+
+  // Head to head
+  { id: 'first-win', group: 'Head to head', icon: '🥊', name: 'Challenger', desc: 'Win a head-to-head challenge', target: 1, value: (p) => p.stats.wins },
+  { id: 'wins-10', group: 'Head to head', icon: '🥇', name: 'Champion', desc: 'Win 10 head-to-head challenges', target: 10, unit: 'wins', value: (p) => p.stats.wins },
+  { id: 'wins-25', group: 'Head to head', icon: '🏟️', name: 'Legend', desc: 'Win 25 head-to-head challenges', target: 25, unit: 'wins', value: (p) => p.stats.wins },
+  { id: 'show-off', group: 'Head to head', icon: '📣', name: 'Show-off', desc: 'Share a result with a friend', target: 1, value: (p) => p.stats.shares },
+
+  // Skill
+  { id: 'hole-in-one', group: 'Skill', icon: '⛳', name: 'Hole in One', desc: 'Solve a word on your first guess', target: 1, value: (p) => p.stats.holeInOnes },
+  { id: 'clutch', group: 'Skill', icon: '😅', name: 'Clutch', desc: 'Solve a word on an Extra guess', target: 1, value: (p) => p.stats.clutches },
+
+  // Milestones
+  { id: 'words-100', group: 'Milestones', icon: '📚', name: 'Bookworm', desc: 'Crack 100 words', target: 100, unit: 'words', value: (p) => p.solved },
+  { id: 'words-500', group: 'Milestones', icon: '🧠', name: 'Wordsmith', desc: 'Crack 500 words', target: 500, unit: 'words', value: (p) => p.solved },
+  { id: 'words-1000', group: 'Milestones', icon: '🦉', name: 'Lexicon', desc: 'Crack 1,000 words', target: 1000, unit: 'words', value: (p) => p.solved },
+];
+
+export const isEarned = (b: Badge, p: Progress) => b.value(p) >= b.target;
+
+/** Badges earned now that weren't already recorded. */
+export const newlyEarned = (p: Progress, recorded: Record<string, number>) =>
+  BADGES.filter((b) => !recorded[b.id] && isEarned(b, p));
+
+export interface GameContext {
+  result: Result;
+  /** The challenge this game answered, if any. */
+  challenge?: Score | null;
+  /** Today's daily race was also finished (for Daily Double). */
+  otherDailyDone: boolean;
+  raceHistory: Record<number, number>;
+}
+
+/** Fold one finished game into the stats. */
+export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceHistory }: GameContext): Stats {
+  const solved = result.boards.filter((b) => b.solved);
+  const score = scoreOf(result);
+  const timedSolves = solved.filter((b) => result.minutes && b.ms !== undefined).map((b) => b.ms!);
+  const quick = result.minutes ? solved.filter((b) => b.at !== undefined && b.at <= 30_000).length : 0;
+  const dailyTower = result.kind === 'tower' && !!result.daily;
+  const top = dailyTower && score.solved >= DAILY_FLOORS;
+  const fastest = Math.min(...[stats.fastest || Infinity, ...timedSolves]);
+  return {
+    ...stats,
+    wins: stats.wins + (challenge && compareScores(score, challenge) > 0 ? 1 : 0),
+    topOuts: stats.topOuts + (top ? 1 : 0),
+    flawless: stats.flawless + (top && result.powers.length === 0 ? 1 : 0),
+    holeInOnes: stats.holeInOnes + solved.filter((b) => b.guesses === 1).length,
+    clutches: stats.clutches + solved.filter((b) => b.guesses > baseGuesses(b.word.length)).length,
+    longest: Math.max(stats.longest, ...solved.map((b) => b.word.length)),
+    fastest: Number.isFinite(fastest) ? fastest : 0,
+    quickStart: Math.max(stats.quickStart, quick),
+    doubles: stats.doubles + (result.daily && otherDailyDone ? 1 : 0),
+    raceStreak: Math.max(stats.raceStreak, runOfDays(raceHistory)),
+  };
+}
+
+/** Longest run of consecutive day numbers in a history. */
+export function runOfDays(history: Record<number, unknown>): number {
+  let best = 0;
+  for (const day of Object.keys(history).map(Number)) {
+    if (history[day - 1] !== undefined) continue;
+    let n = 0;
+    while (history[day + n] !== undefined) n++;
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
+const STREAK_TARGETS = [3, 7, 14, 30, 50, 100, 365];
+
+/**
+ * The next streak milestone and the day you'd hit it by reaching the top every
+ * day from now. `doneToday` is whether today's tower already counts.
+ */
+export function nextStreakTarget(streak: number, today: number, doneToday: boolean): { target: number; day: number } {
+  const target = STREAK_TARGETS.find((t) => t > streak) ?? streak + 100;
+  const toGo = target - streak;
+  return { target, day: today + toGo - (doneToday ? 0 : 1) };
+}

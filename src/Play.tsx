@@ -31,6 +31,8 @@ const TOP_PAUSE = 1800;
 const MISSED_PAUSE = 2600;
 const SKIPPED_PAUSE = 2000;
 const GO_FLASH = 650;
+/** When a bonus row lands, measured from when it starts rising. */
+const BONUS_LAND_MS = 870;
 
 const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -84,6 +86,8 @@ export function Play(props: Props) {
   const [tip, setTip] = useState(!!props.showPowerTip);
 
   const solvedCount = boards.filter((b) => b.solved).length;
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [bonusBanner, setBonusBanner] = useState<string | null>(null);
   const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards);
   const rows = guessesAllowed(answer.length, boost);
   const baseRows = baseGuesses(answer.length);
@@ -96,6 +100,47 @@ export function Play(props: Props) {
     void loadLength(answer.length);
     if (tower) void loadLength(lengthFor(kind, solvedCount + 1));
   }, [answer.length, kind, tower, solvedCount]);
+
+  // When the current word appeared, and when a timed game's clock runs out — for badges like Speed Demon.
+  const boardStart = useRef(Date.now());
+  const endAtRef = useRef(0);
+
+  // A row beyond six makes an entrance: it rises up from below, the board
+  // jolts as it lands and a banner says what happened.
+  function landBonusRow(delay: number, banner: string) {
+    const t = setTimeout(() => {
+      sfx.bonus();
+      boardRef.current?.animate(
+        [
+          { transform: 'translateY(0)' },
+          { transform: 'translateY(6px) scale(1.02, 0.97)' },
+          { transform: 'translateY(-4px) rotate(-0.6deg)' },
+          { transform: 'translateY(2px) rotate(0.4deg)' },
+          { transform: 'translateY(0)' },
+        ],
+        { duration: 420, easing: 'ease-out' },
+      );
+      setBonusBanner(banner);
+    }, delay);
+    return () => clearTimeout(t);
+  }
+
+  // Long words arrive with their seventh row a beat after the board is dealt.
+  const freshLongWord = !outcome && guesses.length === 0 && baseGuesses(answer.length) > 6;
+  // Changes when a new board is dealt (not when the last one ends).
+  const dealt = boards.length + (outcome ? 0 : 1);
+  useEffect(() => {
+    if (!freshLongWord || count > 0) return;
+    return landBonusRow(BONUS_LAND_MS, `Long word: 7th guess unlocked!`);
+    // Only when a new board is dealt (or the countdown ends), not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dealt, count === 0]);
+
+  useEffect(() => {
+    if (!bonusBanner) return;
+    const t = setTimeout(() => setBonusBanner(null), 1800);
+    return () => clearTimeout(t);
+  }, [bonusBanner]);
 
   // 3 · 2 · 1
   useEffect(() => {
@@ -110,6 +155,8 @@ export function Play(props: Props) {
     if (!timed || count !== 0) return;
     sfx.go();
     const endAt = Date.now() + total;
+    endAtRef.current = endAt;
+    boardStart.current = Date.now();
     const t = setInterval(() => setLeft(Math.max(0, endAt - Date.now())), 100);
     return () => clearInterval(t);
   }, [timed, count, total]);
@@ -146,6 +193,7 @@ export function Play(props: Props) {
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
+    boardStart.current = Date.now();
   };
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
@@ -189,7 +237,10 @@ export function Play(props: Props) {
   }
 
   function endBoard(solved: boolean, used: number) {
-    const next = [...boards, { word: answer, solved, guesses: used }];
+    const now = Date.now();
+    const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
+    if (timed) board.at = total - Math.max(0, endAtRef.current - now);
+    const next = [...boards, board];
     setBoards(next);
     setDraft('');
     const climbed = next.filter((b) => b.solved).length;
@@ -248,7 +299,7 @@ export function Play(props: Props) {
       setNudge({ text: `Swept ${sweepable.join(' ').toUpperCase()}`, id: Date.now() });
     } else {
       setBoost({ ...boost, extra: true });
-      setNudge({ text: 'One more guess on this word', id: Date.now() });
+      landBonusRow(280, 'Extra guess! One more row');
     }
     setPowers([...powers, id]);
     sfx.power();
@@ -356,6 +407,10 @@ export function Play(props: Props) {
                 run >= 2 && <span className="streak">🔥 {run} in a row</span>
               )}
             </div>
+          ) : bonusBanner ? (
+            <div className="toast bonus" key={bonusBanner}>
+              ⚡ {bonusBanner}
+            </div>
           ) : nudge ? (
             <div className="toast" key={nudge.id}>
               {nudge.text}
@@ -365,6 +420,7 @@ export function Play(props: Props) {
 
         <div
           className="board"
+          ref={boardRef}
           key={boardNumber}
           style={{ '--len': answer.length, '--rows': rows } as CSSProperties}
           aria-label={`Word ${boardNumber}, ${answer.length} letters`}
@@ -377,7 +433,7 @@ export function Play(props: Props) {
             const won = (outcome === 'solved' || outcome === 'top') && r === guesses.length - 1;
             return (
               <div
-                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}`}
+                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}${r >= 6 && !letters && !(isDraft && nudge) ? ` rising${r === baseRows ? ' fast' : ''}` : ''}`}
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >
                 {Array.from({ length: answer.length }, (_, i) => {

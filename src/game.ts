@@ -100,6 +100,10 @@ export interface Board {
   word: string;
   solved: boolean;
   guesses: number;
+  /** How long this word took, in ms. */
+  ms?: number;
+  /** When it ended, in ms since a timed game's clock started. */
+  at?: number;
 }
 
 /** The word the next board asks for: the next unused word of the right length. */

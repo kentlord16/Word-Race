@@ -19,6 +19,10 @@ One of each per game (so three for the whole daily climb):
 - 🧹 **Sweep** — greys out five common letters that aren't in the word
 - ➕ **Extra** — one more guess on the current word
 
+## Badges
+
+25 achievements in six groups — Daily (top out, flawless, 3/7/14/30-day streaks, daily race regular, daily double), Tower (ten-letter word, sky high, level two), Race (speed demon: a solve under 10 s; sprinter: 3 solves in the first 30 s; fast lane; marathoner), Head to head (win 1/10/25 challenges, share a result), Skill (hole in one, clutch) and Milestones (100/500/1,000 words). Locked badges show progress; new ones pop up on the results screen. The daily card names your next streak target and the date you'd reach it.
+
 ## Playing friends
 
 - **Challenge links** (timed games): "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words on the same clock and sees who won. Ties go to whoever needed fewer guesses.
@@ -27,7 +31,7 @@ One of each per game (so three for the whole daily climb):
 
 ## Feel
 
-Six guesses a word (seven for 9- and 10-letter words); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. Quitting a timed game needs a second tap; leaving the daily tower is free because it's saved.
+Six guesses a word (seven for 9- and 10-letter words, whose seventh row rises up from below with a jolt); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. Quitting a timed game needs a second tap; leaving the daily tower is free because it's saved.
 
 No account, no server: scores, totals, your name and today's tower stay on the device.
 
@@ -49,6 +53,7 @@ src/game.ts        rules: scoring a guess, tower lengths, seeded word order, sco
 src/Play.tsx       a game in progress: clock or hearts, board, keyboard
 src/App.tsx        home, results (with the tower drawing), sharing
 src/store.ts       what's saved on the device
+src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects
 src/words/         generated word lists

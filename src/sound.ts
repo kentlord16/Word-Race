@@ -51,6 +51,16 @@ export const sfx = {
     play([[523 * f, 0, 0.12, 0.1], [659 * f, 0.08, 0.12, 0.1], [784 * f, 0.16, 0.12, 0.1], [1047 * f, 0.24, 0.28, 0.1]]);
     buzz([20, 40, 20]);
   },
+  /** A bonus row landing: a low thunk and a bright ping. */
+  bonus: () => {
+    play([[110, 0, 0.18, 0.14, 'sine'], [80, 0.02, 0.22, 0.1, 'triangle'], [1568, 0.06, 0.25, 0.06, 'triangle'], [2093, 0.12, 0.3, 0.05, 'triangle']]);
+    buzz([10, 30, 50]);
+  },
+  /** A badge unlocked: a sparkly arpeggio. */
+  badge: () => {
+    play([1319, 1568, 1976, 2637].map((f, i) => [f, i * 0.07, 0.3, 0.06, 'triangle'] as [number, number, number, number, OscillatorType]));
+    buzz([15, 30, 15]);
+  },
   power: () => {
     play([[600, 0, 0.08, 0.07, 'triangle'], [900, 0.06, 0.08, 0.07, 'triangle'], [1350, 0.12, 0.16, 0.07, 'triangle']]);
     buzz(15);

@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { BADGES, NO_STATS, addGame, newlyEarned, nextStreakTarget, runOfDays } from './badges';
+import { type Board, type Result, TOWER_LENGTHS } from './game';
+
+const b = (word: string, solved: boolean, guesses = 3, extra: Partial<Board> = {}): Board => ({ word, solved, guesses, ...extra });
+const race = (boards: Board[], extra: Partial<Result> = {}): Result => ({ kind: 'race', seed: 's', minutes: 3, boards, powers: [], ...extra });
+const ctx = { otherDailyDone: false, raceHistory: {} };
+const progress = (stats = NO_STATS, solved = 0, best = {}, bestStreak = 0) => ({ stats, solved, best, bestStreak });
+
+describe('addGame', () => {
+  it('counts skill moments from the boards', () => {
+    const s = addGame(NO_STATS, {
+      ...ctx,
+      result: race([b('crane', true, 1, { ms: 8000, at: 8000 }), b('moist', true, 7, { ms: 40000, at: 48000 }), b('fuzzy', false, 6)]),
+    });
+    expect(s.holeInOnes).toBe(1);
+    expect(s.clutches).toBe(1); // 7 guesses on a five-letter word means Extra was used
+    expect(s.fastest).toBe(8000);
+    expect(s.quickStart).toBe(1);
+    expect(s.longest).toBe(5);
+  });
+
+  it('only counts timed solves as fast', () => {
+    const tower = { kind: 'tower' as const, seed: 't', minutes: null, daily: 3, powers: [], boards: [b('cat', true, 1, { ms: 2000 })] };
+    expect(addGame(NO_STATS, { ...ctx, result: tower }).fastest).toBe(0);
+  });
+
+  it('scores a daily tower climbed to the top, flawless or not', () => {
+    const boards = TOWER_LENGTHS.map((n) => b('x'.repeat(n), true));
+    const flawless = addGame(NO_STATS, { ...ctx, result: { kind: 'tower', seed: 't', minutes: null, daily: 3, powers: [], boards } });
+    expect([flawless.topOuts, flawless.flawless, flawless.longest]).toEqual([1, 1, 10]);
+    const helped = addGame(NO_STATS, { ...ctx, result: { kind: 'tower', seed: 't', minutes: null, daily: 3, powers: ['letter'], boards } });
+    expect([helped.topOuts, helped.flawless]).toEqual([1, 0]);
+  });
+
+  it('counts a head-to-head win only when you beat the score', () => {
+    const result = race([b('crane', true, 3), b('moist', true, 3)]);
+    expect(addGame(NO_STATS, { ...ctx, result, challenge: { solved: 1, guesses: 2 } }).wins).toBe(1);
+    expect(addGame(NO_STATS, { ...ctx, result, challenge: { solved: 2, guesses: 6 } }).wins).toBe(0);
+    expect(addGame(NO_STATS, { ...ctx, result, challenge: { solved: 2, guesses: 7 } }).wins).toBe(1);
+  });
+
+  it('counts a daily double and a daily race streak', () => {
+    const s = addGame(NO_STATS, { result: race([], { daily: 5 }), otherDailyDone: true, raceHistory: { 3: 4, 4: 2, 5: 6 } });
+    expect(s.doubles).toBe(1);
+    expect(s.raceStreak).toBe(3);
+  });
+});
+
+describe('badges', () => {
+  it('have unique ids and sensible targets', () => {
+    expect(new Set(BADGES.map((x) => x.id)).size).toBe(BADGES.length);
+    for (const x of BADGES) expect(x.target).toBeGreaterThan(0);
+  });
+
+  it('unlock once their number reaches the target, and only once', () => {
+    const p = progress({ ...NO_STATS, wins: 10 }, 120);
+    const ids = newlyEarned(p, {}).map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['first-win', 'wins-10', 'first-floor', 'words-100']));
+    expect(ids).not.toContain('wins-25');
+    expect(newlyEarned(p, { 'first-win': 1, 'wins-10': 1, 'first-floor': 1, 'words-100': 1 })).toEqual([]);
+  });
+
+  it('read best timed scores and streaks', () => {
+    const ids = newlyEarned(progress(NO_STATS, 0, { 'race-3': { solved: 8, guesses: 30 }, 'tower-5': { solved: 9, guesses: 30 } }, 7), {}).map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['fast-lane', 'level-two', 'streak-3', 'streak-7']));
+    expect(ids).not.toContain('sky-high');
+  });
+});
+
+describe('streak targets', () => {
+  it('names the next milestone and the day it lands on', () => {
+    expect(nextStreakTarget(0, 20, false)).toEqual({ target: 3, day: 22 });
+    expect(nextStreakTarget(4, 20, true)).toEqual({ target: 7, day: 23 });
+    expect(nextStreakTarget(4, 20, false)).toEqual({ target: 7, day: 22 });
+    expect(nextStreakTarget(30, 20, true).target).toBe(50);
+  });
+
+  it('finds the longest run of days', () => {
+    expect(runOfDays({ 1: 0, 2: 0, 4: 0, 5: 0, 6: 0 })).toBe(3);
+    expect(runOfDays({})).toBe(0);
+  });
+});

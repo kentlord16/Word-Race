@@ -1735,3 +1735,324 @@ button {
 .floor.empty i {
   text-transform: none;
 }
+
+/* ---------- Bonus rows: rise up from below and land ---------- */
+
+.row.rising {
+  animation: row-rise 0.75s cubic-bezier(0.25, 1.45, 0.45, 1) 0.45s backwards;
+}
+
+/* The Extra power-up's row comes up quicker: there's no deal to wait for. */
+.row.rising.fast {
+  animation-delay: 0s;
+  animation-duration: 0.5s;
+}
+
+.row.rising .tile:not(.hit):not(.near):not(.miss):not(.filled) {
+  background: rgba(255, 216, 77, 0.12);
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.85);
+  animation: bonus-glow 1.6s ease-out 0.9s backwards;
+}
+
+@keyframes row-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(260%) scale(0.7);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-18%) scale(1.04);
+  }
+  75% {
+    transform: translateY(6%) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bonus-glow {
+  0% {
+    background: rgba(255, 216, 77, 0.65);
+    box-shadow:
+      inset 0 0 0 2px var(--sun),
+      0 0 18px 4px rgba(255, 216, 77, 0.7);
+  }
+}
+
+.toast.bonus {
+  background: var(--sun);
+  animation: toast-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes toast-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.6);
+  }
+}
+
+/* ---------- Badges ---------- */
+
+.streak-target {
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--soft);
+}
+
+.streak-target b {
+  color: #fff;
+  font-weight: 600;
+}
+
+.badges-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 1rem 0.7rem 0.7rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+  text-align: left;
+}
+
+.badges-row .daily-icon {
+  background: #b99cff;
+  box-shadow: 0 4px 0 #7d5ae0;
+}
+
+.badges-row:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.badges-row > svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.badge-peek {
+  display: flex;
+  font-size: 1.3rem;
+}
+
+.badge-peek i {
+  margin-left: -0.3rem;
+  font-style: normal;
+  filter: drop-shadow(0 2px 2px rgba(20, 5, 70, 0.4));
+}
+
+.badges-screen {
+  gap: 1rem;
+}
+
+.badges-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.badges-head h1 {
+  font-size: 1.8rem;
+  font-weight: 650;
+}
+
+.badges-count {
+  padding: 0.35rem 0.8rem;
+  border-radius: 2rem;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 3px 0 var(--white-lip);
+}
+
+.badges-meter {
+  width: 100%;
+  height: 0.6rem;
+  border-radius: 1rem;
+  background: var(--dim);
+  overflow: hidden;
+}
+
+.badges-meter i,
+.badge-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--mint), var(--sun));
+  transform-origin: left;
+}
+
+.badge-group {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.9rem 0.7rem 0.75rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+  text-align: center;
+}
+
+.badge-icon {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-bottom: 0.2rem;
+  border-radius: 50%;
+  background: var(--dim);
+  font-size: 1.8rem;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.badge strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.badge small {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--soft);
+}
+
+.badge.earned {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.5);
+}
+
+.badge.earned .badge-icon {
+  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--sun) 60%, #e0a800);
+  box-shadow: 0 3px 0 #b88a00;
+  filter: none;
+  opacity: 1;
+}
+
+.badge-date {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sun);
+}
+
+.badge-date.locked {
+  color: rgba(255, 255, 255, 0.4);
+  font-weight: 500;
+}
+
+.badge-progress {
+  position: relative;
+  width: 100%;
+  height: 1.1rem;
+  margin-top: auto;
+  border-radius: 1rem;
+  background: var(--dim);
+  overflow: hidden;
+}
+
+.badge-progress em {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(20, 5, 70, 0.6);
+}
+
+.new-badges {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+.new-badges h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sun);
+}
+
+.new-badges ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-badges li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.8rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border-radius: 1.1rem;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 4px 0 var(--white-lip);
+  animation: badge-in 0.55s calc(0.9s + var(--n) * 0.18s) cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.new-badges li span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--sun) 60%, #e0a800);
+  font-size: 1.5rem;
+  box-shadow: 0 3px 0 #b88a00;
+}
+
+.new-badges li strong {
+  font-weight: 650;
+}
+
+.new-badges li small {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+@keyframes badge-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06) rotate(1deg);
+  }
+}
