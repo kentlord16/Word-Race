@@ -4,10 +4,11 @@ export const MAX_GUESSES = 6;
 export const MODES = [3, 5] as const;
 export type Minutes = (typeof MODES)[number];
 
-/** Tower climbs through these lengths, then starts over at the bottom, one level up. */
-export const TOWER_LENGTHS = [3, 4, 5, 6, 7, 8] as const;
+/** Tower climbs through these lengths; a timed tower then starts over, one level up. */
+export const TOWER_LENGTHS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const RACE_LENGTH = 5;
-export const DAILY_TOWER_LIVES = 3;
+/** The daily tower is one climb to the top: 3 letters up to 10. */
+export const DAILY_FLOORS = TOWER_LENGTHS.length;
 
 export type Kind = 'tower' | 'race';
 export const KINDS: Kind[] = ['tower', 'race'];
@@ -115,6 +116,8 @@ export interface Result {
   daily?: number;
   /** The word on screen when the clock ran out, unsolved. */
   unfinished?: string;
+  /** Power-ups used. */
+  powers: PowerUp[];
 }
 
 export interface Score {
@@ -134,13 +137,82 @@ export function compareScores(a: Score, b: Score): number {
 }
 
 /** Consecutive solves at the end of the list. */
-export function streakOf(boards: Board[]): number {
+export function runOf(boards: Board[]): number {
   let n = 0;
   for (let i = boards.length - 1; i >= 0 && boards[i].solved; i--) n++;
   return n;
 }
 
-export const livesLeft = (boards: Board[], lives: number) => lives - boards.filter((b) => !b.solved).length;
+// --- Power-ups: one of each per game. ---
+
+export type PowerUp = 'letter' | 'clean' | 'extra';
+export const POWER_UPS: { id: PowerUp; icon: string; name: string; help: string }[] = [
+  { id: 'letter', icon: '💡', name: 'Letter', help: 'Shows one letter in its spot' },
+  { id: 'clean', icon: '🧹', name: 'Sweep', help: 'Greys out five letters that aren’t in the word' },
+  { id: 'extra', icon: '➕', name: 'Extra', help: 'One more guess on this word' },
+];
+
+/** Effects of power-ups on the current word. */
+export interface Boost {
+  /** Positions shown by 💡. */
+  revealed: number[];
+  /** Letters ruled out by 🧹. */
+  swept: string[];
+  /** ➕ was used on this word. */
+  extra: boolean;
+}
+export const NO_BOOST: Boost = { revealed: [], swept: [], extra: false };
+export const guessesAllowed = (boost: Boost) => MAX_GUESSES + (boost.extra ? 1 : 0);
+
+/** A spot the player hasn't found yet, for 💡; null if every spot is known. */
+export function letterToReveal(answer: string, guesses: string[], revealed: number[], random = Math.random): number | null {
+  const unknown = [...answer].map((_, i) => i).filter((i) => !revealed.includes(i) && !guesses.some((g) => g[i] === answer[i]));
+  return unknown.length ? unknown[Math.floor(random() * unknown.length)] : null;
+}
+
+// Most common letters first, so 🧹 rules out the letters people actually try.
+const BY_FREQUENCY = 'etaoinsrhldcumfpgwybvkxjqz';
+
+/** Up to `count` letters not in the answer that the player hasn't already ruled out, for 🧹. */
+export function lettersToSweep(answer: string, guesses: string[], swept: string[], count = 5): string[] {
+  const tried = new Set(guesses.join(''));
+  return [...BY_FREQUENCY].filter((l) => !answer.includes(l) && !tried.has(l) && !swept.includes(l)).slice(0, count);
+}
+
+// --- Daily streaks ---
+
+export interface DayResult {
+  floors: number;
+  /** Reached the top of the daily tower. */
+  top: boolean;
+  powers: number;
+}
+
+/**
+ * Days in a row the top was reached, counting back from today. A tower that
+ * hasn't been finished today doesn't break the streak yet; one that fell does.
+ */
+export function streakOf(history: Record<number, DayResult>, today: number): number {
+  if (history[today] && !history[today].top) return 0;
+  let day = history[today] ? today : today - 1;
+  let n = 0;
+  while (history[day]?.top) {
+    n++;
+    day--;
+  }
+  return n;
+}
+
+export function bestStreakOf(history: Record<number, DayResult>): number {
+  let best = 0;
+  for (const day of Object.keys(history).map(Number)) {
+    if (!history[day].top || history[day - 1]?.top) continue;
+    let n = 0;
+    while (history[day + n]?.top) n++;
+    best = Math.max(best, n);
+  }
+  return best;
+}
 
 // --- Daily games: one shared word order per calendar day. ---
 
@@ -194,26 +266,35 @@ export function decodeChallenge(hash: string): Challenge | null {
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const unit = (kind: Kind, n: number) => plural(n, kind === 'tower' ? 'floor' : 'word');
 
-const PRAISE = ['', 'Unreal!', 'Genius!', 'Brilliant!', 'Great!', 'Nice!', 'Phew!'];
+const PRAISE = ['', 'Unreal!', 'Genius!', 'Brilliant!', 'Great!', 'Nice!', 'Phew!', 'Clutch!'];
 export const praiseFor = (guesses: number) => PRAISE[guesses] ?? 'Solved!';
 
-const BRICKS = ['🟩', '🟨', '🟧', '🟥', '🟪', '🟦'];
+const BRICKS = ['🟩', '🟨', '🟧', '🟥', '🟪', '🟦', '🟫', '⬜'];
 
-export function shareText(result: Result): string {
+export function shareText(result: Result, streak = 0): string {
   const { solved } = scoreOf(result);
   const when = result.minutes ? `in ${result.minutes} minutes` : 'today';
+  const extras = [
+    result.powers.length ? `${result.powers.map((p) => POWER_UPS.find((x) => x.id === p)!.icon).join('')} used` : 'No power-ups',
+    ...(streak > 1 ? [`🔥 ${streak}-day streak`] : []),
+  ].join(' · ');
   if (result.kind === 'tower') {
-    const title = result.daily ? `Word Tower Daily #${result.daily}` : 'Word Tower';
-    // The tower itself, top floor first: one brick per letter.
     const floors = result.boards.filter((b) => b.solved);
+    // The tower itself, top floor first: one brick per letter.
     const art = floors.map((b, i) => BRICKS[i % BRICKS.length].repeat(b.word.length)).slice(-8).reverse();
     if (floors.length > art.length) art.push('⋮');
-    return [`🏗️ ${title}`, `I built ${unit('tower', solved)} ${when}!`, ...art, 'Can you build higher?'].join('\n');
+    if (result.daily) {
+      const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';
+      const line =
+        solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}${flawless}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
+      return [`🏗️ Word Tower Daily #${result.daily}`, line, ...art, extras, 'Can you reach the top?'].join('\n');
+    }
+    return [`🏗️ Word Tower`, `I built ${unit('tower', solved)} ${when}!`, ...art, extras, 'Can you build higher?'].join('\n');
   }
   const title = result.daily ? `Word Race Daily #${result.daily}` : 'Word Race';
   const shown = result.boards.slice(0, 24);
   const bar = shown.map((b) => (b.solved ? '🟩' : '⬛')).join('') + (result.boards.length > shown.length ? '…' : '');
-  return [`⚡ ${title}`, `I solved ${unit('race', solved)} ${when}!`, ...(bar ? [bar] : []), 'Same words, same clock. Beat me:'].join(
+  return [`⚡ ${title}`, `I solved ${unit('race', solved)} ${when}!`, ...(bar ? [bar] : []), extras, 'Same words, same clock. Beat me:'].join(
     '\n',
   );
 }

@@ -1,9 +1,11 @@
-import type { Board, Kind, Minutes, Score } from './game';
+import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
   day: number;
   boards: Board[];
   guesses: string[];
+  powers: PowerUp[];
+  boost: Boost;
   done: boolean;
 }
 
@@ -22,6 +24,10 @@ export interface Saved {
   dailyRace: { day: number; solved: number } | null;
   /** Today's daily tower, saved after every move. */
   dailyTower: DailyTower | null;
+  /** Every daily tower played, by day number, for streaks. */
+  history: Record<number, DayResult>;
+  /** Shown the power-up tip once. */
+  seenPowerTip: boolean;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -37,6 +43,8 @@ const DEFAULTS: Saved = {
   solved: 0,
   dailyRace: null,
   dailyTower: null,
+  history: {},
+  seenPowerTip: false,
 };
 
 export function load(): Saved {
@@ -52,6 +60,8 @@ export function load(): Saved {
       games: raw.games ?? raw.races ?? 0,
       solved: raw.solved ?? raw.words ?? 0,
       dailyRace: raw.dailyRace ?? raw.daily ?? null,
+      // Towers saved before power-ups existed used hearts; they can't be resumed.
+      dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
     };
   } catch {
     return DEFAULTS;
@@ -60,8 +70,9 @@ export function load(): Saved {
 
 export function save(saved: Saved) {
   try {
-    const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower } = saved;
-    localStorage.setItem(KEY, JSON.stringify({ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower }));
+    const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip } = saved;
+    const data = { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip };
+    localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     // Private mode or full storage: play on without saving.
   }

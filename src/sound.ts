@@ -36,15 +36,33 @@ const buzz = (ms: number | number[]) => {
 };
 
 export const sfx = {
-  tap: () => play([[520, 0, 0.05, 0.04, 'triangle']]),
+  tap: () => {
+    play([[520, 0, 0.05, 0.04, 'triangle']]);
+    buzz(4);
+  },
   guess: () => play([[330, 0, 0.09, 0.07, 'triangle'], [392, 0.07, 0.1, 0.07, 'triangle']]),
   nope: () => {
     play([[150, 0, 0.16, 0.09, 'square']]);
     buzz(40);
   },
-  solved: () => {
-    play([[523, 0, 0.12, 0.1], [659, 0.08, 0.12, 0.1], [784, 0.16, 0.12, 0.1], [1047, 0.24, 0.28, 0.1]]);
+  /** Rises a step with every floor, so a tall tower sounds like one. */
+  solved: (floor = 0) => {
+    const f = 2 ** ((floor % 12) / 12);
+    play([[523 * f, 0, 0.12, 0.1], [659 * f, 0.08, 0.12, 0.1], [784 * f, 0.16, 0.12, 0.1], [1047 * f, 0.24, 0.28, 0.1]]);
     buzz([20, 40, 20]);
+  },
+  power: () => {
+    play([[600, 0, 0.08, 0.07, 'triangle'], [900, 0.06, 0.08, 0.07, 'triangle'], [1350, 0.12, 0.16, 0.07, 'triangle']]);
+    buzz(15);
+  },
+  top: () => {
+    const notes: [number, number, number, number][] = [523, 659, 784, 1047, 784, 1047, 1319].map((f, i) => [f, i * 0.11, 0.22, 0.1]);
+    play(notes);
+    buzz([30, 60, 30, 60, 90]);
+  },
+  fell: () => {
+    play([[392, 0, 0.2, 0.09, 'triangle'], [330, 0.18, 0.2, 0.09, 'triangle'], [262, 0.36, 0.2, 0.09, 'triangle'], [196, 0.54, 0.5, 0.09, 'triangle']]);
+    buzz([60, 40, 120]);
   },
   missed: () => play([[330, 0, 0.18, 0.08, 'triangle'], [247, 0.16, 0.3, 0.08, 'triangle']]),
   count: () => play([[440, 0, 0.12, 0.08]]),

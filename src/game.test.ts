@@ -7,15 +7,21 @@ import {
   encodeChallenge,
   lengthFor,
   letterMarks,
-  livesLeft,
+  bestStreakOf,
+  letterToReveal,
+  lettersToSweep,
   nextWord,
+  runOf,
   scoreGuess,
   shareText,
   streakOf,
   wordsForSeed,
 } from './game';
-import { ALLOWED } from './words/allowed';
 import { ANSWERS } from './words/answers';
+
+const allowed = Object.fromEntries(
+  await Promise.all(TOWER_LENGTHS.map(async (n) => [n, (await import(`./words/allowed/${n}.ts`)).default as Set<string>])),
+);
 
 const board = (word: string, solved: boolean, guesses = 3) => ({ word, solved, guesses });
 
@@ -51,7 +57,7 @@ describe('words', () => {
       expect(ANSWERS[n].length).toBeGreaterThan(200);
       for (const word of ANSWERS[n]) {
         expect(word).toMatch(new RegExp(`^[a-z]{${n}}$`));
-        expect(ALLOWED[n].has(word)).toBe(true);
+        expect(allowed[n].has(word)).toBe(true);
       }
     }
   });
@@ -64,8 +70,8 @@ describe('words', () => {
 });
 
 describe('tower', () => {
-  it('climbs 3 → 8 letters, then starts over', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map((n) => lengthFor('tower', n))).toEqual([3, 4, 5, 6, 7, 8, 3]);
+  it('climbs 3 → 10 letters, then starts over', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => lengthFor('tower', n))).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 3]);
     expect(lengthFor('race', 4)).toBe(5);
   });
 
@@ -77,9 +83,39 @@ describe('tower', () => {
     expect(afterMiss).not.toBe(first);
     expect(nextWord('tower', 's1', [board(first, true)])).toHaveLength(4);
   });
+});
 
-  it('counts lives', () => {
-    expect(livesLeft([board('cat', true), board('dog', false)], 3)).toBe(2);
+describe('power-ups', () => {
+  it('💡 reveals a spot the player has not found', () => {
+    // c and a already found by the guess "cab"; only position 2 is left.
+    expect(letterToReveal('cat', ['cab'], [])).toBe(2);
+    expect(letterToReveal('cat', ['cab'], [2])).toBeNull();
+    const spot = letterToReveal('crane', [], [0, 1], () => 0);
+    expect(spot).toBe(2);
+  });
+
+  it('🧹 sweeps common letters that are not in the word and not yet tried', () => {
+    expect(lettersToSweep('crane', [], [])).toEqual(['t', 'o', 'i', 's', 'h']);
+    expect(lettersToSweep('crane', ['moist'], [])).toEqual(['h', 'l', 'd', 'u', 'f']);
+    expect(lettersToSweep('crane', [], ['t', 'o'], 2)).toEqual(['i', 's']);
+  });
+});
+
+describe('daily streaks', () => {
+  const top = { floors: 8, top: true, powers: 0 };
+  const fell = { floors: 5, top: false, powers: 3 };
+
+  it('counts days in a row at the top, through today or yesterday', () => {
+    expect(streakOf({}, 10)).toBe(0);
+    expect(streakOf({ 8: top, 9: top, 10: top }, 10)).toBe(3);
+    expect(streakOf({ 8: top, 9: top }, 10)).toBe(2); // today not played yet
+    expect(streakOf({ 8: top, 9: top, 10: fell }, 10)).toBe(0);
+    expect(streakOf({ 7: top, 9: top }, 10)).toBe(1);
+  });
+
+  it('remembers the best run', () => {
+    expect(bestStreakOf({ 1: top, 2: top, 3: top, 4: fell, 5: top })).toBe(3);
+    expect(bestStreakOf({})).toBe(0);
   });
 });
 
@@ -92,30 +128,49 @@ describe('daily', () => {
   });
 });
 
-describe('streaks and sharing', () => {
+describe('runs and sharing', () => {
   it('counts the run of solves at the end', () => {
-    expect(streakOf([])).toBe(0);
-    expect(streakOf([board('a', true), board('b', false), board('c', true), board('d', true)])).toBe(2);
+    expect(runOf([])).toBe(0);
+    expect(runOf([board('a', true), board('b', false), board('c', true), board('d', true)])).toBe(2);
   });
 
   it('shares a race as one square per word', () => {
-    const text = shareText({ kind: 'race', seed: 'day3', minutes: 3, daily: 3, boards: [board('crane', true), board('moist', false)] });
+    const text = shareText({
+      kind: 'race',
+      seed: 'day3',
+      minutes: 3,
+      daily: 3,
+      powers: [],
+      boards: [board('crane', true), board('moist', false)],
+    });
     expect(text).toContain('Word Race Daily #3');
     expect(text).toContain('I solved 1 word in 3 minutes!');
     expect(text).toContain('🟩⬛');
   });
 
   it('shares a tower as stacked bricks, top floor first', () => {
-    const text = shareText({
-      kind: 'tower',
-      seed: 'tower3',
-      minutes: null,
-      daily: 3,
-      boards: [board('cat', true), board('dove', false), board('word', true)],
-    });
+    const text = shareText(
+      {
+        kind: 'tower',
+        seed: 'tower3',
+        minutes: null,
+        daily: 3,
+        powers: ['letter'],
+        boards: [board('cat', true), board('word', true), board('stone', false)],
+      },
+      4,
+    );
     expect(text).toContain('Word Tower Daily #3');
-    expect(text).toContain('I built 2 floors today!');
+    expect(text).toContain('I climbed 2/8 floors');
+    expect(text).toContain('💡 used · 🔥 4-day streak');
     expect(text.indexOf('🟨🟨🟨🟨')).toBeLessThan(text.indexOf('🟩🟩🟩'));
+  });
+
+  it('crowns a daily tower climbed to the top', () => {
+    const boards = TOWER_LENGTHS.map((n) => board('x'.repeat(n), true));
+    const text = shareText({ kind: 'tower', seed: 'tower3', minutes: null, daily: 3, powers: [], boards });
+    expect(text).toContain('🏆 I reached the top! 8/8');
+    expect(text).toContain('No power-ups');
   });
 });
 

@@ -1,23 +1,32 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { isWord } from './dictionary';
+import { isWord, loadLength } from './dictionary';
 import {
   type Board,
+  type Boost,
   type Kind,
-  MAX_GUESSES,
+  type Mark,
   type Minutes,
+  NO_BOOST,
+  POWER_UPS,
+  type PowerUp,
   type Result,
+  TOWER_LENGTHS,
+  guessesAllowed,
+  lengthFor,
   letterMarks,
-  livesLeft,
+  letterToReveal,
+  lettersToSweep,
   nextWord,
   praiseFor,
+  runOf,
   scoreGuess,
-  streakOf,
 } from './game';
 import { sfx } from './sound';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
 const SOLVED_PAUSE = 900;
+const TOP_PAUSE = 1800;
 const MISSED_PAUSE = 2600;
 const SKIPPED_PAUSE = 2000;
 const GO_FLASH = 650;
@@ -30,6 +39,8 @@ const clock = (ms: number) => {
 export interface Progress {
   boards: Board[];
   guesses: string[];
+  powers: PowerUp[];
+  boost: Boost;
 }
 
 interface Props {
@@ -37,15 +48,23 @@ interface Props {
   seed: string;
   /** null = untimed (the daily tower). */
   minutes: Minutes | null;
-  /** Misses allowed before the game ends; unlimited when left out. */
-  lives?: number;
+  /** Floors to climb; reaching them ends the game. */
+  goal?: number;
+  /** A missed word ends the game. */
+  oneShot?: boolean;
   resume?: Progress;
   onSave?: (progress: Progress) => void;
   onDone: (result: Result) => void;
   onQuit: () => void;
+  /** First time power-ups appear, point them out. */
+  showPowerTip?: boolean;
+  onPowerTipSeen?: () => void;
 }
 
-export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQuit }: Props) {
+type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
+
+export function Play(props: Props) {
+  const { kind, seed, minutes, goal, oneShot, resume, onSave, onDone, onQuit } = props;
   const timed = minutes !== null;
   const total = (minutes ?? 0) * 60_000;
   const tower = kind === 'tower';
@@ -54,16 +73,27 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
   const [left, setLeft] = useState(total);
   const [boards, setBoards] = useState<Board[]>(resume?.boards ?? []);
   const [guesses, setGuesses] = useState<string[]>(resume?.guesses ?? []);
+  const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
+  const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
   const [draft, setDraft] = useState('');
   /** Set while a finished board is still on screen, before the next one drops in. */
-  const [outcome, setOutcome] = useState<'solved' | 'missed' | 'skipped' | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
+  const [tip, setTip] = useState(!!props.showPowerTip);
 
+  const solvedCount = boards.filter((b) => b.solved).length;
   const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards);
-  const hearts = lives === undefined ? null : livesLeft(boards, lives);
+  const rows = guessesAllowed(boost);
   const timeUp = timed && left <= 0;
-  const running = count === 0 && !timeUp && hearts !== 0;
+  const running = count === 0 && !timeUp;
+  const playable = running && !outcome;
+
+  // Fetch this length's dictionary, and the next one up, ahead of need.
+  useEffect(() => {
+    void loadLength(answer.length);
+    if (tower) void loadLength(lengthFor(kind, solvedCount + 1));
+  }, [answer.length, kind, tower, solvedCount]);
 
   // 3 · 2 · 1
   useEffect(() => {
@@ -88,41 +118,40 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
     if (low && secondsLeft <= 5 && secondsLeft > 0) sfx.tick();
   }, [low, secondsLeft]);
 
-  // Keep the daily tower saved after every move. A finished board is already in
-  // `boards`, so its guesses aren't saved a second time.
+  // Keep untimed games saved after every move. A finished board is already in
+  // `boards`, so its guesses and boost aren't saved a second time.
   const saveRef = useRef(onSave);
   saveRef.current = onSave;
   useEffect(() => {
-    saveRef.current?.({ boards, guesses: outcome ? [] : guesses });
-  }, [boards, guesses, outcome]);
+    saveRef.current?.({ boards, powers, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost });
+  }, [boards, guesses, powers, boost, outcome]);
 
   const finished = useRef(false);
   const finish = (unfinished?: string) => {
     if (finished.current) return;
     finished.current = true;
-    onDone({ kind, seed, minutes, boards, unfinished });
+    onDone({ kind, seed, minutes, boards, unfinished, powers });
   };
 
-  // Time's up: hand back every finished board, plus the word that was on screen
-  // so the results can show it.
+  // Time's up: hand back every finished board, plus the word that was on screen.
   useEffect(() => {
     if (timeUp) finish(outcome ? undefined : answer);
   });
 
-  // After a board ends, deal the next one — or end the game if that was the last heart.
+  // After a board ends, deal the next one — or end the game.
   const dealNext = () => {
-    if (hearts === 0) return finish();
+    if (outcome === 'top' || outcome === 'fell') return finish();
     setGuesses([]);
+    setBoost(NO_BOOST);
     setOutcome(null);
   };
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
 
-  // Hold a finished board on screen for a beat first. A missed word's reveal can
-  // be tapped away sooner.
+  // Hold a finished board on screen for a beat. A reveal can be tapped away sooner.
   useEffect(() => {
     if (!outcome) return;
-    const pause = outcome === 'solved' ? SOLVED_PAUSE : outcome === 'skipped' ? SKIPPED_PAUSE : MISSED_PAUSE;
+    const pause = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     const t = setTimeout(() => dealRef.current(), pause);
     return () => clearTimeout(t);
   }, [outcome]);
@@ -135,13 +164,20 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
 
   useEffect(() => {
     if (!nudge) return;
-    const t = setTimeout(() => setNudge(null), 1100);
+    const t = setTimeout(() => setNudge(null), 1300);
     return () => clearTimeout(t);
   }, [nudge]);
 
+  function dismissTip() {
+    if (!tip) return;
+    setTip(false);
+    props.onPowerTipSeen?.();
+  }
+
   function press(key: string) {
+    dismissTip();
     if (outcome && outcome !== 'solved' && key === 'enter') return dealNext();
-    if (!running || outcome) return;
+    if (!playable) return;
     if (key === 'enter') return submit();
     if (key === 'back') return setDraft(draft.slice(0, -1));
     if (draft.length < answer.length) {
@@ -150,16 +186,29 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
     }
   }
 
-  function endBoard(solved: boolean, used: number, how: 'solved' | 'missed' | 'skipped') {
-    setBoards([...boards, { word: answer, solved, guesses: used }]);
+  function endBoard(solved: boolean, used: number) {
+    const next = [...boards, { word: answer, solved, guesses: used }];
+    setBoards(next);
     setDraft('');
-    setOutcome(how);
+    const climbed = next.filter((b) => b.solved).length;
+    if (solved && goal && climbed >= goal) {
+      sfx.top();
+      return setOutcome('top');
+    }
+    if (solved) {
+      sfx.solved(climbed - 1);
+      return setOutcome('solved');
+    }
+    if (oneShot) {
+      sfx.fell();
+      return setOutcome('fell');
+    }
+    sfx.missed();
+    setOutcome(used < rows ? 'skipped' : 'missed');
   }
 
   function skip() {
-    if (!running || outcome) return;
-    sfx.missed();
-    endBoard(false, guesses.length, 'skipped');
+    if (playable) endBoard(false, guesses.length);
   }
 
   function submit() {
@@ -172,10 +221,35 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
     setGuesses(next);
     setDraft('');
     const solved = draft === answer;
-    if (!solved && next.length < MAX_GUESSES) return sfx.guess();
-    if (solved) sfx.solved();
-    else sfx.missed();
-    endBoard(solved, next.length, solved ? 'solved' : 'missed');
+    if (!solved && next.length < rows) return sfx.guess();
+    endBoard(solved, next.length);
+  }
+
+  // What each power-up would do right now; null when it can't help.
+  const sweepable = lettersToSweep(answer, guesses, boost.swept);
+  const canUse: Record<PowerUp, boolean> = {
+    letter: letterToReveal(answer, guesses, boost.revealed, () => 0) !== null,
+    clean: sweepable.length > 0,
+    extra: !boost.extra,
+  };
+
+  function applyPower(id: PowerUp) {
+    dismissTip();
+    if (!playable || powers.includes(id) || !canUse[id]) return;
+    if (id === 'letter') {
+      const spot = letterToReveal(answer, guesses, boost.revealed);
+      if (spot === null) return;
+      setBoost({ ...boost, revealed: [...boost.revealed, spot] });
+      setNudge({ text: `Letter ${spot + 1} is ${answer[spot].toUpperCase()}`, id: Date.now() });
+    } else if (id === 'clean') {
+      setBoost({ ...boost, swept: [...boost.swept, ...sweepable] });
+      setNudge({ text: `Swept ${sweepable.join(' ').toUpperCase()}`, id: Date.now() });
+    } else {
+      setBoost({ ...boost, extra: true });
+      setNudge({ text: 'One more guess on this word', id: Date.now() });
+    }
+    setPowers([...powers, id]);
+    sfx.power();
   }
 
   // Untimed games save as they go, so leaving is free. A timed run would be
@@ -200,12 +274,18 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Keyboard colours: what the guesses showed, plus what power-ups gave away.
   const keyMarks = letterMarks(guesses, answer);
-  const solvedCount = boards.filter((b) => b.solved).length;
+  for (const l of boost.swept) if (!keyMarks.has(l)) keyMarks.set(l, 'miss');
+  for (const i of boost.revealed) keyMarks.set(answer[i], 'hit' as Mark);
+
   const boardNumber = boards.length + (outcome ? 0 : 1);
-  const streak = streakOf(boards);
+  const run = runOf(boards);
   const showGo = timed && count === 0 && total - left < GO_FLASH;
   const label = tower ? (solvedCount === 1 ? 'floor' : 'floors') : 'solved';
+  const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
+  const level = Math.floor((floorNow - 1) / TOWER_LENGTHS.length) + 1;
+  const revealing = outcome === 'missed' || outcome === 'skipped' || outcome === 'fell';
 
   return (
     <main className={`screen play ${kind}`}>
@@ -229,13 +309,7 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
             {clock(left)}
           </div>
         ) : (
-          <div className="hearts" aria-label={`${hearts} of ${lives} lives left`}>
-            {Array.from({ length: lives ?? 0 }, (_, i) => (
-              <svg key={i} viewBox="0 0 24 24" className={i < (hearts ?? 0) ? 'full' : 'lost'} aria-hidden="true">
-                <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.6a4.3 4.3 0 017.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
-              </svg>
-            ))}
-          </div>
+          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} />
         )}
 
         <div className="solved-count" aria-label={`${solvedCount} ${label}`}>
@@ -253,14 +327,30 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
       )}
 
       <section className="board-wrap">
+        <p className="board-info">
+          {tower ? (
+            <>
+              Floor <b>{floorNow}</b>
+              {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+            </>
+          ) : (
+            <>
+              Word <b>{boardNumber}</b>
+              {run >= 2 && !outcome && <em> · 🔥 {run} in a row</em>}
+            </>
+          )}
+        </p>
+
         <div className="toast-slot" aria-live="assertive">
-          {outcome === 'solved' ? (
+          {outcome === 'top' ? (
+            <div className="toast good big">🏆 Top of the tower!</div>
+          ) : outcome === 'solved' ? (
             <div className="toast good">
               {praiseFor(guesses.length)}
               {tower ? (
                 <span className="streak">Floor {solvedCount} 🧱</span>
               ) : (
-                streak >= 2 && <span className="streak">🔥 {streak} in a row</span>
+                run >= 2 && <span className="streak">🔥 {run} in a row</span>
               )}
             </div>
           ) : nudge ? (
@@ -270,34 +360,41 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
           ) : null}
         </div>
 
-        <div className="board" key={boardNumber} style={{ '--len': answer.length } as CSSProperties} aria-label={`Word ${boardNumber}, ${answer.length} letters`}>
-          {Array.from({ length: MAX_GUESSES }, (_, r) => {
+        <div
+          className="board"
+          key={boardNumber}
+          style={{ '--len': answer.length, '--rows': rows } as CSSProperties}
+          aria-label={`Word ${boardNumber}, ${answer.length} letters`}
+        >
+          {Array.from({ length: rows }, (_, r) => {
             const guess = guesses[r];
             const isDraft = r === guesses.length && !outcome;
             const letters = guess ?? (isDraft ? draft : '');
             const marks = guess ? scoreGuess(guess, answer) : null;
-            const won = outcome === 'solved' && r === guesses.length - 1;
+            const won = (outcome === 'solved' || outcome === 'top') && r === guesses.length - 1;
             return (
               <div
-                className={`row${won ? ' won' : ''}${isDraft && nudge ? ' shake' : ''}`}
+                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === 6 ? ' bonus' : ''}`}
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >
-                {Array.from({ length: answer.length }, (_, i) => (
-                  <div
-                    key={i}
-                    className={`tile ${marks ? marks[i] : letters[i] ? 'filled' : isDraft ? 'open' : ''}`}
-                    style={{ '--i': i } as CSSProperties}
-                  >
-                    {letters[i]}
-                  </div>
-                ))}
+                {Array.from({ length: answer.length }, (_, i) => {
+                  const ghost = isDraft && !letters[i] && boost.revealed.includes(i) ? answer[i] : '';
+                  const cls = marks ? marks[i] : letters[i] ? 'filled' : ghost ? 'ghost' : isDraft ? 'open' : '';
+                  return (
+                    <div key={i} className={`tile ${cls}`} style={{ '--i': i } as CSSProperties}>
+                      {letters[i] || ghost}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}
+          {(outcome === 'solved' || outcome === 'top') && <Burst big={outcome === 'top'} />}
         </div>
 
-        {(outcome === 'missed' || outcome === 'skipped') && (
-          <button className="reveal" onClick={dealNext} aria-live="assertive">
+        {revealing && (
+          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
+            {outcome === 'fell' && <span className="reveal-title">The tower fell!</span>}
             <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
             <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>
               {[...answer].map((letter, i) => (
@@ -306,10 +403,7 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
                 </i>
               ))}
             </span>
-            {hearts !== null && (
-              <span className="reveal-hearts">{hearts === 0 ? 'Out of hearts' : `${hearts} ${hearts === 1 ? 'heart' : 'hearts'} left`}</span>
-            )}
-            <span className="reveal-hint">{hearts === 0 ? 'Tap to see your tower' : 'Tap to keep going'}</span>
+            <span className="reveal-hint">{outcome === 'fell' ? 'Tap to see your tower' : 'Tap to keep going'}</span>
           </button>
         )}
 
@@ -323,24 +417,39 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
       </section>
 
       <div className="subbar">
-        <span>
-          {tower ? (
-            <>
-              Floor <b>{solvedCount + 1}</b> · {answer.length} letters
-            </>
-          ) : (
-            <>
-              Word <b>{boardNumber}</b>
-              {streak >= 2 && !outcome && <em> · 🔥 {streak}</em>}
-            </>
+        <div className="powers" role="group" aria-label="Power-ups, one of each per game">
+          {POWER_UPS.map((p) => {
+            const spent = powers.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                className={`power${spent ? ' spent' : ''}`}
+                onClick={() => applyPower(p.id)}
+                disabled={spent || !playable || !canUse[p.id]}
+                aria-label={`${p.name}: ${p.help}${spent ? ' (used)' : ''}`}
+                title={p.help}
+              >
+                <span className="power-icon" aria-hidden="true">
+                  {p.icon}
+                </span>
+                <span className="power-name">{p.name}</span>
+              </button>
+            );
+          })}
+          {tip && (
+            <div className="power-tip" role="note">
+              Stuck? You get one of each power-up per game.
+            </div>
           )}
-        </span>
-        <button className="skip" onClick={skip} disabled={!running || !!outcome}>
-          {hearts !== null ? 'Give up' : 'Skip'}
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />
-          </svg>
-        </button>
+        </div>
+        {!oneShot && (
+          <button className="skip" onClick={skip} disabled={!playable}>
+            Skip
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div className="keyboard">
@@ -374,5 +483,47 @@ export function Play({ kind, seed, minutes, lives, resume, onSave, onDone, onQui
         ))}
       </div>
     </main>
+  );
+}
+
+/** The daily climb at a glance: one brick per floor, wider as the words get longer. */
+function FloorMeter({ goal, solved }: { goal: number; solved: number }) {
+  return (
+    <div className="floor-meter" aria-label={`${solved} of ${goal} floors`}>
+      {Array.from({ length: goal }, (_, i) => (
+        <i
+          key={i}
+          className={i < solved ? 'built' : i === solved ? 'now' : ''}
+          style={{ '--w': TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
+
+const SPARKS = ['#2be0ae', '#ffd84d', '#ff5fa2', '#ffffff', '#7fd4ff', '#ffab2e'];
+
+/** A pop of sparks from the board on a solve. */
+function Burst({ big }: { big: boolean }) {
+  const n = big ? 28 : 14;
+  return (
+    <div className={`burst${big ? ' big' : ''}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => {
+        const angle = (i / n) * Math.PI * 2;
+        const dist = (big ? 9 : 6) + (i % 3) * 1.5;
+        return (
+          <i
+            key={i}
+            style={
+              {
+                '--x': `${Math.cos(angle) * dist}rem`,
+                '--y': `${Math.sin(angle) * dist}rem`,
+                background: SPARKS[i % SPARKS.length],
+              } as CSSProperties
+            }
+          />
+        );
+      })}
+    </div>
   );
 }

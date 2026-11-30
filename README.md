@@ -6,11 +6,18 @@ Two word-guessing games, built for speed and bragging rights.
 
 ## Modes
 
-- **🏗️ Tower** (default): words grow from 3 to 8 letters, then start over a level up. Every word you solve adds a floor. Miss or skip one and you get a fresh word of the same length.
-- **⚡ Race**: five-letter words, as many as you can crack.
-- **3 or 5 minutes** for either, with your best score kept for each.
-- **Daily tower:** no clock. Build one tower all day, coming back whenever you like; progress is saved after every guess. Three hearts: each miss or give-up costs one, and the tower is done when they run out.
-- **Daily race:** one 3-minute race a day with the same words for everyone.
+- **🏗️ Daily tower** (the main event): climb 8 floors, one word each, from 3 letters up to 10. No clock — come back whenever you like; progress saves after every guess. Miss a word and the tower falls. Same words for everyone each day.
+- **🔥 Streaks:** reach the top on consecutive days to build a streak. The home screen shows your streak, your last 7 days and when the next tower goes up.
+- **⚡ Daily race:** one 3-minute race a day, five-letter words, same for everyone.
+- **Quick play:** Tower (3 → 10 letters, then a level up) or Race (five letters), in 3 or 5 minutes, with a best score for each. Missed or skipped words are replaced by a fresh word of the same length.
+
+## Power-ups
+
+One of each per game (so three for the whole daily climb):
+
+- 💡 **Letter** — shows one letter you haven't found, in its spot
+- 🧹 **Sweep** — greys out five common letters that aren't in the word
+- ➕ **Extra** — one more guess on the current word
 
 ## Playing friends
 
@@ -20,7 +27,7 @@ Two word-guessing games, built for speed and bragging rights.
 
 ## Feel
 
-Six guesses a word, 3-2-1-GO start, praise for fast solves, 🔥 streaks, synthesized sounds and haptics, a stacking-tower finale. Quitting a timed game needs a second tap; leaving the daily tower is free because it's saved.
+Six guesses a word; a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. Quitting a timed game needs a second tap; leaving the daily tower is free because it's saved.
 
 No account, no server: scores, totals, your name and today's tower stay on the device.
 
@@ -42,17 +49,17 @@ src/game.ts        rules: scoring a guess, tower lengths, seeded word order, sco
 src/Play.tsx       a game in progress: clock or hearts, board, keyboard
 src/App.tsx        home, results (with the tower drawing), sharing
 src/store.ts       what's saved on the device
-src/dictionary.ts  loads the guess dictionary in the background
+src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects
 src/words/         generated word lists
 scripts/answers.txt   five-letter answers, hand-picked
 scripts/blocked.txt   words never used as answers
 ```
 
-After editing either list, run `npm run words`. Other answer lengths come from the most common tiers of SCOWL (`wordlist-english`), minus plurals and blocked words. Guesses are checked against a general English dictionary (`an-array-of-english-words`), which loads in the background after the first screen.
+After editing either list, run `npm run words`. Other answer lengths come from the most common tiers of SCOWL (`wordlist-english`), minus plurals and blocked words. Guesses are checked against a general English dictionary (`an-array-of-english-words`), split by length so each is only downloaded when a game first needs it.
 
 ## Good to know
 
 - Scores in a challenge link are on the honour system — there is no server checking them.
-- The daily tower lives on one device; clearing browser data clears it.
+- The daily tower and streak live on one device; clearing browser data clears them.
 - Live head-to-head races, friend lists and leaderboards would need accounts and a backend; the link-based challenge is the no-backend version of "play your contacts".
