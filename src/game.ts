@@ -1,6 +1,10 @@
 import { ANSWERS } from './words/answers';
 
 export const MAX_GUESSES = 6;
+/** Words this long get one more guess: they're harder to pin down. */
+export const LONG_WORD = 9;
+/** Guesses a word gets before power-ups. */
+export const baseGuesses = (length: number) => MAX_GUESSES + (length >= LONG_WORD ? 1 : 0);
 export const MODES = [3, 5] as const;
 export type Minutes = (typeof MODES)[number];
 
@@ -162,7 +166,7 @@ export interface Boost {
   extra: boolean;
 }
 export const NO_BOOST: Boost = { revealed: [], swept: [], extra: false };
-export const guessesAllowed = (boost: Boost) => MAX_GUESSES + (boost.extra ? 1 : 0);
+export const guessesAllowed = (length: number, boost: Boost) => baseGuesses(length) + (boost.extra ? 1 : 0);
 
 /** A spot the player hasn't found yet, for 💡; null if every spot is known. */
 export function letterToReveal(answer: string, guesses: string[], revealed: number[], random = Math.random): number | null {
@@ -266,8 +270,14 @@ export function decodeChallenge(hash: string): Challenge | null {
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const unit = (kind: Kind, n: number) => plural(n, kind === 'tower' ? 'floor' : 'word');
 
-const PRAISE = ['', 'Unreal!', 'Genius!', 'Brilliant!', 'Great!', 'Nice!', 'Phew!', 'Clutch!'];
-export const praiseFor = (guesses: number) => PRAISE[guesses] ?? 'Solved!';
+const PRAISE = ['', 'Unreal!', 'Genius!', 'Brilliant!', 'Great!', 'Nice!'];
+/** Cheer for a solve: the last regular guess is a "Phew!", the ➕ bonus guess a "Clutch!". */
+export function praiseFor(guesses: number, length: number): string {
+  const base = baseGuesses(length);
+  if (guesses > base) return 'Clutch!';
+  if (guesses === base) return 'Phew!';
+  return PRAISE[guesses] ?? 'Nice!';
+}
 
 const BRICKS = ['🟩', '🟨', '🟧', '🟥', '🟪', '🟦', '🟫', '⬜'];
 

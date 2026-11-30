@@ -363,7 +363,7 @@ function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Six guesses a word. <b>Daily tower</b>: climb 8 floors, from 3 letters to 10, with no clock. Miss a word and the
+        Six guesses a word (seven for 9- and 10-letter words). <b>Daily tower</b>: climb 8 floors, from 3 letters to 10, with no clock. Miss a word and the
         tower falls. Reach the top every day to build a streak.
       </p>
       <p className="muted">

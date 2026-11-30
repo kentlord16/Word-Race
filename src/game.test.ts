@@ -7,7 +7,10 @@ import {
   encodeChallenge,
   lengthFor,
   letterMarks,
+  NO_BOOST,
   bestStreakOf,
+  guessesAllowed,
+  praiseFor,
   letterToReveal,
   lettersToSweep,
   nextWord,
@@ -82,6 +85,22 @@ describe('tower', () => {
     expect(afterMiss).toHaveLength(3);
     expect(afterMiss).not.toBe(first);
     expect(nextWord('tower', 's1', [board(first, true)])).toHaveLength(4);
+  });
+});
+
+describe('guesses', () => {
+  it('gives 9- and 10-letter words a seventh guess, plus one more with ➕', () => {
+    expect([3, 8, 9, 10].map((n) => guessesAllowed(n, NO_BOOST))).toEqual([6, 6, 7, 7]);
+    expect(guessesAllowed(10, { ...NO_BOOST, extra: true })).toBe(8);
+  });
+
+  it('cheers relative to the guesses the word allows', () => {
+    expect(praiseFor(2, 5)).toBe('Genius!');
+    expect(praiseFor(6, 5)).toBe('Phew!');
+    expect(praiseFor(6, 9)).toBe('Nice!');
+    expect(praiseFor(7, 9)).toBe('Phew!');
+    expect(praiseFor(7, 5)).toBe('Clutch!');
+    expect(praiseFor(8, 10)).toBe('Clutch!');
   });
 });
 

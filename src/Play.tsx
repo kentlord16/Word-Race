@@ -11,6 +11,7 @@ import {
   type PowerUp,
   type Result,
   TOWER_LENGTHS,
+  baseGuesses,
   guessesAllowed,
   lengthFor,
   letterMarks,
@@ -84,7 +85,8 @@ export function Play(props: Props) {
 
   const solvedCount = boards.filter((b) => b.solved).length;
   const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards);
-  const rows = guessesAllowed(boost);
+  const rows = guessesAllowed(answer.length, boost);
+  const baseRows = baseGuesses(answer.length);
   const timeUp = timed && left <= 0;
   const running = count === 0 && !timeUp;
   const playable = running && !outcome;
@@ -332,6 +334,7 @@ export function Play(props: Props) {
             <>
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+              {rows > 6 && <em> · {rows} guesses</em>}
             </>
           ) : (
             <>
@@ -346,7 +349,7 @@ export function Play(props: Props) {
             <div className="toast good big">🏆 Top of the tower!</div>
           ) : outcome === 'solved' ? (
             <div className="toast good">
-              {praiseFor(guesses.length)}
+              {praiseFor(guesses.length, answer.length)}
               {tower ? (
                 <span className="streak">Floor {solvedCount} 🧱</span>
               ) : (
@@ -374,7 +377,7 @@ export function Play(props: Props) {
             const won = (outcome === 'solved' || outcome === 'top') && r === guesses.length - 1;
             return (
               <div
-                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === 6 ? ' bonus' : ''}`}
+                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}`}
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >
                 {Array.from({ length: answer.length }, (_, i) => {
