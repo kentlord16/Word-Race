@@ -57,6 +57,29 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // The phone's back button should leave a game, not the site. Entering a game
+  // adds one history entry; Back pops it and returns home. Going home from a
+  // button pops it too, so history doesn't fill up with stale entries.
+  const inGame = useRef(false);
+  useEffect(() => {
+    if (screen.name !== 'home' && !inGame.current) {
+      inGame.current = true;
+      history.pushState({ wordRace: 'game' }, '');
+    } else if (screen.name === 'home' && inGame.current) {
+      inGame.current = false;
+      if (history.state?.wordRace === 'game') history.back();
+    }
+  }, [screen.name]);
+  useEffect(() => {
+    const onPop = () => {
+      if (!inGame.current) return;
+      inGame.current = false;
+      setScreen({ name: 'home' });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   const update = (patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch }));
   const today = dailyNumber();
 
