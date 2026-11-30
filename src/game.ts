@@ -126,6 +126,10 @@ export interface Result {
   unfinished?: string;
   /** Power-ups used. */
   powers: PowerUp[];
+  /** The player gave up the daily tower. */
+  gaveUp?: boolean;
+  /** The player ended a timed game before the clock ran out. */
+  endedEarly?: boolean;
 }
 
 export interface Score {

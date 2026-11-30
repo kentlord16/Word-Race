@@ -62,6 +62,8 @@ interface Props {
   /** First time power-ups appear, point them out. */
   showPowerTip?: boolean;
   onPowerTipSeen?: () => void;
+  sound: boolean;
+  onToggleSound: () => void;
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -81,7 +83,9 @@ export function Play(props: Props) {
   const [draft, setDraft] = useState('');
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [confirmQuit, setConfirmQuit] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
   const [tip, setTip] = useState(!!props.showPowerTip);
 
@@ -92,7 +96,7 @@ export function Play(props: Props) {
   const rows = guessesAllowed(answer.length, boost);
   const baseRows = baseGuesses(answer.length);
   const timeUp = timed && left <= 0;
-  const running = count === 0 && !timeUp;
+  const running = count === 0 && !timeUp && !paused;
   const playable = running && !outcome;
 
   // Fetch this length's dictionary, and the next one up, ahead of need.
@@ -103,7 +107,11 @@ export function Play(props: Props) {
 
   // When the current word appeared, and when a timed game's clock runs out — for badges like Speed Demon.
   const boardStart = useRef(Date.now());
-  const endAtRef = useRef(0);
+  /** Clock: ms left when it last started running, and when that was. */
+  const remainRef = useRef(total);
+  const resumedAt = useRef(0);
+  const clockStarted = useRef(false);
+  const timeLeftNow = () => Math.max(0, remainRef.current - (Date.now() - resumedAt.current));
 
   // A row beyond six makes an entrance: it rises up from below, the board
   // jolts as it lands and a banner says what happened.
@@ -144,22 +152,52 @@ export function Play(props: Props) {
 
   // 3 · 2 · 1
   useEffect(() => {
-    if (count === 0) return;
+    if (count === 0 || paused) return;
     sfx.count();
     const t = setTimeout(() => setCount(count - 1), 750);
     return () => clearTimeout(t);
-  }, [count]);
+  }, [count, paused]);
 
-  // The clock runs off the wall clock, so a backgrounded tab can't stretch it.
+  // The clock runs off the wall clock while it's running, and banks the time
+  // left whenever it stops (pause, switching apps).
   useEffect(() => {
-    if (!timed || count !== 0) return;
-    sfx.go();
-    const endAt = Date.now() + total;
-    endAtRef.current = endAt;
-    boardStart.current = Date.now();
-    const t = setInterval(() => setLeft(Math.max(0, endAt - Date.now())), 100);
-    return () => clearInterval(t);
-  }, [timed, count, total]);
+    if (!timed || count !== 0 || paused) return;
+    if (!clockStarted.current) {
+      clockStarted.current = true;
+      sfx.go();
+      boardStart.current = Date.now();
+    }
+    resumedAt.current = Date.now();
+    const t = setInterval(() => setLeft(timeLeftNow()), 100);
+    return () => {
+      clearInterval(t);
+      remainRef.current = timeLeftNow();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timed, count, paused]);
+
+  // Pausing: the time spent paused doesn't count toward how long a word took.
+  const pausedAt = useRef(0);
+  function pause() {
+    if (paused || finished.current) return;
+    pausedAt.current = Date.now();
+    setPaused(true);
+  }
+  function unpause() {
+    boardStart.current += Date.now() - pausedAt.current;
+    setConfirmGiveUp(false);
+    setPaused(false);
+  }
+
+  // A timed game pauses itself when you switch away (a call, another app).
+  useEffect(() => {
+    if (!timed) return;
+    const onHide = () => {
+      if (document.hidden) pauseRef.current();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [timed]);
 
   const secondsLeft = Math.ceil(left / 1000);
   const low = timed && count === 0 && secondsLeft <= 10;
@@ -176,10 +214,10 @@ export function Play(props: Props) {
   }, [boards, guesses, powers, boost, outcome]);
 
   const finished = useRef(false);
-  const finish = (unfinished?: string) => {
+  const finish = (unfinished?: string, how: { gaveUp?: boolean; endedEarly?: boolean } = {}) => {
     if (finished.current) return;
     finished.current = true;
-    onDone({ kind, seed, minutes, boards, unfinished, powers });
+    onDone({ kind, seed, minutes, boards, unfinished, powers, gaveUp: gaveUp || how.gaveUp, endedEarly: how.endedEarly });
   };
 
   // Time's up: hand back every finished board, plus the word that was on screen.
@@ -200,17 +238,11 @@ export function Play(props: Props) {
 
   // Hold a finished board on screen for a beat. A reveal can be tapped away sooner.
   useEffect(() => {
-    if (!outcome) return;
-    const pause = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
-    const t = setTimeout(() => dealRef.current(), pause);
+    if (!outcome || paused) return;
+    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
+    const t = setTimeout(() => dealRef.current(), hold);
     return () => clearTimeout(t);
-  }, [outcome]);
-
-  useEffect(() => {
-    if (!confirmQuit) return;
-    const t = setTimeout(() => setConfirmQuit(false), 2500);
-    return () => clearTimeout(t);
-  }, [confirmQuit]);
+  }, [outcome, paused]);
 
   useEffect(() => {
     if (!nudge) return;
@@ -226,6 +258,7 @@ export function Play(props: Props) {
 
   function press(key: string) {
     dismissTip();
+    if (paused) return;
     if (outcome && outcome !== 'solved' && key === 'enter') return dealNext();
     if (!playable) return;
     if (key === 'enter') return submit();
@@ -239,7 +272,7 @@ export function Play(props: Props) {
   function endBoard(solved: boolean, used: number) {
     const now = Date.now();
     const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
-    if (timed) board.at = total - Math.max(0, endAtRef.current - now);
+    if (timed) board.at = total - timeLeftNow();
     const next = [...boards, board];
     setBoards(next);
     setDraft('');
@@ -305,20 +338,34 @@ export function Play(props: Props) {
     sfx.power();
   }
 
-  // Untimed games save as they go, so leaving is free. A timed run would be
-  // lost, so once it's under way quitting takes a second tap.
-  function quit() {
-    if (!timed || confirmQuit || (boards.length === 0 && guesses.length === 0)) return onQuit();
-    setConfirmQuit(true);
+  // Give up the daily tower: the current word is revealed and the climb ends there.
+  function giveUp() {
+    setConfirmGiveUp(false);
+    setPaused(false);
+    setGaveUp(true);
+    if (outcome) return finish(undefined, { gaveUp: true });
+    endBoard(false, guesses.length);
   }
 
-  // Physical keyboard. The ref keeps the listener pointed at the latest state.
+  // End a timed game early and go to the results.
+  function endNow() {
+    setPaused(false);
+    finish(outcome ? undefined : answer, { endedEarly: true });
+  }
+
+  const pauseRef = useRef(pause);
+  pauseRef.current = pause;
+
+  // Physical keyboard. The refs keep the listener pointed at the latest state.
   const pressRef = useRef(press);
   pressRef.current = press;
+  const pauseKeyRef = useRef(() => {});
+  pauseKeyRef.current = () => (paused ? unpause() : pause());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
+      if (key === 'escape') return pauseKeyRef.current();
       if (key === 'enter') e.preventDefault();
       if (key === 'enter' || /^[a-z]$/.test(key)) pressRef.current(key);
       else if (key === 'backspace') pressRef.current('back');
@@ -343,18 +390,10 @@ export function Play(props: Props) {
   return (
     <main className={`screen play ${kind}`}>
       <header className="hud">
-        <button
-          className={`icon-btn quit${confirmQuit ? ' confirm' : ''}`}
-          onClick={quit}
-          aria-label={!timed ? 'Save and leave' : confirmQuit ? 'Tap again to quit' : 'Quit'}
-        >
-          {confirmQuit ? (
-            'Quit?'
-          ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          )}
+        <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6v12M15 6v12" />
+          </svg>
         </button>
 
         {timed ? (
@@ -379,7 +418,7 @@ export function Play(props: Props) {
         </div>
       )}
 
-      <section className="board-wrap">
+      <section className={`board-wrap${paused ? ' hidden' : ''}`} aria-hidden={paused}>
         <p className="board-info">
           {tower ? (
             <>
@@ -453,7 +492,7 @@ export function Play(props: Props) {
 
         {revealing && (
           <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
-            {outcome === 'fell' && <span className="reveal-title">The tower fell!</span>}
+            {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
             <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
             <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>
               {[...answer].map((letter, i) => (
@@ -541,6 +580,64 @@ export function Play(props: Props) {
           </div>
         ))}
       </div>
+      {paused && (
+        <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div className="pause-card">
+            {confirmGiveUp ? (
+              <>
+                <h2 id="pause-title">Give up today's tower?</h2>
+                <p className="muted">
+                  Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word. Your streak resets — a new
+                  tower goes up tomorrow.
+                </p>
+                <button className="btn danger" onClick={giveUp}>
+                  Give up
+                </button>
+                <button className="btn secondary" onClick={() => setConfirmGiveUp(false)}>
+                  Keep climbing
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 id="pause-title">Paused</h2>
+                <p className="muted">
+                  {timed
+                    ? `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
+                    : 'Your climb is saved after every guess. Come back any time today.'}
+                </p>
+                <button className="btn primary big" onClick={unpause} autoFocus>
+                  Resume
+                </button>
+                {timed ? (
+                  <>
+                    <button className="btn secondary" onClick={endNow}>
+                      End game &amp; see results
+                    </button>
+                    <button className="btn link" onClick={onQuit}>
+                      Quit without saving
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn secondary" onClick={onQuit}>
+                      Save &amp; leave
+                    </button>
+                    {oneShot && (
+                      <button className="btn link danger-link" onClick={() => setConfirmGiveUp(true)}>
+                        Give up today's tower
+                      </button>
+                    )}
+                  </>
+                )}
+                <button className="sound-row" onClick={props.onToggleSound} aria-pressed={props.sound}>
+                  <span>Sound</span>
+                  <i className={props.sound ? 'on' : ''} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

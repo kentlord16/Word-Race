@@ -31,7 +31,7 @@ One of each per game (so three for the whole daily climb):
 
 ## Feel
 
-Six guesses a word (seven for 9- and 10-letter words, whose seventh row rises up from below with a jolt); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. Quitting a timed game needs a second tap; leaving the daily tower is free because it's saved.
+Six guesses a word (seven for 9- and 10-letter words, whose seventh row rises up from below with a jolt); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. A pause button in every game: timed games stop the clock and hide the board (and pause themselves if you switch apps), with options to resume, end early and see results, or quit; the daily tower can be saved and left, or given up (with a confirmation, revealing the word).
 
 No account, no server: scores, totals, your name and today's tower stay on the device.
 

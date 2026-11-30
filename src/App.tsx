@@ -177,6 +177,8 @@ export function App() {
         }
         onDone={(result) => finish({ ...result, daily: screen.daily }, screen.challenge)}
         onQuit={() => setScreen({ name: 'home' })}
+        sound={saved.sound}
+        onToggleSound={() => update({ sound: !saved.sound })}
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />
@@ -678,12 +680,16 @@ function Done(props: DoneProps) {
         ? result.powers.length === 0
           ? '🏆 Flawless climb!'
           : '🏆 You reached the top!'
-        : 'The tower fell'
+        : result.gaveUp
+          ? `You stopped at floor ${score.solved + 1}`
+          : 'The tower fell'
       : score.solved === 0
         ? 'Tough one'
         : newBest
           ? 'New best!'
-          : "Time's up!";
+          : result.endedEarly
+            ? 'Ended early'
+            : "Time's up!";
 
   // Enter plays again — but not in the first moments, when a player still
   // typing as the clock hit zero would skip straight past their score.
@@ -738,7 +744,7 @@ function Done(props: DoneProps) {
       </div>
       <p className="score-line">
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
-        {dailyTower ? 'climbed today' : `in ${result.minutes} minutes`}
+        {dailyTower ? 'climbed today' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
       {result.daily && (
         <p className="daily-tag">
