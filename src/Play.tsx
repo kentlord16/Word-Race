@@ -22,6 +22,7 @@ import {
   runOf,
   scoreGuess,
 } from './game';
+import { xpForBoard } from './levels';
 import { sfx } from './sound';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -314,7 +315,7 @@ export function Play(props: Props) {
     setGuesses(next);
     setDraft('');
     const solved = draft === answer;
-    if (!solved && next.length < rows) return sfx.guess();
+    if (!solved && next.length < rows) return sfx.reveal(scoreGuess(draft, answer));
     endBoard(solved, next.length);
   }
 
@@ -447,6 +448,7 @@ export function Play(props: Props) {
           ) : outcome === 'solved' ? (
             <div className="toast good">
               {praiseFor(guesses.length, answer.length)}
+              <span className="xp-pop">+{xpForBoard(boards[boards.length - 1])} XP</span>
               {tower ? (
                 <span className="streak">Floor {solvedCount} 🧱</span>
               ) : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BADGES, NO_STATS, addGame, newlyEarned, nextStreakTarget, runOfDays } from './badges';
+import { BADGES, NO_STATS, addGame, closestBadges, newlyEarned, nextStreakTarget, runOfDays } from './badges';
 import { type Board, DAILY_LENGTHS, type Result } from './game';
 
 const b = (word: string, solved: boolean, guesses = 3, extra: Partial<Board> = {}): Board => ({ word, solved, guesses, ...extra });
@@ -65,6 +65,14 @@ describe('badges', () => {
     const ids = newlyEarned(progress(NO_STATS, 0, { 'race-3': { solved: 8, guesses: 30 }, 'tower-5': { solved: 9, guesses: 30 } }, 7), {}).map((x) => x.id);
     expect(ids).toEqual(expect.arrayContaining(['fast-lane', 'level-two', 'streak-3', 'streak-7']));
     expect(ids).not.toContain('sky-high');
+  });
+});
+
+describe('closest badges', () => {
+  it('picks the locked badge nearest to done, skipping untouched and earned ones', () => {
+    const p = progress({ ...NO_STATS, wins: 9 }, 60, { 'race-3': { solved: 4, guesses: 20 } });
+    expect(closestBadges(p, { 'first-win': 1, 'first-floor': 1 }, 2).map((x) => x.id)).toEqual(['wins-10', 'words-100']);
+    expect(closestBadges(progress(), {})).toEqual([]);
   });
 });
 

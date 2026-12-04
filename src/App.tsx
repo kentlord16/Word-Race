@@ -27,7 +27,18 @@ import {
   streakOf,
   unit,
 } from './game';
-import { BADGES, type Badge, GROUPS, type Progress as BadgeProgress, addGame, isEarned, newlyEarned, nextStreakTarget } from './badges';
+import {
+  BADGES,
+  type Badge,
+  GROUPS,
+  type Progress as BadgeProgress,
+  addGame,
+  closestBadges,
+  isEarned,
+  newlyEarned,
+  nextStreakTarget,
+} from './badges';
+import { type XpGain, levelOf, xpForGame } from './levels';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -35,7 +46,7 @@ import { type DailyTower, type Saved, bestKey, load, save } from './store';
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[] }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number }
   | { name: 'badges' };
 
 const progressOf = (s: Saved): BadgeProgress => ({
@@ -132,8 +143,10 @@ export function App() {
     const raceHistory = dailyRace ? { ...saved.raceHistory, [result.daily!]: score.solved } : saved.raceHistory;
     const otherDailyDone = dailyTower ? saved.dailyRace?.day === today : dailyRace && !!saved.dailyTower?.done && saved.dailyTower.day === today;
 
+    const xp = xpForGame(result, !!from && compareScores(score, from) > 0);
     const next: Saved = {
       ...saved,
+      xp: saved.xp + xp.total,
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -151,7 +164,7 @@ export function App() {
     const [withBadges, badges] = award(next, today);
     setSaved(withBadges);
     if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp });
   }
 
   /** Count a share; returns any badge it earned. */
@@ -189,6 +202,7 @@ export function App() {
   if (screen.name === 'done') {
     const { result } = screen;
     // After a daily, "again" offers the timed version of the same game.
+    const nextBadge = closestBadges(progressOf(saved), saved.badges)[0];
     const againMinutes = result.minutes && !result.daily ? result.minutes : saved.minutes;
     return (
       <Done
@@ -196,6 +210,8 @@ export function App() {
         name={saved.name}
         onName={(name) => update({ name })}
         onShared={shared}
+        nextBadge={nextBadge}
+        nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
         bestStreak={bestStreakOf(saved.history)}
         againLabel={result.daily ? `Play a ${againMinutes}-min ${KIND_INFO[result.kind].title.toLowerCase()}` : 'Play again'}
@@ -327,7 +343,7 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
         )}
       </button>
 
-      <BadgesRow saved={saved} onOpen={onBadges} />
+      <ProfileRow saved={saved} onOpen={onBadges} />
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">
@@ -372,16 +388,6 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
       )}
 
       <p className="stats">
-        {saved.games > 0 && (
-          <>
-            <span>
-              <b>{saved.games}</b> {saved.games === 1 ? 'game' : 'games'}
-            </span>
-            <span>
-              <b>{saved.solved}</b> words cracked
-            </span>
-          </>
-        )}
         <button className="how-toggle" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
           {showHow ? 'Hide how to play' : 'How to play'}
         </button>
@@ -494,7 +500,13 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
         </p>
       )}
 
-      <StreakTarget today={today} history={history} />
+      {streak > 0 && !tower?.done ? (
+        <p className="at-risk">
+          🔥 {streak}-day streak on the line · <NextTowerIn /> left
+        </p>
+      ) : (
+        <StreakTarget today={today} history={history} />
+      )}
       <Week today={today} history={history} />
     </section>
   );
@@ -515,28 +527,71 @@ function StreakTarget({ today, history }: { today: number; history: Record<numbe
   );
 }
 
-function BadgesRow({ saved, onOpen }: { saved: Saved; onOpen: () => void }) {
-  const earned = BADGES.filter((b) => saved.badges[b.id]).sort((a, b) => saved.badges[b.id] - saved.badges[a.id]);
+/** Level, XP and badge count: the way into the profile. */
+function ProfileRow({ saved, onOpen }: { saved: Saved; onOpen: () => void }) {
+  const lv = levelOf(saved.xp);
+  const earned = BADGES.filter((b) => saved.badges[b.id]).length;
   return (
-    <button className="badges-row" onClick={onOpen}>
-      <span className="daily-icon" aria-hidden="true">
-        🏅
+    <button className="profile-row" onClick={onOpen} aria-label={`Level ${lv.level}, ${lv.title}. Open profile and badges`}>
+      <span className="level-ring" aria-hidden="true">
+        {lv.level}
       </span>
       <span className="daily-text">
-        <strong>Badges</strong>
+        <strong>{lv.title}</strong>
+        <span className="xp-bar">
+          <i style={{ transform: `scaleX(${lv.into / lv.need})` }} />
+        </span>
         <small>
-          {earned.length} of {BADGES.length} earned
+          {lv.need - lv.into} XP to level {lv.level + 1} · 🏅 {earned}/{BADGES.length}
         </small>
-      </span>
-      <span className="badge-peek" aria-hidden="true">
-        {earned.slice(0, 3).map((b) => (
-          <i key={b.id}>{b.icon}</i>
-        ))}
       </span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />
       </svg>
     </button>
+  );
+}
+
+function ProfileSummary({ saved }: { saved: Saved }) {
+  const lv = levelOf(saved.xp);
+  const today = dailyNumber();
+  const fastest = saved.stats.fastest;
+  const facts: [string, string][] = [
+    ['Games', String(saved.games)],
+    ['Words cracked', String(saved.solved)],
+    ['Daily streak', `🔥 ${streakOf(saved.history, today)}`],
+    ['Best streak', String(bestStreakOf(saved.history))],
+    ['Towers topped', String(saved.stats.topOuts)],
+    ['Challenge wins', String(saved.stats.wins)],
+    ['Fastest solve', fastest ? `${(fastest / 1000).toFixed(1)}s` : '—'],
+    ['Longest word', saved.stats.longest ? `${saved.stats.longest} letters` : '—'],
+  ];
+  return (
+    <section className="profile-summary" aria-label="Your level and stats">
+      <div className="level-card">
+        <span className="level-ring big" aria-hidden="true">
+          {lv.level}
+        </span>
+        <div>
+          <p className="eyebrow">Level {lv.level}</p>
+          <h2>{lv.title}</h2>
+          <span className="xp-bar">
+            <i style={{ transform: `scaleX(${lv.into / lv.need})` }} />
+          </span>
+          <small>
+            {lv.into} / {lv.need} XP
+          </small>
+        </div>
+      </div>
+      <dl className="facts">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -552,11 +607,13 @@ function Badges({ saved, onBack }: { saved: Saved; onBack: () => void }) {
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1>Badges</h1>
+        <h1>Profile</h1>
         <span className="badges-count">
-          {earned}/{BADGES.length}
+          🏅 {earned}/{BADGES.length}
         </span>
       </header>
+      <ProfileSummary saved={saved} />
+      <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
       </div>
@@ -641,6 +698,10 @@ interface DoneProps {
   newBest: boolean;
   best?: Score;
   badges: Badge[];
+  xp: XpGain;
+  xpBefore: number;
+  nextBadge?: Badge;
+  nextBadgeValue: number;
   name: string;
   onName: (name: string) => void;
   onShared: () => Badge[];
@@ -789,7 +850,9 @@ function Done(props: DoneProps) {
         </p>
       )}
 
+      <XpRow gain={props.xp} before={props.xpBefore} />
       {badges.length > 0 && <NewBadges badges={badges} />}
+      {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
 
       {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
       <GotAway boards={result.boards} unfinished={result.unfinished} />
@@ -822,6 +885,62 @@ function Done(props: DoneProps) {
 
       {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
     </main>
+  );
+}
+
+/** XP earned this game, filling the level bar; celebrates a level-up. */
+function XpRow({ gain, before }: { gain: XpGain; before: number }) {
+  const from = levelOf(before);
+  const to = levelOf(before + gain.total);
+  const leveled = to.level > from.level;
+  // Start the bar where it was (or empty after a level-up), then fill to the new spot.
+  const [fill, setFill] = useState(leveled ? 0 : from.into / from.need);
+  useEffect(() => {
+    const t = setTimeout(() => setFill(to.into / to.need), 500);
+    const s = leveled ? setTimeout(() => sfx.levelUp(), 700) : undefined;
+    return () => {
+      clearTimeout(t);
+      clearTimeout(s);
+    };
+  }, [to.into, to.need, leveled]);
+  if (gain.total === 0) return null;
+  return (
+    <section className={`xp-row${leveled ? ' leveled' : ''}`} aria-label={`${gain.total} XP earned. Level ${to.level}, ${to.title}`}>
+      <div className="xp-head">
+        <strong>+{gain.total} XP</strong>
+        <span>
+          {leveled ? '⬆️ Level up! ' : ''}Level {to.level} · {to.title}
+        </span>
+      </div>
+      <span className="xp-bar">
+        <i style={{ transform: `scaleX(${fill})` }} />
+      </span>
+      {gain.parts.length > 1 && (
+        <small>{gain.parts.map((p) => `${p.label} +${p.xp}`).join(' · ')}</small>
+      )}
+    </section>
+  );
+}
+
+/** The locked badge you're closest to: a reason to play one more. */
+function AlmostThere({ badge, value }: { badge: Badge; value: number }) {
+  return (
+    <section className="almost" aria-label={`Next badge: ${badge.name}`}>
+      <span className="almost-icon" aria-hidden="true">
+        {badge.icon}
+      </span>
+      <div>
+        <strong>Next badge: {badge.name}</strong>
+        <small>{badge.desc}</small>
+        <span className="badge-progress">
+          <i style={{ transform: `scaleX(${value / badge.target})` }} />
+          <em>
+            {value}/{badge.target}
+            {badge.unit ? ` ${badge.unit}` : ''}
+          </em>
+        </span>
+      </div>
+    </section>
   );
 }
 

@@ -23,6 +23,10 @@ One of each per game (so three for the whole daily climb):
 
 25 achievements in six groups — Daily (top out, flawless, 3/7/14/30-day streaks, daily race regular, daily double), Tower (ten-letter word, sky high, level two), Race (speed demon: a solve under 10 s; sprinter: 3 solves in the first 30 s; fast lane; marathoner), Head to head (win 1/10/25 challenges, share a result), Skill (hole in one, clutch) and Milestones (100/500/1,000 words). Locked badges show progress; new ones pop up on the results screen. The daily card names your next streak target and the date you'd reach it.
 
+## Levels
+
+Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spare. Bonuses: +100 for reaching the top of the daily tower, +50 for doing it flawlessly, +50 for winning a challenge. Levels take a little more XP each time and come with ranks, Rookie through Mythic. The home screen shows your level; the Profile screen adds lifetime stats and all badges. Results show the XP earned, celebrate a level-up, and point at the badge you're closest to.
+
 ## Playing friends
 
 - **Challenge links** (timed games): "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words on the same clock and sees who won. Ties go to whoever needed fewer guesses.
@@ -54,6 +58,7 @@ src/Play.tsx       a game in progress: clock or hearts, board, keyboard
 src/App.tsx        home, results (with the tower drawing), sharing
 src/store.ts       what's saved on the device
 src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
+src/levels.ts      XP and levels (tested)
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects
 src/words/         generated word lists

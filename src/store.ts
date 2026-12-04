@@ -35,6 +35,8 @@ export interface Saved {
   stats: Stats;
   /** Badges earned: id → day number earned. */
   badges: Record<string, number>;
+  /** Experience points; see levels.ts. */
+  xp: number;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -55,6 +57,7 @@ const DEFAULTS: Saved = {
   raceHistory: {},
   stats: NO_STATS,
   badges: {},
+  xp: 0,
 };
 
 export function load(): Saved {
@@ -73,6 +76,8 @@ export function load(): Saved {
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
+      // Words cracked before XP existed still count for something.
+      xp: raw.xp ?? (raw.solved ?? raw.words ?? 0) * 40,
     };
   } catch {
     return DEFAULTS;
@@ -82,8 +87,8 @@ export function load(): Saved {
 export function save(saved: Saved) {
   try {
     const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip } = saved;
-    const { raceHistory, stats, badges } = saved;
-    const data = { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip, raceHistory, stats, badges };
+    const { raceHistory, stats, badges, xp } = saved;
+    const data = { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip, raceHistory, stats, badges, xp };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     // Private mode or full storage: play on without saving.

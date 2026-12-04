@@ -101,6 +101,13 @@ export const BADGES: Badge[] = [
   { id: 'words-1000', group: 'Milestones', icon: '🦉', name: 'Lexicon', desc: 'Crack 1,000 words', target: 1000, unit: 'words', value: (p) => p.solved },
 ];
 
+/** Locked badges the player has made progress on, closest to done first. */
+export function closestBadges(p: Progress, recorded: Record<string, number>, count = 1): Badge[] {
+  return BADGES.filter((b) => !recorded[b.id] && b.target > 1 && b.value(p) > 0 && !isEarned(b, p))
+    .sort((a, b) => b.value(p) / b.target - a.value(p) / a.target)
+    .slice(0, count);
+}
+
 export const isEarned = (b: Badge, p: Progress) => b.value(p) >= b.target;
 
 /** Badges earned now that weren't already recorded. */

@@ -61,6 +61,13 @@ export const sfx = {
     play([1319, 1568, 1976, 2637].map((f, i) => [f, i * 0.07, 0.3, 0.06, 'triangle'] as [number, number, number, number, OscillatorType]));
     buzz([15, 30, 15]);
   },
+  /** Tiles flipping over: one tick each, pitched by how good the letter was. */
+  reveal: (marks: string[]) =>
+    play(marks.map((m, i) => [m === 'hit' ? 880 : m === 'near' ? 660 : 330, i * 0.07, 0.07, 0.05, 'triangle'] as [number, number, number, number, OscillatorType])),
+  levelUp: () => {
+    play([523, 659, 784, 1047, 1319].map((f, i) => [f, i * 0.09, 0.25, 0.09] as [number, number, number, number]));
+    buzz([20, 40, 20, 40, 60]);
+  },
   power: () => {
     play([[600, 0, 0.08, 0.07, 'triangle'], [900, 0.06, 0.08, 0.07, 'triangle'], [1350, 0.12, 0.16, 0.07, 'triangle']]);
     buzz(15);
