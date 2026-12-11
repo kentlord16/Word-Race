@@ -55,6 +55,7 @@ The sky behind a tower changes as you climb: day at the bottom, sunset halfway, 
 ## Playing friends
 
 - **Challenge links:** after an anytime tower or a race, "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words (and, for a race, the same clock) and sees who won. Ties go to whoever needed fewer guesses.
+- **Share picture:** on phones that can share files, sharing attaches a picture of your result: the tower as coloured bricks with blank windows (no letters, so friends aren't spoiled), or a race's row of squares.
 - **Brag text:** a race shares one square per word (🟩 solved, ⬛ missed); a tower shares the tower itself, a row of bricks per floor.
 - Daily games use the same words for everyone that day, so friends can compare without a link.
 

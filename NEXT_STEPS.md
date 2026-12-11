@@ -42,4 +42,3 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 6. **Accessibility:** screen-reader pass over the play screen (announce tile results per guess), reduced-motion
    check of the newer animations (wheel, chest, flips), focus order in the pause sheet.
 7. **Split `src/App.tsx`** into one file per screen; it is long.
-8. **Share image:** render the results tower to a PNG (canvas) for richer social posts.

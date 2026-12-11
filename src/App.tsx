@@ -43,6 +43,7 @@ import {
 } from './badges';
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
+import { shareCard } from './shareCard';
 import { THEMES, type Theme } from './themes';
 import { BADGE_COINS, type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, levelUpCoins, withExtras, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
@@ -1231,7 +1232,14 @@ function Done(props: DoneProps) {
       sfx.badge();
     }
     try {
-      if (navigator.share) return await navigator.share({ title: tower ? 'Word Tower' : 'Word Race', text, url });
+      if (navigator.share) {
+        // Attach a picture of the result where the device can share files.
+        const blob = await shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim() }).catch(() => null);
+        const file = blob && new File([blob], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
+        const data = { title: tower ? 'Word Tower' : 'Word Race', text: `${text}\n${url}` };
+        if (file && navigator.canShare?.({ ...data, files: [file] })) return await navigator.share({ ...data, files: [file] });
+        return await navigator.share({ title: data.title, text, url });
+      }
       await navigator.clipboard.writeText(`${text}\n${url}`);
       setShared('copied');
     } catch (e) {

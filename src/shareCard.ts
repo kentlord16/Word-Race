@@ -1,0 +1,160 @@
+// A picture of a result for sharing: the tower as coloured bricks (no letters,
+// so a friend playing the same words isn't spoiled), or a race's row of squares.
+import { DAILY_FLOORS, type Result, scoreOf } from './game';
+
+const W = 1080;
+const H = 1350;
+const BRICKS = ['#2be0ae', '#ffd84d', '#ffab2e', '#ff5fa2', '#b99cff', '#7fd4ff', '#2be0ae', '#ffd84d'];
+const LIPS = ['#12a57b', '#d9a900', '#d97f00', '#c42f74', '#7d5ae0', '#3a9bd0', '#12a57b', '#d9a900'];
+const FONT = '"Fredoka Variable", ui-rounded, system-ui, sans-serif';
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color: string, weight = 700) {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, y);
+}
+
+/** Draw the card; resolves to a PNG blob, or null if the browser can't. */
+export async function shareCard(result: Result, opts: { streak?: number; name?: string } = {}): Promise<Blob | null> {
+  try {
+    await document.fonts?.load(`700 64px ${FONT}`);
+  } catch {
+    // Fall back to the system font.
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const tower = result.kind === 'tower';
+  const { solved } = scoreOf(result);
+
+  // Background: the game's violet, a little starfield.
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#9363ff');
+  bg.addColorStop(0.45, '#6233ea');
+  bg.addColorStop(1, '#3b1aa3');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 263) % W;
+    const y = (i * 151) % 520;
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + (i % 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Title tiles.
+  const title = tower ? 'TOWER' : 'RACE';
+  const tile = 92;
+  const gap = 14;
+  const startX = W / 2 - (title.length * (tile + gap) - gap) / 2;
+  [...title].forEach((ch, i) => {
+    const x = startX + i * (tile + gap);
+    ctx.fillStyle = LIPS[i % LIPS.length];
+    roundRect(ctx, x, 92, tile, tile, 22);
+    ctx.fill();
+    ctx.fillStyle = BRICKS[i % BRICKS.length];
+    roundRect(ctx, x, 80, tile, tile, 22);
+    ctx.fill();
+    text(ctx, ch, x + tile / 2, 128, 60, '#1d0f52');
+  });
+  text(ctx, result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Race', W / 2, 232, 44, '#ffd84d', 600);
+
+  // The score.
+  const big = tower ? `${solved}/${DAILY_FLOORS}` : String(solved);
+  text(ctx, big, W / 2, 340, 150, '#2be0ae');
+  const line = tower
+    ? solved >= DAILY_FLOORS
+      ? result.powers.length === 0
+        ? 'Flawless climb!'
+        : 'Reached the top!'
+      : `floors climbed`
+    : `${solved === 1 ? 'word' : 'words'} in ${result.minutes} minutes`;
+  text(ctx, line, W / 2, 440, 50, '#ffffff', 600);
+
+  if (tower) {
+    // The tower: one brick per floor, bottom up; unreached floors as outlines.
+    const floorH = 64;
+    const baseY = 1130;
+    const solvedBoards = result.boards.filter((b) => b.solved);
+    for (let i = 0; i < DAILY_FLOORS; i++) {
+      const y = baseY - (i + 1) * (floorH + 10);
+      const w = 560;
+      const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
+      if (i < solvedBoards.length) {
+        ctx.fillStyle = LIPS[i];
+        roundRect(ctx, x, y + 8, w, floorH, 16);
+        ctx.fill();
+        ctx.fillStyle = BRICKS[i];
+        roundRect(ctx, x, y, w, floorH, 16);
+        ctx.fill();
+        // Windows: one per letter, blank so the word stays a secret.
+        const n = solvedBoards[i].word.length;
+        const ww = 38;
+        const wg = 10;
+        const wx = W / 2 - (n * (ww + wg) - wg) / 2 + (i % 2 ? 18 : -18);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let k = 0; k < n; k++) {
+          roundRect(ctx, wx + k * (ww + wg), y + 14, ww, floorH - 28, 7);
+          ctx.fill();
+        }
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 4;
+        roundRect(ctx, x, y, w, floorH, 16);
+        ctx.stroke();
+      }
+    }
+    if (solved >= DAILY_FLOORS) text(ctx, '🚩', W / 2, baseY - DAILY_FLOORS * (floorH + 10) - 50, 80, '#fff', 400);
+    // Ground.
+    ctx.fillStyle = '#146b3d';
+    roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);
+    ctx.fill();
+    ctx.fillStyle = '#3ddc84';
+    roundRect(ctx, 150, baseY, W - 300, 34, 14);
+    ctx.fill();
+  } else {
+    // A race: a square per word, solved in mint.
+    const shown = result.boards.slice(0, 30);
+    const size = 92;
+    const g = 16;
+    const perRow = 6;
+    const rows = Math.ceil(shown.length / perRow) || 1;
+    const top = 760 - (rows * (size + g)) / 2;
+    shown.forEach((b, i) => {
+      const r = Math.floor(i / perRow);
+      const c = i % perRow;
+      const inRow = Math.min(perRow, shown.length - r * perRow);
+      const x = W / 2 - (inRow * (size + g) - g) / 2 + c * (size + g);
+      const y = top + r * (size + g);
+      ctx.fillStyle = b.solved ? '#12a57b' : 'rgba(10,0,40,0.35)';
+      roundRect(ctx, x, y + 8, size, size, 20);
+      ctx.fill();
+      ctx.fillStyle = b.solved ? '#2be0ae' : 'rgba(22,8,78,0.55)';
+      roundRect(ctx, x, y, size, size, 20);
+      ctx.fill();
+    });
+  }
+
+  // Footer.
+  const footer = [opts.streak && opts.streak > 1 ? `🔥 ${opts.streak}-day streak` : '', opts.name ? `by ${opts.name}` : ''].filter(Boolean).join('  ·  ');
+  if (footer) text(ctx, footer, W / 2, 1220, 40, '#ffffff', 600);
+  text(ctx, tower ? 'Same words. Can you climb higher?' : 'Same words, same clock. Beat me!', W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
+
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
