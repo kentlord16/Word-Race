@@ -105,6 +105,10 @@ export interface Board {
   ms?: number;
   /** When it ended, in ms since a timed game's clock started. */
   at?: number;
+  /** Combo multiplier when it was solved. */
+  combo?: number;
+  /** Coins from a lucky chest this solve dropped. */
+  chest?: number;
 }
 
 /** The word the next board asks for: the next unused word of the right length. */

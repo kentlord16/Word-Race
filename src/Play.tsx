@@ -23,6 +23,7 @@ import {
   scoreGuess,
 } from './game';
 import { xpForBoard } from './levels';
+import { type Chest, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -45,6 +46,8 @@ export interface Progress {
   guesses: string[];
   powers: PowerUp[];
   boost: Boost;
+  /** Power-ups bought back with coins after their free use. */
+  bought?: PowerUp[];
 }
 
 interface Props {
@@ -65,6 +68,9 @@ interface Props {
   onPowerTipSeen?: () => void;
   sound: boolean;
   onToggleSound: () => void;
+  /** Coin balance, and spending it; onSpend returns false if there aren't enough. */
+  coins: number;
+  onSpend: (amount: number) => boolean;
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -81,6 +87,8 @@ export function Play(props: Props) {
   const [guesses, setGuesses] = useState<string[]>(resume?.guesses ?? []);
   const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
+  const [bought, setBought] = useState<PowerUp[]>(resume?.bought ?? []);
+  const [chest, setChest] = useState<(Chest & { id: number }) | null>(null);
   const [draft, setDraft] = useState('');
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -218,8 +226,14 @@ export function Play(props: Props) {
   const saveRef = useRef(onSave);
   saveRef.current = onSave;
   useEffect(() => {
-    saveRef.current?.({ boards, powers, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost });
-  }, [boards, guesses, powers, boost, outcome]);
+    saveRef.current?.({ boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost });
+  }, [boards, guesses, powers, bought, boost, outcome]);
+
+  useEffect(() => {
+    if (!chest) return;
+    const t = setTimeout(() => setChest(null), 1900);
+    return () => clearTimeout(t);
+  }, [chest]);
 
   const finished = useRef(false);
   const finish = (unfinished?: string, how: { gaveUp?: boolean; endedEarly?: boolean } = {}) => {
@@ -281,6 +295,19 @@ export function Play(props: Props) {
     const now = Date.now();
     const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
     if (timed) board.at = total - timeLeftNow();
+    if (solved) {
+      // Back-to-back solves build a combo; any solve might drop a lucky chest.
+      const combo = comboFor(runOf(boards) + 1);
+      if (combo > 1) board.combo = combo;
+      const found = rollChest(Math.random, used === 1);
+      if (found) {
+        board.chest = found.coins;
+        setTimeout(() => {
+          setChest({ ...found, id: now });
+          sfx.chest(found.rarity);
+        }, 450);
+      }
+    }
     const next = [...boards, board];
     setBoards(next);
     setDraft('');
@@ -327,9 +354,16 @@ export function Play(props: Props) {
     extra: !boost.extra,
   };
 
+  /** A spent power-up can be bought back once per game with coins. */
+  const canBuy = (id: PowerUp) => powers.includes(id) && !bought.includes(id) && props.coins >= POWER_PRICE;
+
   function applyPower(id: PowerUp) {
     dismissTip();
-    if (!playable || powers.includes(id) || !canUse[id]) return;
+    if (!playable || !canUse[id]) return;
+    if (powers.includes(id)) {
+      if (!canBuy(id) || !props.onSpend(POWER_PRICE)) return;
+      setBought([...bought, id]);
+    }
     if (id === 'letter') {
       const spot = letterToReveal(answer, guesses, boost.revealed);
       if (spot === null) return;
@@ -389,6 +423,10 @@ export function Play(props: Props) {
 
   const boardNumber = boards.length + (outcome ? 0 : 1);
   const run = runOf(boards);
+  const comboNow = comboFor(run);
+  const lostCombo = (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
+  // How high the climb is, 0 to 1, for the sky behind a tower.
+  const altitude = tower ? (goal ? Math.min(1, solvedCount / goal) : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length) : 0;
   const showGo = timed && count === 0 && total - left < GO_FLASH;
   const label = tower ? (solvedCount === 1 ? 'floor' : 'floors') : 'solved';
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
@@ -397,6 +435,7 @@ export function Play(props: Props) {
 
   return (
     <main className={`screen play ${kind}`}>
+      {tower && <Sky altitude={altitude} />}
       <header className="hud">
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -437,8 +476,12 @@ export function Play(props: Props) {
           ) : (
             <>
               Word <b>{boardNumber}</b>
-              {run >= 2 && !outcome && <em> · 🔥 {run} in a row</em>}
             </>
+          )}
+          {comboNow > 1 && (
+            <span className={`combo c${Math.floor(comboNow)}`} key={comboNow} aria-label={`Combo times ${comboNow}`}>
+              🔥 ×{comboNow}
+            </span>
           )}
         </p>
 
@@ -449,11 +492,7 @@ export function Play(props: Props) {
             <div className="toast good">
               {praiseFor(guesses.length, answer.length)}
               <span className="xp-pop">+{xpForBoard(boards[boards.length - 1])} XP</span>
-              {tower ? (
-                <span className="streak">Floor {solvedCount} 🧱</span>
-              ) : (
-                run >= 2 && <span className="streak">🔥 {run} in a row</span>
-              )}
+              <span className="coin-pop">+{coinsForBoard(boards[boards.length - 1])} 🪙</span>
             </div>
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>
@@ -510,8 +549,20 @@ export function Play(props: Props) {
                 </i>
               ))}
             </span>
+            {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">So close! One letter off</span>}
+            {lostCombo && <span className="combo-lost">🔥 Combo lost</span>}
             <span className="reveal-hint">{outcome === 'fell' ? 'Tap to see your tower' : 'Tap to keep going'}</span>
           </button>
+        )}
+
+        {chest && (
+          <div className={`chest-pop ${chest.rarity}`} key={chest.id} aria-live="polite">
+            <span className="chest-box" aria-hidden="true">
+              🎁
+            </span>
+            <strong>{chest.rarity === 'jackpot' ? 'JACKPOT!' : chest.rarity === 'epic' ? 'Epic chest!' : chest.rarity === 'rare' ? 'Rare chest!' : 'Lucky chest!'}</strong>
+            <span className="chest-coins">+{chest.coins} 🪙</span>
+          </div>
         )}
 
         {(count > 0 || showGo) && (
@@ -526,20 +577,22 @@ export function Play(props: Props) {
       <div className="subbar">
         <div className="powers" role="group" aria-label="Power-ups, one of each per game">
           {POWER_UPS.map((p) => {
-            const spent = powers.includes(p.id);
+            const used = powers.includes(p.id);
+            const gone = used && bought.includes(p.id);
+            const forSale = used && !gone;
             return (
               <button
                 key={p.id}
-                className={`power${spent ? ' spent' : ''}`}
+                className={`power${gone ? ' spent' : ''}${forSale ? ' for-sale' : ''}`}
                 onClick={() => applyPower(p.id)}
-                disabled={spent || !playable || !canUse[p.id]}
-                aria-label={`${p.name}: ${p.help}${spent ? ' (used)' : ''}`}
+                disabled={gone || !playable || !canUse[p.id] || (forSale && !canBuy(p.id))}
+                aria-label={`${p.name}: ${p.help}${gone ? ' (used)' : forSale ? ` (buy another for ${POWER_PRICE} coins)` : ''}`}
                 title={p.help}
               >
                 <span className="power-icon" aria-hidden="true">
                   {p.icon}
                 </span>
-                <span className="power-name">{p.name}</span>
+                <span className="power-name">{forSale ? `🪙${POWER_PRICE}` : p.name}</span>
               </button>
             );
           })}
@@ -689,6 +742,26 @@ function Burst({ big }: { big: boolean }) {
           />
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * The sky behind a tower: day at the bottom, sunset halfway, a starry night
+ * near the top. Layers cross-fade as you climb.
+ */
+function Sky({ altitude }: { altitude: number }) {
+  const dusk = Math.max(0, 1 - Math.abs(altitude - 0.5) * 2.2);
+  const night = Math.max(0, Math.min(1, (altitude - 0.55) * 2.4));
+  return (
+    <div className="sky" aria-hidden="true">
+      <i className="sky-dusk" style={{ opacity: dusk }} />
+      <i className="sky-night" style={{ opacity: night }} />
+      <i className="sky-stars" style={{ opacity: night }} />
+      <i className="sky-sun" style={{ opacity: Math.max(0, 1 - altitude * 1.7), transform: `translateY(${altitude * 16}vh)` }} />
+      <i className="sky-moon" style={{ opacity: night }} />
+      <i className="sky-cloud one" style={{ opacity: Math.max(0, 1 - altitude * 1.6) }} />
+      <i className="sky-cloud two" style={{ opacity: Math.max(0, 0.8 - altitude * 1.6) }} />
     </div>
   );
 }

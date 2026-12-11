@@ -2354,3 +2354,552 @@ button {
   font-size: 0.8rem;
   animation: bump 0.45s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
+
+/* ---------- Coins ---------- */
+
+.coin-pill {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1.1rem);
+  left: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.6rem;
+  border-radius: 2rem;
+  background: rgba(20, 6, 70, 0.4);
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.45);
+  font-size: 1rem;
+}
+
+.coin-pill b {
+  color: var(--sun);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.coin-pop {
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: var(--sun);
+  font-size: 0.8rem;
+  animation: bump 0.45s 0.25s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.coin-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 216, 77, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.35);
+  text-align: left;
+}
+
+.coin-stack {
+  grid-row: span 2;
+  font-size: 1.9rem;
+  animation: coin-flip 1.2s 0.9s ease-in-out 2;
+}
+
+.coin-row strong {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--sun);
+  font-variant-numeric: tabular-nums;
+}
+
+.coin-row small {
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+
+@keyframes coin-flip {
+  50% {
+    transform: rotateY(180deg) scale(1.15);
+  }
+}
+
+.power.for-sale {
+  background: linear-gradient(180deg, #fff6c9, var(--sun));
+  box-shadow: 0 3px 0 #d9a900;
+}
+
+.power.for-sale .power-name {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Combo ---------- */
+
+.combo {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  vertical-align: 1px;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #ffb347, #ff6a3d);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #c2410c;
+  text-shadow: 0 1px 0 rgba(120, 30, 0, 0.5);
+  animation: combo-in 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.combo.c2 {
+  background: linear-gradient(180deg, #ff8a4c, #ff3d6e);
+  box-shadow: 0 3px 0 #b3123f;
+}
+
+.combo.c3,
+.combo.c4 {
+  background: linear-gradient(180deg, #ff5fa2, #a63dff);
+  box-shadow:
+    0 3px 0 #6a1bb3,
+    0 0 16px 2px rgba(255, 95, 162, 0.6);
+  animation:
+    combo-in 0.45s cubic-bezier(0.2, 1.6, 0.4, 1),
+    combo-glow 1.2s 0.45s ease-in-out infinite;
+}
+
+@keyframes combo-in {
+  from {
+    transform: scale(2.2) rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+@keyframes combo-glow {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.play .hud {
+  position: relative;
+}
+
+.combo-lost {
+  color: #ffb2c8;
+  font-weight: 600;
+}
+
+.near-miss {
+  padding: 0.25rem 0.8rem;
+  border-radius: 2rem;
+  background: var(--orange);
+  color: var(--ink);
+  font-weight: 650;
+  animation: wobble 0.6s ease-out;
+}
+
+/* ---------- Lucky chests ---------- */
+
+.chest-pop {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.9rem 1.4rem;
+  border-radius: 1.4rem;
+  background: #fff;
+  color: var(--ink);
+  box-shadow:
+    0 6px 0 var(--white-lip),
+    0 18px 40px -10px rgba(20, 5, 70, 0.7);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: chest-in 1.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+
+.chest-box {
+  font-size: 2.6rem;
+  animation: chest-shake 0.5s ease-in-out;
+}
+
+.chest-pop strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.chest-coins {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #c27d00;
+}
+
+.chest-pop.rare {
+  box-shadow:
+    0 6px 0 #3a9bd0,
+    0 0 0 4px #7fd4ff,
+    0 18px 40px -10px rgba(20, 5, 70, 0.7);
+}
+
+.chest-pop.epic {
+  box-shadow:
+    0 6px 0 #7d5ae0,
+    0 0 0 4px #b99cff,
+    0 0 40px 6px rgba(185, 156, 255, 0.7);
+}
+
+.chest-pop.jackpot {
+  background: radial-gradient(circle at 50% 30%, #fff8d0, var(--sun));
+  box-shadow:
+    0 6px 0 #b88a00,
+    0 0 0 5px #fff,
+    0 0 60px 16px rgba(255, 216, 77, 0.85);
+}
+
+.chest-pop.jackpot strong {
+  font-size: 1.6rem;
+  color: #b3123f;
+}
+
+@keyframes chest-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -90%) scale(0.85);
+  }
+}
+
+@keyframes chest-shake {
+  25% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.2);
+  }
+  75% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* ---------- Daily spin ---------- */
+
+.spin-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 0.8rem 0.7rem 0.7rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(100deg, rgba(255, 216, 77, 0.3), rgba(255, 95, 162, 0.3));
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.6);
+  text-align: left;
+  animation: spin-card-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s backwards;
+}
+
+.spin-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  font-size: 2rem;
+  animation: spin-slow 6s linear infinite;
+}
+
+.spin-go {
+  flex: none;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1rem;
+  background: var(--pink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 3px 0 var(--pink-lip);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.8rem) scale(0.95);
+  }
+}
+
+.wheel-card {
+  justify-items: center;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: min(72vw, 17rem);
+  aspect-ratio: 1;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 10px var(--sun),
+    0 14px 30px -8px rgba(10, 0, 40, 0.8);
+  transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.18, 1);
+}
+
+.wheel-label {
+  fill: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  border-left: 0.8rem solid transparent;
+  border-right: 0.8rem solid transparent;
+  border-top: 1.5rem solid #fff;
+  filter: drop-shadow(0 3px 0 var(--pink-lip));
+  transform: translateX(-50%);
+}
+
+.wheel-prize {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--sun);
+  text-shadow: 0 4px 0 rgba(30, 10, 100, 0.45);
+  animation: badge-in 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+/* ---------- Sky behind a tower ---------- */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #6fb6ff 0%, #8f63ff 45%, #4a22c4 100%);
+}
+
+.sky i {
+  position: absolute;
+  transition:
+    opacity 1.6s ease,
+    transform 1.6s ease;
+}
+
+.sky-dusk,
+.sky-night,
+.sky-stars {
+  inset: 0;
+}
+
+.sky-dusk {
+  background: linear-gradient(180deg, #ff9a6b 0%, #e2508f 40%, #5a1f9e 100%);
+}
+
+.sky-night {
+  background: linear-gradient(180deg, #070b2e 0%, #1c1060 55%, #3a168f 100%);
+}
+
+.sky-stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent),
+    radial-gradient(1px 1px at 28% 8%, #fff, transparent),
+    radial-gradient(2px 2px at 44% 22%, #fff, transparent),
+    radial-gradient(1px 1px at 63% 12%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 78% 26%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 6%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 8% 40%, #fff, transparent),
+    radial-gradient(1px 1px at 52% 38%, #fff, transparent),
+    radial-gradient(2px 2px at 92% 44%, #fff, transparent),
+    radial-gradient(1px 1px at 34% 52%, #fff, transparent);
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  to {
+    filter: brightness(1.6);
+  }
+}
+
+.sky-sun {
+  top: 8%;
+  right: 12%;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c9 0%, #ffd84d 55%, rgba(255, 171, 46, 0) 72%);
+  filter: blur(0.5px);
+}
+
+.sky-moon {
+  top: 9%;
+  left: 14%;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0.7rem 0.3rem 0 0 #fff4c4;
+  filter: drop-shadow(0 0 8px rgba(255, 244, 196, 0.6));
+}
+
+.sky-cloud {
+  width: 9rem;
+  height: 2.6rem;
+  border-radius: 2rem;
+  background: rgba(255, 255, 255, 0.55);
+  filter: blur(2px);
+  animation: drift 38s linear infinite;
+}
+
+.sky-cloud::before {
+  content: '';
+  position: absolute;
+  left: 2rem;
+  top: -1.3rem;
+  width: 4rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.sky-cloud.one {
+  top: 16%;
+  left: -10rem;
+}
+
+.sky-cloud.two {
+  top: 30%;
+  left: -10rem;
+  transform: scale(0.7);
+  animation-duration: 55s;
+  animation-delay: -20s;
+}
+
+@keyframes drift {
+  to {
+    translate: calc(100vw + 20rem) 0;
+  }
+}
+
+/* ---------- The results tower as a building ---------- */
+
+.tower-view {
+  position: relative;
+  gap: 0.25rem;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tower-view .floor {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, #fff), var(--c));
+}
+
+.tower-view .floor:not(.empty) i {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.55rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 -2px 0 rgba(29, 15, 82, 0.15);
+  font-size: 0.85rem;
+}
+
+.tower-view .floor.fell i {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.tower-view .floor.roof::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 70%;
+  height: 0.9rem;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--lip);
+  transform: translateX(-50%);
+}
+
+.tower-view .floor.flag::after {
+  content: '🚩';
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  font-size: 1.6rem;
+  transform: translateX(-30%);
+  animation: flag-wave 1.4s ease-in-out infinite;
+}
+
+.tower-view .floor.roof {
+  margin-top: 1rem;
+}
+
+.tower-view .floor.flag {
+  margin-top: 2.6rem;
+}
+
+@keyframes flag-wave {
+  50% {
+    transform: translateX(-30%) rotate(-8deg);
+  }
+}
+
+.ground {
+  position: relative;
+  width: 100%;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(180deg, #3ddc84, #1f9d5a);
+  box-shadow: 0 3px 0 #146b3d;
+}
+
+.ground::before,
+.ground::after {
+  position: absolute;
+  bottom: 0.4rem;
+  font-size: 1.6rem;
+}
+
+.ground::before {
+  content: '🌳';
+  left: 6%;
+}
+
+.ground::after {
+  content: '🌲';
+  right: 7%;
+}

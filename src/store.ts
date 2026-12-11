@@ -37,6 +37,11 @@ export interface Saved {
   badges: Record<string, number>;
   /** Experience points; see levels.ts. */
   xp: number;
+  /** Coins; see rewards.ts. */
+  coins: number;
+  /** Day number of the last daily spin, and how many days in a row it's been spun. */
+  lastSpin: number;
+  spinStreak: number;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -58,6 +63,9 @@ const DEFAULTS: Saved = {
   stats: NO_STATS,
   badges: {},
   xp: 0,
+  coins: 100,
+  lastSpin: 0,
+  spinStreak: 0,
 };
 
 export function load(): Saved {
@@ -87,8 +95,11 @@ export function load(): Saved {
 export function save(saved: Saved) {
   try {
     const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip } = saved;
-    const { raceHistory, stats, badges, xp } = saved;
-    const data = { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip, raceHistory, stats, badges, xp };
+    const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
+    const data = {
+      ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak },
+    };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     // Private mode or full storage: play on without saving.

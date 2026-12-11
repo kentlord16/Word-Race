@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { DAILY_LENGTHS, type Result } from './game';
+import { coinsForBoard, coinsForGame, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
+
+const b = (word: string, solved: boolean, extra: object = {}) => ({ word, solved, guesses: 3, ...extra });
+const seq = (...xs: number[]) => {
+  let i = 0;
+  return () => xs[i++ % xs.length];
+};
+
+describe('combo', () => {
+  it('climbs with the run of solves', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 12].map(comboFor)).toEqual([1, 1, 1.5, 1.5, 2, 2, 3, 3, 4, 4]);
+    expect([0, 2, 5, 8].map(nextComboAt)).toEqual([2, 4, 6, null]);
+  });
+});
+
+describe('coins', () => {
+  it('pay a coin a letter, times the combo', () => {
+    expect(coinsForBoard(b('crane', true))).toBe(5);
+    expect(coinsForBoard(b('crane', true, { combo: 3 }))).toBe(15);
+    expect(coinsForBoard(b('crane', false))).toBe(0);
+  });
+
+  it('add chests and bonuses for the game', () => {
+    const boards = DAILY_LENGTHS.map((n) => b('x'.repeat(n), true));
+    boards[2] = { ...boards[2], chest: 40 } as typeof boards[2];
+    const tower: Result = { kind: 'tower', seed: 't', minutes: null, daily: 1, powers: [], boards };
+    const gain = coinsForGame(tower, false);
+    expect(gain.parts.map((p) => p.label)).toEqual(['Floors', 'Lucky chests', 'Top of the tower', 'Flawless']);
+    expect(gain.total).toBe(42 + 40 + 50 + 25);
+  });
+});
+
+describe('lucky chests', () => {
+  it('drop sometimes, always on a first-guess solve', () => {
+    expect(rollChest(seq(0.5))).toBeNull();
+    expect(rollChest(seq(0.1, 0.0, 0.5))).toEqual({ rarity: 'common', coins: 18 });
+    expect(rollChest(seq(0.995, 0), true)).toEqual({ rarity: 'jackpot', coins: 500 }); // no chance roll first
+  });
+});
+
+describe('daily spin', () => {
+  it('lands on a slice by weight and pays more on a streak', () => {
+    expect(spinWheel(() => 0)).toBe(0);
+    expect(spinWheel(() => 0.9999)).toBe(WHEEL.length - 1);
+    expect([1, 2, 3, 5, 9].map(spinBonusFor)).toEqual([1, 1.25, 1.5, 2, 2]);
+  });
+});
+
+describe('near miss', () => {
+  it('spots a last guess one letter off', () => {
+    expect(nearMiss('crane', 'crate')).toBe(true);
+    expect(nearMiss('crane', 'crane')).toBe(false);
+    expect(nearMiss('crane', 'brave')).toBe(false);
+    expect(nearMiss('crane', undefined)).toBe(false);
+  });
+});

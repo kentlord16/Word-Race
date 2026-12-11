@@ -39,6 +39,7 @@ import {
   nextStreakTarget,
 } from './badges';
 import { type XpGain, levelOf, xpForGame } from './levels';
+import { type CoinGain, POWER_PRICE, WHEEL, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -46,7 +47,7 @@ import { type DailyTower, type Saved, bestKey, load, save } from './store';
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain }
   | { name: 'badges' };
 
 const progressOf = (s: Saved): BadgeProgress => ({
@@ -143,10 +144,13 @@ export function App() {
     const raceHistory = dailyRace ? { ...saved.raceHistory, [result.daily!]: score.solved } : saved.raceHistory;
     const otherDailyDone = dailyTower ? saved.dailyRace?.day === today : dailyRace && !!saved.dailyTower?.done && saved.dailyTower.day === today;
 
-    const xp = xpForGame(result, !!from && compareScores(score, from) > 0);
+    const won = !!from && compareScores(score, from) > 0;
+    const xp = xpForGame(result, won);
+    const coins = coinsForGame(result, won);
     const next: Saved = {
       ...saved,
       xp: saved.xp + xp.total,
+      coins: saved.coins + coins.total,
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -164,7 +168,7 @@ export function App() {
     const [withBadges, badges] = award(next, today);
     setSaved(withBadges);
     if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins });
   }
 
   /** Count a share; returns any badge it earned. */
@@ -193,6 +197,12 @@ export function App() {
         onQuit={() => setScreen({ name: 'home' })}
         sound={saved.sound}
         onToggleSound={() => update({ sound: !saved.sound })}
+        coins={saved.coins}
+        onSpend={(amount) => {
+          if (saved.coins < amount) return false;
+          setSaved((s) => ({ ...s, coins: s.coins - amount }));
+          return true;
+        }}
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />
@@ -229,6 +239,15 @@ export function App() {
     <Home
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
+      onSpin={(coins, xp) =>
+        setSaved((s) => ({
+          ...s,
+          coins: s.coins + coins,
+          xp: s.xp + xp,
+          spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
+          lastSpin: today,
+        }))
+      }
       today={today}
       update={update}
       challenge={challenge}
@@ -265,9 +284,10 @@ interface HomeProps {
   onStart: (kind: Kind, minutes: Minutes, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
+  onSpin: (coins: number, xp: number) => void;
 }
 
-function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, onBadges }: HomeProps) {
+function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, onBadges, onSpin }: HomeProps) {
   const [showHow, setShowHow] = useState(saved.games === 0);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
@@ -303,7 +323,13 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
         </svg>
       </button>
 
+      <span className="coin-pill" aria-label={`${saved.coins} coins`}>
+        🪙 <b>{saved.coins.toLocaleString()}</b>
+      </span>
+
       <Logo />
+
+      {saved.lastSpin !== today && <SpinCard streak={saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1} onClaim={onSpin} />}
 
       {challenge && (
         <section className="card challenge">
@@ -398,6 +424,133 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
   );
 }
 
+/** Today's free spin, waiting on the home screen. */
+function SpinCard({ streak, onClaim }: { streak: number; onClaim: (coins: number, xp: number) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="spin-card" onClick={() => setOpen(true)}>
+        <span className="spin-icon" aria-hidden="true">
+          🎡
+        </span>
+        <span className="daily-text">
+          <strong>Free daily spin</strong>
+          <small>{streak > 1 ? `Day ${streak} in a row · prizes ×${spinBonusFor(streak)}` : 'Win coins and XP'}</small>
+        </span>
+        <span className="spin-go">SPIN</span>
+      </button>
+      {open && <Wheel streak={streak} onDone={onClaim} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+const SLICE = 360 / WHEEL.length;
+
+function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: number, xp: number) => void; onClose: () => void }) {
+  const [turn, setTurn] = useState(0);
+  const [prize, setPrize] = useState<number | null>(null);
+  const [spinning, setSpinning] = useState(false);
+  const bonus = spinBonusFor(streak);
+
+  function spin() {
+    if (spinning || prize !== null) return;
+    const i = spinWheel(Math.random);
+    // Several full turns, then stop with slice i under the pointer at the top.
+    const jitter = (Math.random() - 0.5) * SLICE * 0.6;
+    setTurn(360 * 6 - i * SLICE - SLICE / 2 + jitter);
+    setSpinning(true);
+    // Clicks that slow down with the wheel.
+    let delay = 40;
+    let elapsed = 0;
+    const tick = () => {
+      sfx.spin();
+      elapsed += delay;
+      delay *= 1.09;
+      if (elapsed < 4000) setTimeout(tick, delay);
+    };
+    tick();
+    setTimeout(() => {
+      setSpinning(false);
+      setPrize(i);
+      const s = WHEEL[i];
+      if (s.coins >= 100 || s.xp >= 100) sfx.chest(s.coins >= 250 ? 'jackpot' : 'epic');
+      else sfx.chest('rare');
+    }, 4300);
+  }
+
+  const won = prize === null ? null : WHEEL[prize];
+  const coins = won ? Math.round(won.coins * bonus) : 0;
+  const xp = won ? Math.round(won.xp * bonus) : 0;
+
+  function claim() {
+    onDone(coins, xp);
+    onClose();
+  }
+
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="wheel-title">
+      <div className="pause-card wheel-card">
+        <h2 id="wheel-title">Daily spin</h2>
+        {bonus > 1 && <p className="muted">Day {streak} in a row: prizes ×{bonus}</p>}
+        <div className="wheel-wrap">
+          <span className="wheel-pointer" aria-hidden="true" />
+          <svg
+            className="wheel"
+            viewBox="-100 -100 200 200"
+            style={{ transform: `rotate(${turn}deg)` }}
+            aria-label={won ? `Landed on ${won.label}` : 'Prize wheel'}
+          >
+            {WHEEL.map((s, i) => {
+              const a0 = ((i * SLICE - 90) * Math.PI) / 180;
+              const a1 = (((i + 1) * SLICE - 90) * Math.PI) / 180;
+              const mid = ((i + 0.5) * SLICE - 90) * (Math.PI / 180);
+              return (
+                <g key={i}>
+                  <path
+                    d={`M0 0 L${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)} Z`}
+                    fill={s.color}
+                    stroke="#fff"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={62 * Math.cos(mid)}
+                    y={62 * Math.sin(mid)}
+                    transform={`rotate(${(i + 0.5) * SLICE} ${62 * Math.cos(mid)} ${62 * Math.sin(mid)})`}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    className="wheel-label"
+                  >
+                    {s.coins ? `🪙${s.label}` : s.label}
+                  </text>
+                </g>
+              );
+            })}
+            <circle r="16" fill="#fff" />
+            <circle r="10" fill="#ffd84d" />
+          </svg>
+        </div>
+        {won ? (
+          <>
+            <p className="wheel-prize">{coins ? `+${coins} 🪙` : `+${xp} XP`}</p>
+            <button className="btn primary big" onClick={claim} autoFocus>
+              Collect
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn primary big" onClick={spin} disabled={spinning} autoFocus>
+              {spinning ? 'Spinning…' : 'Spin!'}
+            </button>
+            <button className="btn link" onClick={onClose} disabled={spinning}>
+              Later
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function HowToPlay() {
   return (
     <section className="card how">
@@ -426,7 +579,12 @@ function HowToPlay() {
           </li>
         ))}
       </ul>
-      <p className="muted">One of each power-up per game.</p>
+      <p className="muted">One of each power-up per game. Used one? Buy it back once for 🪙{POWER_PRICE}.</p>
+      <p className="muted">
+        <b>Coins & combos</b>: every word pays coins. Solve back to back for a 🔥 combo (×1.5 up to ×4 on XP and coins), and
+        watch for 🎁 lucky chests — a first-guess solve always drops one. Spin the 🎡 wheel once a day; spin on consecutive
+        days for bigger prizes.
+      </p>
     </section>
   );
 }
@@ -557,6 +715,7 @@ function ProfileSummary({ saved }: { saved: Saved }) {
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
   const facts: [string, string][] = [
+    ['Coins', `🪙 ${saved.coins.toLocaleString()}`],
     ['Games', String(saved.games)],
     ['Words cracked', String(saved.solved)],
     ['Daily streak', `🔥 ${streakOf(saved.history, today)}`],
@@ -700,6 +859,7 @@ interface DoneProps {
   badges: Badge[];
   xp: XpGain;
   xpBefore: number;
+  coins: CoinGain;
   nextBadge?: Badge;
   nextBadgeValue: number;
   name: string;
@@ -851,6 +1011,7 @@ function Done(props: DoneProps) {
       )}
 
       <XpRow gain={props.xp} before={props.xpBefore} />
+      <CoinRow gain={props.coins} />
       {badges.length > 0 && <NewBadges badges={badges} />}
       {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
 
@@ -885,6 +1046,33 @@ function Done(props: DoneProps) {
 
       {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
     </main>
+  );
+}
+
+/** Coins earned this game, rolling up like a slot machine. */
+function CoinRow({ gain }: { gain: CoinGain }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown >= gain.total) return;
+    const step = Math.max(1, Math.ceil(gain.total / 24));
+    const t = setTimeout(
+      () => {
+        setShown(Math.min(gain.total, shown + step));
+        sfx.coin();
+      },
+      shown === 0 ? 900 : 45,
+    );
+    return () => clearTimeout(t);
+  }, [shown, gain.total]);
+  if (gain.total === 0) return null;
+  return (
+    <section className="coin-row" aria-label={`${gain.total} coins earned`}>
+      <span className="coin-stack" aria-hidden="true">
+        🪙
+      </span>
+      <strong>+{shown}</strong>
+      <small>{gain.parts.map((p) => `${p.label} +${p.coins}`).join(' · ')}</small>
+    </section>
   );
 }
 
@@ -977,13 +1165,18 @@ function TowerView({ boards, goal }: { boards: Board[]; goal?: number }) {
     while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: TOWER_LENGTHS[slots.length] });
   }
   const shown = goal ? slots : slots.slice(-7);
+  // The highest built floor wears the roof; a tower climbed to the top flies a flag.
+  const roofAt = shown.map((x) => x.kind).lastIndexOf('built');
+  const topped = !!goal && floors.length >= goal;
   return (
     <section className="tower-view" aria-label={`Your tower: ${floors.map((b) => b.word).join(', ')}`}>
       {shown
         .map((slot, i) => (
           <div
             key={slot.n}
-            className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}`}
+            className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}${
+              i === roofAt && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
+            }`}
             style={{ '--n': i, '--len': slot.len } as CSSProperties}
           >
             {slot.word ? [...slot.word].map((letter, j) => <i key={j}>{letter}</i>) : <i>{slot.len} letters</i>}
@@ -991,6 +1184,7 @@ function TowerView({ boards, goal }: { boards: Board[]; goal?: number }) {
         ))
         .reverse()}
       {!goal && floors.length > shown.length && <p className="more">+ {unit('tower', floors.length - shown.length)} below</p>}
+      <span className="ground" aria-hidden="true" />
     </section>
   );
 }

@@ -4,7 +4,8 @@ import { type Board, DAILY_FLOORS, type Result, baseGuesses, scoreOf } from './g
 /** XP for one solved word: longer words and fewer guesses earn more. */
 export function xpForBoard(b: Board): number {
   if (!b.solved) return 0;
-  return 10 * b.word.length + 5 * Math.max(0, baseGuesses(b.word.length) - b.guesses);
+  const base = 10 * b.word.length + 5 * Math.max(0, baseGuesses(b.word.length) - b.guesses);
+  return Math.round(base * (b.combo ?? 1));
 }
 
 export interface XpGain {

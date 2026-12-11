@@ -27,6 +27,16 @@ One of each per game (so three for the whole daily climb):
 
 Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spare. Bonuses: +100 for reaching the top of the daily tower, +50 for doing it flawlessly, +50 for winning a challenge. Levels take a little more XP each time and come with ranks, Rookie through Mythic. The home screen shows your level; the Profile screen adds lifetime stats and all badges. Results show the XP earned, celebrate a level-up, and point at the badge you're closest to.
 
+## Coins, combos, chests and the daily spin
+
+- **Coins:** every solved word pays a coin per letter, plus bonuses for topping the tower, a flawless climb and challenge wins. Spend them to buy back a used power-up once per game (🪙60).
+- **🔥 Combo:** solve words back to back and XP and coins are multiplied: ×1.5 at 2 in a row, ×2 at 4, ×3 at 6, ×4 at 8. A miss resets it.
+- **🎁 Lucky chests:** any solve may drop a chest — common, rare, epic or a rare 500-coin jackpot. A first-guess solve always drops one.
+- **🎡 Daily spin:** a free prize wheel once a day for coins or XP. Spinning on consecutive days multiplies the prize, up to ×2.
+- **Near misses:** a word missed by one letter says so.
+
+The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
+
 ## Playing friends
 
 - **Challenge links** (timed games): "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words on the same clock and sees who won. Ties go to whoever needed fewer guesses.
@@ -59,6 +69,7 @@ src/App.tsx        home, results (with the tower drawing), sharing
 src/store.ts       what's saved on the device
 src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
 src/levels.ts      XP and levels (tested)
+src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects
 src/words/         generated word lists

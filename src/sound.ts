@@ -68,6 +68,16 @@ export const sfx = {
     play([523, 659, 784, 1047, 1319].map((f, i) => [f, i * 0.09, 0.25, 0.09] as [number, number, number, number]));
     buzz([20, 40, 20, 40, 60]);
   },
+  /** A chest popping open: bigger chests ring longer and higher. */
+  chest: (rarity: string) => {
+    const tunes: Record<string, number[]> = { common: [988, 1319], rare: [988, 1319, 1568], epic: [988, 1319, 1568, 1976], jackpot: [784, 988, 1319, 1568, 1976, 2637, 3136] };
+    play((tunes[rarity] ?? [988]).map((f, i) => [f, i * 0.07, 0.22, 0.07, 'triangle'] as [number, number, number, number, OscillatorType]));
+    buzz(rarity === 'jackpot' ? [30, 40, 30, 40, 30, 40, 120] : [15, 30, 15]);
+  },
+  /** Coins counting up: a quick bright tick. */
+  coin: () => play([[1760, 0, 0.05, 0.04, 'square'], [2349, 0.04, 0.06, 0.04, 'square']]),
+  /** The wheel clicking past a peg. */
+  spin: () => play([[600, 0, 0.03, 0.03, 'square']]),
   power: () => {
     play([[600, 0, 0.08, 0.07, 'triangle'], [900, 0.06, 0.08, 0.07, 'triangle'], [1350, 0.12, 0.16, 0.07, 'triangle']]);
     buzz(15);

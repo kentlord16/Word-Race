@@ -1,0 +1,114 @@
+// Coins, combos, lucky chests and the daily spin: the little surprises that
+// make "one more game" hard to resist. Everything here is pure and takes its
+// randomness as an argument, so it can be tested.
+import { type Board, DAILY_FLOORS, type Result, scoreOf } from './game';
+
+// --- Combo: solve words back to back and the multiplier climbs. ---
+
+const COMBO: [run: number, multiplier: number][] = [
+  [8, 4],
+  [6, 3],
+  [4, 2],
+  [2, 1.5],
+];
+
+/** Multiplier for a solve that makes a run of `run` solves in a row. */
+export const comboFor = (run: number) => COMBO.find(([n]) => run >= n)?.[1] ?? 1;
+
+/** The run length at which the next multiplier kicks in, or null at the top. */
+export function nextComboAt(run: number): number | null {
+  const next = [...COMBO].reverse().find(([n]) => n > run);
+  return next ? next[0] : null;
+}
+
+// --- Coins ---
+
+/** Coins for one solved word: one per letter, times the combo (chests are counted separately). */
+export const coinsForBoard = (b: Board) => (b.solved ? Math.round(b.word.length * (b.combo ?? 1)) : 0);
+
+export interface CoinGain {
+  total: number;
+  parts: { label: string; coins: number }[];
+}
+
+export function coinsForGame(result: Result, wonChallenge: boolean): CoinGain {
+  const words = result.boards.reduce((n, b) => n + coinsForBoard(b), 0);
+  const chests = result.boards.reduce((n, b) => n + (b.chest ?? 0), 0);
+  const top = result.kind === 'tower' && !!result.daily && scoreOf(result).solved >= DAILY_FLOORS;
+  const parts = [
+    { label: result.kind === 'tower' ? 'Floors' : 'Words', coins: words },
+    { label: 'Lucky chests', coins: chests },
+    { label: 'Top of the tower', coins: top ? 50 : 0 },
+    { label: 'Flawless', coins: top && result.powers.length === 0 ? 25 : 0 },
+    { label: 'Challenge won', coins: wonChallenge ? 30 : 0 },
+  ].filter((p) => p.coins > 0);
+  return { total: parts.reduce((n, p) => n + p.coins, 0), parts };
+}
+
+/** What another use of a spent power-up costs. */
+export const POWER_PRICE = 60;
+
+// --- Lucky chests: a solve sometimes drops one. ---
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'jackpot';
+export interface Chest {
+  rarity: Rarity;
+  coins: number;
+}
+
+export const CHEST_CHANCE = 0.18;
+const CHESTS: { rarity: Rarity; weight: number; min: number; max: number }[] = [
+  { rarity: 'common', weight: 68, min: 10, max: 25 },
+  { rarity: 'rare', weight: 23, min: 40, max: 70 },
+  { rarity: 'epic', weight: 8, min: 100, max: 150 },
+  { rarity: 'jackpot', weight: 1, min: 500, max: 500 },
+];
+
+/** Roll for a chest after a solve; first-guess solves always drop one. */
+export function rollChest(random: () => number, firstGuess = false): Chest | null {
+  if (!firstGuess && random() >= CHEST_CHANCE) return null;
+  let pick = random() * CHESTS.reduce((n, c) => n + c.weight, 0);
+  const tier = CHESTS.find((c) => (pick -= c.weight) < 0) ?? CHESTS[0];
+  return { rarity: tier.rarity, coins: Math.round(tier.min + random() * (tier.max - tier.min)) };
+}
+
+// --- The daily spin ---
+
+export interface Slice {
+  label: string;
+  coins: number;
+  xp: number;
+  weight: number;
+  color: string;
+}
+
+export const WHEEL: Slice[] = [
+  { label: '25', coins: 25, xp: 0, weight: 22, color: '#2be0ae' },
+  { label: '100', coins: 100, xp: 0, weight: 8, color: '#ff5fa2' },
+  { label: '40', coins: 40, xp: 0, weight: 18, color: '#ffab2e' },
+  { label: '+50 XP', coins: 0, xp: 50, weight: 14, color: '#7fd4ff' },
+  { label: '60', coins: 60, xp: 0, weight: 14, color: '#ffd84d' },
+  { label: '250', coins: 250, xp: 0, weight: 2, color: '#b99cff' },
+  { label: '30', coins: 30, xp: 0, weight: 16, color: '#2be0ae' },
+  { label: '+100 XP', coins: 0, xp: 100, weight: 6, color: '#ff5fa2' },
+];
+
+/** Index of the slice the wheel lands on. */
+export function spinWheel(random: () => number): number {
+  let pick = random() * WHEEL.reduce((n, s) => n + s.weight, 0);
+  const i = WHEEL.findIndex((s) => (pick -= s.weight) < 0);
+  return i < 0 ? 0 : i;
+}
+
+/** Spinning on consecutive days multiplies the prize: day 1 ×1 up to day 5+ ×2. */
+export const spinBonusFor = (spinStreak: number) => Math.min(2, 1 + 0.25 * Math.max(0, spinStreak - 1));
+
+// --- Near misses ---
+
+/** True when the last guess on a missed word had all but one letter right. */
+export function nearMiss(answer: string, lastGuess: string | undefined): boolean {
+  if (!lastGuess || lastGuess === answer) return false;
+  let right = 0;
+  for (let i = 0; i < answer.length; i++) if (lastGuess[i] === answer[i]) right++;
+  return right === answer.length - 1;
+}
