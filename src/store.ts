@@ -60,6 +60,8 @@ export interface Saved {
   lastSeen: number;
   /** Coins waiting to be collected from a welcome-back gift. */
   welcomeGift: number;
+  /** Finished the first-word coaching. */
+  seenTutorial: boolean;
 }
 
 export interface AnytimeTower {
@@ -104,6 +106,7 @@ const DEFAULTS: Saved = {
   hardMode: false,
   lastSeen: 0,
   welcomeGift: 0,
+  seenTutorial: false,
 };
 
 export function load(): Saved {
@@ -122,6 +125,8 @@ export function load(): Saved {
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
+      // Anyone who has already played doesn't need the coaching.
+      seenTutorial: raw.seenTutorial ?? (raw.games ?? 0) > 0,
       // Words cracked before XP existed still count for something.
       xp: raw.xp ?? (raw.solved ?? raw.words ?? 0) * 40,
     };
@@ -136,7 +141,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

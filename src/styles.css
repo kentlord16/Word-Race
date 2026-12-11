@@ -3968,3 +3968,49 @@ button.coin-pill {
   font-size: 2.2rem;
   animation: chest-shake 0.8s ease-in-out 0.8s 2;
 }
+
+/* ---------- First-word coaching ---------- */
+
+.coach {
+  --tile: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.4rem;
+  width: calc(100% - 1rem);
+  margin: 0.4rem 0.5rem 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-align: center;
+  box-shadow: 0 4px 0 #d9a900;
+  animation: toast-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.coach .tile {
+  display: inline-grid;
+  font-size: 0.85rem;
+  animation: none;
+}
+
+.coach-go {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.4rem;
+  background: var(--pink);
+  color: #fff;
+  font-weight: 700;
+}
+
+.coach .tile.miss {
+  background: #3a2a7a;
+  color: #fff;
+}
+
+@media (max-height: 640px) {
+  .sky-sun {
+    display: none;
+  }
+}

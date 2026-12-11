@@ -81,6 +81,9 @@ interface Props {
   shieldReady?: boolean;
   /** Hard mode: revealed letters must be used. */
   hard?: boolean;
+  /** Brand-new player: coach them through the first word. */
+  coach?: boolean;
+  onCoachDone?: () => void;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   target?: { label: string; score: number; rival: boolean };
 }
@@ -113,7 +116,14 @@ export function Play(props: Props) {
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
-  const [tip, setTip] = useState(!!props.showPowerTip);
+  const [tip, setTip] = useState(!!props.showPowerTip && !props.coach);
+  // The coach only covers the first word.
+  const coaching = !!props.coach && boards.length === 0 && !outcome;
+  const coachDoneRef = useRef(props.onCoachDone);
+  coachDoneRef.current = props.onCoachDone;
+  useEffect(() => {
+    if (props.coach && boards.length > 0) coachDoneRef.current?.();
+  }, [props.coach, boards.length]);
 
   const solvedCount = boards.filter((b) => b.solved).length;
   const boardRef = useRef<HTMLDivElement>(null);
@@ -672,6 +682,24 @@ export function Play(props: Props) {
           </button>
         )}
       </div>
+
+      {coaching && (
+        <div className="coach" role="note" aria-live="polite">
+          {guesses.length === 0 ? (
+            <>
+              <b>Guess the {answer.length}-letter word.</b> Type any word and press <span className="coach-go">GO</span>.
+            </>
+          ) : guesses.length === 1 ? (
+            <>
+              <i className="tile hit">A</i> right spot <i className="tile near">B</i> wrong spot <i className="tile miss">C</i> not in it
+            </>
+          ) : (
+            <>
+              <b>Use the colours to close in.</b> Solve it to build floor 1 — {goal ?? 7} floors to the top!
+            </>
+          )}
+        </div>
+      )}
 
       <div className="keyboard">
         {KEY_ROWS.map((row) => (

@@ -270,6 +270,8 @@ export function App() {
               : undefined
         }
         hard={saved.hardMode}
+        coach={!saved.seenTutorial}
+        onCoachDone={() => update({ seenTutorial: true })}
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />
