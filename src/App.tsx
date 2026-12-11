@@ -68,7 +68,7 @@ function award(s: Saved, today: number): [Saved, Badge[]] {
 }
 
 const KIND_INFO: Record<Kind, { title: string; icon: string; blurb: string }> = {
-  tower: { title: 'Tower', icon: '🏗️', blurb: '3 to 10 letters. Every word is a floor.' },
+  tower: { title: 'Tower', icon: '🏗️', blurb: 'An anytime climb: 7 floors, 3 to 9 letters, no clock. Fresh words every time.' },
   race: { title: 'Race', icon: '⚡', blurb: 'Five-letter words, as many as you can crack.' },
 };
 
@@ -138,9 +138,10 @@ export function App() {
     history.replaceState(null, '', location.pathname + location.search);
   }
 
-  function start(kind: Kind, minutes: Minutes, from: Challenge | null = null) {
+  function start(kind: Kind, minutes: Minutes | null, from: Challenge | null = null) {
     if (challenge) dropChallenge();
-    setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes, challenge: from });
+    // Towers have no clock; races always do.
+    setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes: kind === 'tower' ? null : (minutes ?? saved.minutes), challenge: from });
   }
 
   function startDaily(kind: Kind) {
@@ -206,7 +207,8 @@ export function App() {
   }
 
   if (screen.name === 'play') {
-    const dailyTower = !!screen.daily && screen.kind === 'tower';
+    const climb = screen.kind === 'tower';
+    const dailyTower = climb && !!screen.daily;
     const resume = dailyTower && saved.dailyTower?.day === screen.daily ? saved.dailyTower : null;
     return (
       <Play
@@ -214,9 +216,9 @@ export function App() {
         kind={screen.kind}
         seed={screen.seed}
         minutes={screen.minutes}
-        goal={dailyTower ? DAILY_FLOORS : undefined}
+        goal={climb ? DAILY_FLOORS : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
-        oneShot={dailyTower}
+        oneShot={climb}
         resume={resume ?? undefined}
         onSave={
           dailyTower ? (p: Progress) => update({ dailyTower: { day: screen.daily!, ...p, done: false } }) : undefined
@@ -254,7 +256,9 @@ export function App() {
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
         bestStreak={bestStreakOf(saved.history)}
-        againLabel={result.daily ? `Play a ${againMinutes}-min ${KIND_INFO[result.kind].title.toLowerCase()}` : 'Play again'}
+        againLabel={
+          result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
+        }
         onAgain={() => start(result.kind, againMinutes)}
         onHome={() => setScreen({ name: 'home' })}
       />
@@ -337,7 +341,7 @@ interface HomeProps {
   update: (patch: Partial<Saved>) => void;
   challenge: Challenge | null;
   onDecline: () => void;
-  onStart: (kind: Kind, minutes: Minutes, from?: Challenge | null) => void;
+  onStart: (kind: Kind, minutes: Minutes | null, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
   onSpin: (coins: number, xp: number) => void;
@@ -411,9 +415,10 @@ function Home(props: HomeProps) {
           <p className="eyebrow">{KIND_INFO[challenge.kind].icon} You've been challenged</p>
           <p className="card-big">
             {challenge.name || 'A friend'} {challenge.kind === 'tower' ? 'built' : 'solved'}{' '}
-            <b>{unit(challenge.kind, challenge.solved)}</b> in {challenge.minutes} minutes
+            <b>{unit(challenge.kind, challenge.solved)}</b>
+            {challenge.minutes ? ` in ${challenge.minutes} minutes` : ' of 7'}
           </p>
-          <p className="muted">Same words. Same clock. Your move.</p>
+          <p className="muted">{challenge.minutes ? 'Same words. Same clock. Your move.' : 'Same words. No clock. Your move.'}</p>
           <button className="btn primary" onClick={() => onStart(challenge.kind, challenge.minutes, challenge)}>
             Accept the challenge
           </button>
@@ -484,6 +489,7 @@ function Home(props: HomeProps) {
             ))}
           </div>
           <p className="blurb">{KIND_INFO[kind].blurb}</p>
+          {kind === 'race' && (
           <div className="modes" role="radiogroup" aria-label="Length">
             {MODES.map((m) => {
               const best = saved.best[bestKey(kind, m)];
@@ -501,8 +507,9 @@ function Home(props: HomeProps) {
               );
             })}
           </div>
+          )}
           <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
-            Start {minutes}-min {KIND_INFO[kind].title.toLowerCase()}
+            {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
           </button>
         </section>
       )}
@@ -687,11 +694,12 @@ function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Six guesses a word (seven for 9- and 10-letter words). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a word and the
+        Six guesses a word (seven for 9-letter words). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a word and the
         tower falls. Reach the top every day to build a streak.
       </p>
       <p className="muted">
-        <b>Quick play</b>: as many floors or words as you can before time runs out. Stuck? Skip.
+        <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.
+        <b>Race</b>: as many five-letter words as you can in 3 or 5 minutes. Stuck? Skip.
       </p>
       <ul className="how-powers">
         {POWER_UPS.map((p) => (
@@ -1070,9 +1078,10 @@ function Done(props: DoneProps) {
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
   const tower = result.kind === 'tower';
   const dailyTower = tower && !!result.daily;
-  const top = dailyTower && score.solved >= DAILY_FLOORS;
-  // Untimed daily towers have no clock to match, so they share the game itself.
-  const challengeable = result.minutes !== null;
+  // Every tower is a climb to the top now: daily or anytime.
+  const top = tower && score.solved >= DAILY_FLOORS;
+  // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
+  const challengeable = !result.daily;
 
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
@@ -1082,7 +1091,7 @@ function Done(props: DoneProps) {
       : versus < 0
         ? `${rival} takes it`
         : 'Dead heat!'
-    : dailyTower
+    : tower
       ? top
         ? result.powers.length === 0
           ? '🏆 Flawless climb!'
@@ -1115,7 +1124,7 @@ function Done(props: DoneProps) {
   async function share() {
     const base = `${location.origin}${location.pathname}`;
     const url = challengeable
-      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes!, name: name.trim(), ...score })}`
+      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score })}`
       : base;
     const text = shareText(result, dailyTower ? streak : 0);
     const earned = props.onShared();
@@ -1142,21 +1151,21 @@ function Done(props: DoneProps) {
           : 'Share my tower';
 
   return (
-    <main className={`screen done ${result.kind}${dailyTower && !top ? ' fell' : ''}`}>
+    <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
       <button className="icon-btn home-btn" onClick={onHome} aria-label="Home">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
         </svg>
       </button>
-      {score.solved > 0 && versus >= 0 && (!dailyTower || top) && <Confetti big={top} />}
+      {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0) && <Confetti big={top} />}
       <p className="eyebrow">{headline}</p>
       <div className="big-score">
         {shown}
-        {dailyTower && <small>/{DAILY_FLOORS}</small>}
+        {tower && <small>/{DAILY_FLOORS}</small>}
       </div>
       <p className="score-line">
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
-        {dailyTower ? 'climbed today' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
+        {dailyTower ? 'climbed today' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
       {result.daily && (
         <p className="daily-tag">
@@ -1200,7 +1209,7 @@ function Done(props: DoneProps) {
         </p>
       )}
 
-      {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
+      {tower && <TowerView boards={result.boards} goal={DAILY_FLOORS} />}
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />

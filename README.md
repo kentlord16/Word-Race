@@ -9,7 +9,8 @@ Two word-guessing games, built for speed and bragging rights.
 - **🏗️ Daily tower** (the main event): climb 7 floors, one word each, from 3 letters up to 9. No clock — come back whenever you like; progress saves after every guess. Miss a word and the tower falls. Same words for everyone each day.
 - **🔥 Streaks:** reach the top on consecutive days to build a streak. The home screen shows your streak, your last 7 days and when the next tower goes up.
 - **⚡ Daily race:** one 3-minute race a day, five-letter words, same for everyone.
-- **Quick play:** Tower (3 → 10 letters, then a level up) or Race (five letters), in 3 or 5 minutes, with a best score for each. Missed or skipped words are replaced by a fresh word of the same length.
+- **🏗️ Anytime tower:** the same 7-floor climb with fresh words, as often as you like, no clock. It doesn't affect your streak. Finish one and challenge a friend to the exact same words.
+- **⚡ Race:** five-letter words in 3 or 5 minutes, with a best score for each. Missed or skipped words are replaced by a fresh word.
 
 ## Power-ups
 
@@ -43,13 +44,13 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 - **🎡 Daily spin:** a free prize wheel once a day for coins or XP. Spinning on consecutive days multiplies the prize, up to ×2.
 - **Near misses:** a word missed by one letter says so.
 - **⭐ Bonus floor:** one floor of each day's tower is marked with a star; solving it always drops a lucky chest.
-- **Frenzy:** the last 30 seconds of a timed game pay double coins.
+- **Frenzy:** the last 30 seconds of a race pay double coins.
 
 The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
 
 ## Playing friends
 
-- **Challenge links** (timed games): "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words on the same clock and sees who won. Ties go to whoever needed fewer guesses.
+- **Challenge links:** after an anytime tower or a race, "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words (and, for a race, the same clock) and sees who won. Ties go to whoever needed fewer guesses.
 - **Brag text:** a race shares one square per word (🟩 solved, ⬛ missed); a tower shares the tower itself, a row of bricks per floor.
 - Daily games use the same words for everyone that day, so friends can compare without a link.
 

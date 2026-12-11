@@ -662,10 +662,10 @@ export function Play(props: Props) {
           <div className="pause-card">
             {confirmGiveUp ? (
               <>
-                <h2 id="pause-title">Give up today's tower?</h2>
+                <h2 id="pause-title">{onSave ? "Give up today's tower?" : 'End this climb?'}</h2>
                 <p className="muted">
-                  Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word. Your streak resets — a new
-                  tower goes up tomorrow.
+                  Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word.
+                  {onSave ? ' Your streak resets — a new tower goes up tomorrow.' : ''}
                 </p>
                 <button className="btn danger" onClick={giveUp}>
                   Give up
@@ -680,7 +680,9 @@ export function Play(props: Props) {
                 <p className="muted">
                   {timed
                     ? `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
-                    : 'Your climb is saved after every guess. Come back any time today.'}
+                    : onSave
+                      ? 'Your climb is saved after every guess. Come back any time today.'
+                      : 'No clock on this climb. Take your time.'}
                 </p>
                 <button className="btn primary big" onClick={unpause} autoFocus>
                   Resume
@@ -696,12 +698,23 @@ export function Play(props: Props) {
                   </>
                 ) : (
                   <>
-                    <button className="btn secondary" onClick={onQuit}>
-                      Save &amp; leave
-                    </button>
-                    {oneShot && (
+                    {onSave ? (
+                      <button className="btn secondary" onClick={onQuit}>
+                        Save &amp; leave
+                      </button>
+                    ) : (
+                      <button className="btn secondary" onClick={() => setConfirmGiveUp(true)}>
+                        End climb &amp; see results
+                      </button>
+                    )}
+                    {onSave && oneShot && (
                       <button className="btn link danger-link" onClick={() => setConfirmGiveUp(true)}>
                         Give up today's tower
+                      </button>
+                    )}
+                    {!onSave && (
+                      <button className="btn link" onClick={onQuit}>
+                        Quit without saving
                       </button>
                     )}
                   </>

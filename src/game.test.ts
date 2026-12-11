@@ -198,8 +198,10 @@ describe('challenges', () => {
   it('round-trips through a link', () => {
     const race = { kind: 'race' as const, seed: 'k3x9aa', minutes: 3 as const, solved: 7, guesses: 29, name: 'Sam & Jo' };
     expect(decodeChallenge('#' + encodeChallenge(race))).toEqual(race);
-    const tower = { ...race, kind: 'tower' as const, minutes: 5 as const };
+    const tower = { ...race, kind: 'tower' as const, minutes: null };
     expect(decodeChallenge('#' + encodeChallenge(tower))).toEqual(tower);
+    // Links from when towers were timed still open, as untimed towers.
+    expect(decodeChallenge('#c=abc&m=3&s=4&g=9&t=tower')?.minutes).toBeNull();
   });
 
   it('rejects junk', () => {

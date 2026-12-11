@@ -62,9 +62,18 @@ describe('badges', () => {
   });
 
   it('read best timed scores and streaks', () => {
-    const ids = newlyEarned(progress(NO_STATS, 0, { 'race-3': { solved: 8, guesses: 30 }, 'tower-5': { solved: 9, guesses: 30 } }, 7), {}).map((x) => x.id);
-    expect(ids).toEqual(expect.arrayContaining(['fast-lane', 'level-two', 'streak-3', 'streak-7']));
+    const ids = newlyEarned(progress(NO_STATS, 0, { 'race-3': { solved: 8, guesses: 30 } }, 7), {}).map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['fast-lane', 'streak-3', 'streak-7']));
     expect(ids).not.toContain('sky-high');
+  });
+
+  it('count anytime tops and tower challenge wins', () => {
+    const boards = DAILY_LENGTHS.map((n) => b('x'.repeat(n), true));
+    const anytime = { kind: 'tower' as const, seed: 't', minutes: null, powers: [], boards };
+    const s = addGame(NO_STATS, { ...ctx, result: anytime, challenge: { solved: 5, guesses: 20 } });
+    expect([s.anytimeTops, s.towerWins, s.topOuts]).toEqual([1, 1, 0]);
+    const ids = newlyEarned(progress(s), {}).map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['sky-high', 'level-two']));
   });
 });
 

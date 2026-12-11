@@ -21,6 +21,9 @@ export interface Stats {
   doubles: number;
   /** Most daily races played on consecutive days. */
   raceStreak: number;
+  /** Anytime towers climbed to the top, and tower challenges won. */
+  anytimeTops: number;
+  towerWins: number;
 }
 
 export const NO_STATS: Stats = {
@@ -35,6 +38,8 @@ export const NO_STATS: Stats = {
   quickStart: 0,
   doubles: 0,
   raceStreak: 0,
+  anytimeTops: 0,
+  towerWins: 0,
 };
 
 /** Everything badges can look at. */
@@ -75,9 +80,9 @@ export const BADGES: Badge[] = [
 
   // Tower
   { id: 'first-floor', group: 'Tower', icon: '🧱', name: 'First Floor', desc: 'Solve your first word', target: 1, value: (p) => p.solved },
-  { id: 'ten-letters', group: 'Tower', icon: '📏', name: 'Ten Letters', desc: 'Solve a 10-letter word', target: 10, unit: 'letters', value: (p) => p.stats.longest },
-  { id: 'sky-high', group: 'Tower', icon: '🏙️', name: 'Sky High', desc: 'Build 6 floors in a 3-minute tower', target: 6, unit: 'floors', value: (p) => best(p, 'tower-3') },
-  { id: 'level-two', group: 'Tower', icon: '🛸', name: 'Level Two', desc: 'Climb past the 10-letter floor in a timed tower', target: 9, unit: 'floors', value: (p) => Math.max(best(p, 'tower-3'), best(p, 'tower-5')) },
+  { id: 'ten-letters', group: 'Tower', icon: '📏', name: 'Nine Letters', desc: 'Solve a 9-letter word', target: 9, unit: 'letters', value: (p) => p.stats.longest },
+  { id: 'sky-high', group: 'Tower', icon: '🏙️', name: 'Sky High', desc: 'Reach the top of an anytime tower', target: 1, value: (p) => p.stats.anytimeTops },
+  { id: 'level-two', group: 'Tower', icon: '🛸', name: 'Tower Rival', desc: "Beat a friend's tower challenge", target: 1, value: (p) => p.stats.towerWins },
 
   // Race
   { id: 'speed-demon', group: 'Race', icon: '⚡', name: 'Speed Demon', desc: 'Solve a word in under 10 seconds', target: 1, value: (p) => (p.stats.fastest > 0 && p.stats.fastest < 10_000 ? 1 : 0) },
@@ -144,6 +149,8 @@ export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceH
     quickStart: Math.max(stats.quickStart, quick),
     doubles: stats.doubles + (result.daily && otherDailyDone ? 1 : 0),
     raceStreak: Math.max(stats.raceStreak, runOfDays(raceHistory)),
+    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && score.solved >= DAILY_FLOORS ? 1 : 0),
+    towerWins: stats.towerWins + (result.kind === 'tower' && challenge && compareScores(score, challenge) > 0 ? 1 : 0),
   };
 }
 

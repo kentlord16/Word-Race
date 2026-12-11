@@ -251,12 +251,13 @@ export const DAILY_RACE_MINUTES: Minutes = 3;
 export interface Challenge extends Score {
   kind: Kind;
   seed: string;
-  minutes: Minutes;
+  /** null for a tower: towers have no clock. */
+  minutes: Minutes | null;
   name: string;
 }
 
 export function encodeChallenge(c: Challenge): string {
-  const params = new URLSearchParams({ c: c.seed, m: String(c.minutes), s: String(c.solved), g: String(c.guesses) });
+  const params = new URLSearchParams({ c: c.seed, m: String(c.minutes ?? 0), s: String(c.solved), g: String(c.guesses) });
   if (c.kind === 'tower') params.set('t', 'tower');
   if (c.name) params.set('n', c.name);
   return params.toString();
@@ -268,12 +269,14 @@ export function decodeChallenge(hash: string): Challenge | null {
   const minutes = Number(params.get('m'));
   const solved = Number(params.get('s'));
   const guesses = Number(params.get('g'));
-  if (!/^[a-z0-9]{1,12}$/.test(seed) || !MODES.includes(minutes as Minutes)) return null;
+  const kind: Kind = params.get('t') === 'tower' ? 'tower' : 'race';
+  // Towers are untimed (m=0); races need a valid length. Old timed-tower links still open, as untimed towers.
+  if (!/^[a-z0-9]{1,12}$/.test(seed) || (kind === 'race' && !MODES.includes(minutes as Minutes))) return null;
   if (!Number.isInteger(solved) || solved < 0 || !Number.isInteger(guesses) || guesses < 0) return null;
   return {
-    kind: params.get('t') === 'tower' ? 'tower' : 'race',
+    kind,
     seed,
-    minutes: minutes as Minutes,
+    minutes: kind === 'tower' ? null : (minutes as Minutes),
     solved,
     guesses,
     name: (params.get('n') ?? '').trim().slice(0, 16),
@@ -314,7 +317,8 @@ export function shareText(result: Result, streak = 0): string {
         solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}${flawless}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
       return [`🏗️ Word Tower Daily #${result.daily}`, line, ...art, extras, 'Can you reach the top?'].join('\n');
     }
-    return [`🏗️ Word Tower`, `I built ${unit('tower', solved)} ${when}!`, ...art, extras, 'Can you build higher?'].join('\n');
+    const line = solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
+    return [`🏗️ Word Tower`, line, ...art, extras, 'Same words. Can you climb higher?'].join('\n');
   }
   const title = result.daily ? `Word Race Daily #${result.daily}` : 'Word Race';
   const shown = result.boards.slice(0, 24);
