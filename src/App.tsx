@@ -40,6 +40,7 @@ import {
 } from './badges';
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
+import { THEMES, type Theme } from './themes';
 import { type CoinGain, POWER_PRICE, WHEEL, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
@@ -49,7 +50,8 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[] }
-  | { name: 'badges' };
+  | { name: 'badges' }
+  | { name: 'shop' };
 
 const progressOf = (s: Saved): BadgeProgress => ({
   stats: s.stats,
@@ -78,6 +80,7 @@ export function App() {
 
   useEffect(() => {
     save(saved);
+    document.documentElement.dataset.theme = saved.theme;
     setSoundEnabled(saved.sound);
   }, [saved]);
 
@@ -252,6 +255,21 @@ export function App() {
     );
   }
 
+  if (screen.name === 'shop') {
+    return (
+      <Shop
+        saved={saved}
+        onBuy={(t) => {
+          if (saved.coins < t.price || saved.owned.includes(t.id)) return;
+          sfx.chest('epic');
+          setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
+        }}
+        onEquip={(t) => update({ theme: t.id })}
+        onBack={() => setScreen({ name: 'home' })}
+      />
+    );
+  }
+
   if (screen.name === 'badges') {
     return <Badges saved={saved} onBack={() => setScreen({ name: 'home' })} />;
   }
@@ -260,6 +278,7 @@ export function App() {
     <Home
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
+      onShop={() => setScreen({ name: 'shop' })}
       missions={missions}
       onClaim={claimMission}
       onSpin={(coins, xp) =>
@@ -310,6 +329,7 @@ interface HomeProps {
   onSpin: (coins: number, xp: number) => void;
   missions: MissionState;
   onClaim: (i: number) => void;
+  onShop: () => void;
 }
 
 function Home(props: HomeProps) {
@@ -350,9 +370,12 @@ function Home(props: HomeProps) {
         </svg>
       </button>
 
-      <span className="coin-pill" aria-label={`${saved.coins} coins`}>
+      <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
         🪙 <b>{saved.coins.toLocaleString()}</b>
-      </span>
+        <span className="coin-plus" aria-hidden="true">
+          🛍️
+        </span>
+      </button>
 
       <Logo />
 
@@ -399,6 +422,23 @@ function Home(props: HomeProps) {
       <Missions state={props.missions} onClaim={props.onClaim} />
 
       <ProfileRow saved={saved} onOpen={onBadges} />
+      <button className="shop-row" onClick={props.onShop}>
+        <span className="daily-icon" aria-hidden="true">
+          🛍️
+        </span>
+        <span className="daily-text">
+          <strong>Shop</strong>
+          <small>Tile themes · {saved.owned.length - 2}/{THEMES.length - 2} unlocked</small>
+        </span>
+        <span className="theme-peek" aria-hidden="true">
+          {(THEMES.find((t) => t.id === saved.theme) ?? THEMES[0]).preview.map((c, i) => (
+            <i key={i} style={{ background: c }} />
+          ))}
+        </span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">
@@ -807,6 +847,53 @@ function ProfileSummary({ saved }: { saved: Saved }) {
   );
 }
 
+/** Spend coins on tile themes. */
+function Shop({ saved, onBuy, onEquip, onBack }: { saved: Saved; onBuy: (t: Theme) => void; onEquip: (t: Theme) => void; onBack: () => void }) {
+  return (
+    <main className="screen badges-screen shop-screen">
+      <header className="badges-head">
+        <button className="icon-btn" onClick={onBack} aria-label="Back">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <h1>Shop</h1>
+        <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
+      </header>
+      <p className="muted shop-note">Tile themes recolour your board and keyboard. Earn coins by solving words, combos, chests, missions and the daily spin.</p>
+      <ul className="theme-grid">
+        {THEMES.map((t) => {
+          const owned = saved.owned.includes(t.id);
+          const equipped = saved.theme === t.id;
+          const short = t.price - saved.coins;
+          return (
+            <li key={t.id} className={`theme-card${equipped ? ' equipped' : ''}`} data-theme={t.id}>
+              <span className="theme-tiles" aria-hidden="true">
+                <i className="tile hit">W</i>
+                <i className="tile near">O</i>
+                <i className="tile miss">W</i>
+              </span>
+              <strong>{t.name}</strong>
+              <small>{t.blurb}</small>
+              {equipped ? (
+                <span className="theme-state">✓ In use</span>
+              ) : owned ? (
+                <button className="btn secondary theme-btn" onClick={() => onEquip(t)}>
+                  Use
+                </button>
+              ) : (
+                <button className="btn primary theme-btn" onClick={() => onBuy(t)} disabled={short > 0}>
+                  {short > 0 ? `🪙${t.price} · need ${short}` : `Buy · 🪙${t.price}`}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </main>
+  );
+}
+
 /** Every badge, grouped, with progress toward the ones still locked. */
 function Badges({ saved, onBack }: { saved: Saved; onBack: () => void }) {
   const progress = progressOf(saved);
@@ -1014,6 +1101,11 @@ function Done(props: DoneProps) {
 
   return (
     <main className={`screen done ${result.kind}${dailyTower && !top ? ' fell' : ''}`}>
+      <button className="icon-btn home-btn" onClick={onHome} aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
+        </svg>
+      </button>
       {score.solved > 0 && versus >= 0 && (!dailyTower || top) && <Confetti big={top} />}
       <p className="eyebrow">{headline}</p>
       <div className="big-score">
@@ -1075,9 +1167,8 @@ function Done(props: DoneProps) {
       {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
       <GotAway boards={result.boards} unfinished={result.unfinished} />
 
-      <div className="actions">
-        {challengeable && (
-          <label className="name-field">
+      {challengeable && (
+        <label className="name-field">
             <span>Your name</span>
             <input
               value={name}
@@ -1087,21 +1178,22 @@ function Done(props: DoneProps) {
               autoComplete="nickname"
               enterKeyHint="done"
             />
-          </label>
-        )}
-        <button className="btn primary big" onClick={share}>
-          {shareLabel}
-        </button>
-        {shared === 'failed' && <p className="muted">Couldn't share from this browser.</p>}
+        </label>
+      )}
+      {shared === 'failed' && <p className="muted">Couldn't share from this browser.</p>}
+
+      {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
+
+      {/* Always in reach: the next game, and the brag. */}
+      <div className="actions sticky">
         <button className="btn secondary" onClick={onAgain}>
           {againLabel}
         </button>
-        <button className="btn link" onClick={onHome}>
-          Home
+        <button className="btn primary" onClick={share}>
+          {shareLabel}
         </button>
       </div>
 
-      {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
     </main>
   );
 }

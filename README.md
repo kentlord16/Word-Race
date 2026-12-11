@@ -27,6 +27,10 @@ One of each per game (so three for the whole daily climb):
 
 Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spare. Bonuses: +100 for reaching the top of the daily tower, +50 for doing it flawlessly, +50 for winning a challenge. Levels take a little more XP each time and come with ranks, Rookie through Mythic. The home screen shows your level; the Profile screen adds lifetime stats and all badges. Results show the XP earned, celebrate a level-up, and point at the badge you're closest to.
 
+## Shop
+
+Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colour-blind players. Tap the coin balance on the home screen to open it.
+
 ## Daily missions
 
 Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, open a chest, climb 6 floors…). Progress fills as you play; finished missions are claimed for coins from the home or results screen, and clearing all three pays a 🎁 +100 bonus.
@@ -75,6 +79,7 @@ src/badges.ts      achievements: definitions, the stats behind them, streak targ
 src/levels.ts      XP and levels (tested)
 src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/missions.ts    daily missions (tested)
+src/themes.ts      tile themes sold in the shop
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects
 src/words/         generated word lists

@@ -9,6 +9,12 @@
   --sun: #ffd84d;
   --white-lip: #c3b4f7;
   --dim: rgba(22, 8, 78, 0.42);
+  /* Tile colours: the shop's themes override these. */
+  --hit: var(--mint);
+  --hit-lip: var(--mint-lip);
+  --near: var(--orange);
+  --near-lip: var(--orange-lip);
+  --miss-tile: var(--dim);
   --soft: rgba(255, 255, 255, 0.72);
   --glass: rgba(255, 255, 255, 0.12);
   --key-h: 3.35rem;
@@ -122,19 +128,19 @@ button {
 }
 
 .tile.hit {
-  background: var(--mint);
+  background: var(--hit);
   color: var(--ink);
-  box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--mint-lip);
+  box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--hit-lip);
 }
 
 .tile.near {
-  background: var(--orange);
+  background: var(--near);
   color: var(--ink);
-  box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--orange-lip);
+  box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--near-lip);
 }
 
 .tile.miss {
-  background: var(--dim);
+  background: var(--miss-tile);
   color: rgba(255, 255, 255, 0.78);
   box-shadow: none;
 }
@@ -769,17 +775,17 @@ button {
 }
 
 .key.hit {
-  background: var(--mint);
-  box-shadow: 0 3px 0 var(--mint-lip);
+  background: var(--hit);
+  box-shadow: 0 3px 0 var(--hit-lip);
 }
 
 .key.near {
-  background: var(--orange);
-  box-shadow: 0 3px 0 var(--orange-lip);
+  background: var(--near);
+  box-shadow: 0 3px 0 var(--near-lip);
 }
 
 .key.miss {
-  background: var(--dim);
+  background: var(--miss-tile);
   color: rgba(255, 255, 255, 0.55);
   box-shadow: none;
 }
@@ -1115,7 +1121,8 @@ button {
   gap: 0.5rem;
   justify-content: center;
   text-align: center;
-  overflow: hidden;
+  /* clip, not hidden: hidden would stop the action bar from sticking. */
+  overflow: clip;
 }
 
 .big-score {
@@ -2907,15 +2914,15 @@ button {
     transform: perspective(500px) rotateX(-90deg);
   }
   50% {
-    background: var(--mint);
+    background: var(--hit);
     color: var(--ink);
-    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--mint-lip);
+    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--hit-lip);
     transform: perspective(500px) rotateX(90deg);
   }
   100% {
-    background: var(--mint);
+    background: var(--hit);
     color: var(--ink);
-    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--mint-lip);
+    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--hit-lip);
     transform: perspective(500px) rotateX(0);
   }
 }
@@ -2935,15 +2942,15 @@ button {
     transform: perspective(500px) rotateX(-90deg);
   }
   50% {
-    background: var(--orange);
+    background: var(--near);
     color: var(--ink);
-    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--orange-lip);
+    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--near-lip);
     transform: perspective(500px) rotateX(90deg);
   }
   100% {
-    background: var(--orange);
+    background: var(--near);
     color: var(--ink);
-    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--orange-lip);
+    box-shadow: 0 calc(var(--tile) * 0.07) 0 var(--near-lip);
     transform: perspective(500px) rotateX(0);
   }
 }
@@ -2963,13 +2970,13 @@ button {
     transform: perspective(500px) rotateX(-90deg);
   }
   50% {
-    background: var(--dim);
+    background: var(--miss-tile);
     color: rgba(255, 255, 255, 0.78);
     box-shadow: none;
     transform: perspective(500px) rotateX(90deg);
   }
   100% {
-    background: var(--dim);
+    background: var(--miss-tile);
     color: rgba(255, 255, 255, 0.78);
     box-shadow: none;
     transform: perspective(500px) rotateX(0);
@@ -3140,5 +3147,233 @@ button {
   }
   to {
     transform: translateY(-120vh) rotate(var(--r, 30deg));
+  }
+}
+
+/* ---------- Tile themes (from the shop) ---------- */
+
+[data-theme='candy'] {
+  --hit: #ff7ab6;
+  --hit-lip: #c43a7c;
+  --near: #7fd4ff;
+  --near-lip: #3a9bd0;
+}
+
+[data-theme='ocean'] {
+  --hit: #3ee0d0;
+  --hit-lip: #129c90;
+  --near: #ff8f70;
+  --near-lip: #c95638;
+  --miss-tile: rgba(8, 30, 70, 0.55);
+}
+
+[data-theme='neon'] {
+  --hit: #b6ff3b;
+  --hit-lip: #6fb300;
+  --near: #ff4fd8;
+  --near-lip: #a6178a;
+  --miss-tile: rgba(5, 0, 25, 0.7);
+}
+
+[data-theme='neon'] .tile.hit {
+  box-shadow: 0 0 14px 2px rgba(182, 255, 59, 0.55);
+}
+
+[data-theme='neon'] .tile.near {
+  box-shadow: 0 0 14px 2px rgba(255, 79, 216, 0.55);
+}
+
+[data-theme='gold'] {
+  --hit: #ffd34d;
+  --hit-lip: #b8860b;
+  --near: #e3e6f0;
+  --near-lip: #9aa0b5;
+  --miss-tile: rgba(40, 20, 60, 0.6);
+}
+
+[data-theme='gold'] .tile.hit {
+  background: linear-gradient(160deg, #fff4bf, #ffd34d 45%, #e0a800);
+}
+
+[data-theme='contrast'] {
+  --hit: #3b82f6;
+  --hit-lip: #1d4ed8;
+  --near: #f97316;
+  --near-lip: #c2410c;
+}
+
+[data-theme='contrast'] .tile.hit,
+[data-theme='contrast'] .key.hit {
+  color: #fff;
+}
+
+/* ---------- Shop ---------- */
+
+button.coin-pill {
+  cursor: pointer;
+}
+
+.coin-plus {
+  margin-left: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 1rem 0.7rem 0.7rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+  text-align: left;
+}
+
+.shop-row .daily-icon {
+  background: #7fd4ff;
+  box-shadow: 0 4px 0 #3a9bd0;
+}
+
+.shop-row > svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.theme-peek {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.theme-peek i {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0.25rem;
+}
+
+.shop-note {
+  width: 100%;
+  text-align: left;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-card {
+  --tile: 2.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.9rem 0.6rem 0.7rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+  text-align: center;
+}
+
+.theme-card.equipped {
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+
+.theme-tiles {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.3rem;
+}
+
+.theme-tiles .tile {
+  animation: none;
+}
+
+.theme-card strong {
+  font-weight: 650;
+}
+
+.theme-card small {
+  min-height: 2.4em;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--soft);
+}
+
+.theme-btn {
+  margin-top: auto;
+  padding: 0.55rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.theme-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.theme-state {
+  margin-top: auto;
+  padding: 0.55rem 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--sun);
+}
+
+/* ---------- Results: pinned actions ---------- */
+
+.done .home-btn {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1rem);
+  left: 1.25rem;
+  z-index: 3;
+}
+
+.done .home-btn svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.actions.sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 0.6rem;
+  margin: 0.75rem -1.25rem calc(-1 * (env(safe-area-inset-bottom) + 1.25rem));
+  padding: 1.6rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
+  width: calc(100% + 2.5rem);
+  background: linear-gradient(180deg, rgba(59, 26, 163, 0), rgba(59, 26, 163, 0.92) 35%);
+}
+
+.actions.sticky .btn {
+  padding: 0.9rem 0.6rem;
+  font-size: 1.05rem;
+}
+
+.done .name-field {
+  margin-top: 0.5rem;
+}
+
+.how .how-powers li {
+  display: block;
+}
+
+@media (max-height: 640px), (max-width: 340px) {
+  .home .logo {
+    margin-top: 2.6rem;
   }
 }
