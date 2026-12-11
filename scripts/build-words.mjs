@@ -20,7 +20,9 @@ const plural = (w) => w.endsWith('s') && !w.endsWith('ss');
 const common = [...scowl['english/10'], ...scowl['english/20']];
 const answers = {};
 for (const n of LENGTHS) {
-  const pool = n === 5 ? words('answers.txt') : common.filter((w) => w.length === n && !plural(w));
+  // Longer answers skip -ed/-ing forms: "instruct" makes a better puzzle than "instructed".
+  const inflected = (w) => n >= 6 && /(ed|ing)$/.test(w);
+  const pool = n === 5 ? words('answers.txt') : common.filter((w) => w.length === n && !plural(w) && !inflected(w));
   answers[n] = [...new Set(pool.filter((w) => plain(w) && w.length === n))].sort();
 }
 
