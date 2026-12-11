@@ -126,7 +126,7 @@ export function load(): Saved {
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
       // Anyone who has already played doesn't need the coaching.
-      seenTutorial: raw.seenTutorial ?? (raw.games ?? 0) > 0,
+      seenTutorial: raw.seenTutorial ?? (raw.games ?? raw.races ?? 0) > 0,
       // Words cracked before XP existed still count for something.
       xp: raw.xp ?? (raw.solved ?? raw.words ?? 0) * 40,
     };

@@ -78,9 +78,23 @@ export function App() {
 
   useEffect(() => {
     save(saved);
+    // Keep "last seen" current while the app stays open across days.
+    const d = dailyNumber();
+    if (saved.lastSeen < d) setSaved((s) => ({ ...s, lastSeen: d }));
     document.documentElement.dataset.theme = saved.theme;
     setSoundEnabled(saved.sound);
   }, [saved]);
+
+  // Coming back to an open app on a new day counts as being seen that day.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.hidden) return;
+      const d = dailyNumber();
+      setSaved((s) => (s.lastSeen < d ? { ...s, lastSeen: d } : s));
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, []);
 
   // A challenge link opened while the app is already on screen.
   useEffect(() => {

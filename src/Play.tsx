@@ -50,6 +50,8 @@ export interface Progress {
   boost: Boost;
   /** Power-ups bought back with coins after their free use. */
   bought?: PowerUp[];
+  /** Whether the word in progress is being played in hard mode (fixed when it starts). */
+  hardBoard?: boolean;
 }
 
 interface Props {
@@ -103,6 +105,8 @@ export function Play(props: Props) {
   const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
   const [bought, setBought] = useState<PowerUp[]>(resume?.bought ?? []);
+  // Hard mode is fixed per word when it starts, so switching it mid-word changes nothing.
+  const [boardHard, setBoardHard] = useState(resume?.hardBoard ?? !!props.hard);
   const [chest, setChest] = useState<(Chest & { id: number }) | null>(null);
   // The chest pops a beat after the solve; don't let it pop after the game has ended.
   const chestTimer = useRef(0);
@@ -122,7 +126,12 @@ export function Play(props: Props) {
   const coachDoneRef = useRef(props.onCoachDone);
   coachDoneRef.current = props.onCoachDone;
   useEffect(() => {
-    if (props.coach && boards.length > 0) coachDoneRef.current?.();
+    if (props.coach && boards.length > 0) {
+      coachDoneRef.current?.();
+      // Now there's room for the power-up tip.
+      if (props.showPowerTip) setTip(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.coach, boards.length]);
 
   const solvedCount = boards.filter((b) => b.solved).length;
@@ -269,8 +278,8 @@ export function Play(props: Props) {
   const saveRef = useRef(onSave);
   saveRef.current = onSave;
   useEffect(() => {
-    saveRef.current?.({ boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost });
-  }, [boards, guesses, powers, bought, boost, outcome]);
+    saveRef.current?.({ boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost, hardBoard: boardHard });
+  }, [boards, guesses, powers, bought, boost, outcome, boardHard]);
 
   useEffect(() => {
     if (!chest) return;
@@ -296,6 +305,7 @@ export function Play(props: Props) {
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
+    setBoardHard(!!props.hard);
     boardStart.current = Date.now();
   };
   const dealRef = useRef(dealNext);
@@ -337,7 +347,7 @@ export function Play(props: Props) {
   function endBoard(solved: boolean, used: number) {
     const now = Date.now();
     const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
-    if (props.hard) board.hard = true;
+    if (boardHard) board.hard = true;
     if (timed) board.at = total - timeLeftNow();
     if (solved) {
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
@@ -384,7 +394,7 @@ export function Play(props: Props) {
         ? 'Not enough letters'
         : !isWord(draft)
           ? 'Not in our word list'
-          : props.hard
+          : boardHard
             ? hardModeProblem(draft, guesses, answer)
             : null;
     if (problem) {
@@ -514,7 +524,7 @@ export function Play(props: Props) {
             {solvedCount}
           </span>
           <small>{label}</small>
-          {props.hard && <em className="hard-tag">HARD</em>}
+          {boardHard && <em className="hard-tag">HARD</em>}
         </div>
       </header>
 
@@ -695,7 +705,8 @@ export function Play(props: Props) {
             </>
           ) : (
             <>
-              <b>Use the colours to close in.</b> Solve it to build floor 1 — {goal ?? 7} floors to the top!
+              <b>Use the colours to close in.</b>{' '}
+              {tower && goal ? `Solve it to build floor 1 — ${goal} floors to the top!` : 'Solve it and the next word drops straight in.'}
             </>
           )}
         </div>
