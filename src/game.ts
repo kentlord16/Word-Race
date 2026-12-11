@@ -219,6 +219,8 @@ export const MAX_SHIELDS = 2;
  * save and enough shields to cover every missed day.
  */
 export function shieldMissedDays(history: Record<number, DayResult>, today: number, shields: number): [Record<number, DayResult>, number] {
+  // Once today's tower is in, the gap before it is history: a shield bought later can't fill it.
+  if (history[today]) return [history, shields];
   const days = Object.keys(history).map(Number).filter((d) => d < today);
   if (!days.length) return [history, shields];
   const last = Math.max(...days);

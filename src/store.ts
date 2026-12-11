@@ -4,6 +4,8 @@ import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
+  /** Answer lists the climb was saved with (see WORDS_VERSION). */
+  words?: string;
   day: number;
   boards: Board[];
   guesses: string[];
@@ -56,6 +58,7 @@ export interface Saved {
 }
 
 export interface AnytimeTower {
+  words?: string;
   seed: string;
   boards: Board[];
   guesses: string[];

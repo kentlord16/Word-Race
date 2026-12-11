@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
 import { THEMES, type Theme } from '../themes';
 import { type Saved } from '../store';
@@ -19,14 +19,19 @@ export interface ShopProps {
 
 export function Shop({ saved, onBuy, onEquip, onShield, onMystery, tabs }: ShopProps) {
   const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
+  // The prize is paid the moment the chest is bought; the shake is just for show,
+  // so leaving mid-animation can't lose anything.
+  const revealTimer = useRef(0);
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
   function open() {
     if (saved.coins < MYSTERY_PRICE || opening) return;
+    const prize = onMystery();
+    if (!prize) return;
     setOpening('shaking');
     sfx.spin();
-    setTimeout(() => {
-      const prize = onMystery();
+    revealTimer.current = window.setTimeout(() => {
       setOpening(prize);
-      sfx.chest(prize?.kind === 'theme' ? 'jackpot' : prize?.kind === 'shield' || (prize?.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
+      sfx.chest(prize.kind === 'theme' ? 'jackpot' : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
     }, 1300);
   }
   return (

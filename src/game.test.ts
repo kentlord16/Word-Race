@@ -147,6 +147,7 @@ describe('daily streaks', () => {
     expect(shieldMissedDays({ 8: fell }, 10, 2)[1]).toBe(2); // no streak to save
     expect(shieldMissedDays({ 9: top }, 10, 2)[1]).toBe(2); // nothing missed
     expect(shieldMissedDays({}, 10, 2)[1]).toBe(2);
+    expect(shieldMissedDays({ 8: top, 10: top }, 10, 1)[1]).toBe(1); // today already played: the gap stays
   });
 
   it('remembers the best run', () => {

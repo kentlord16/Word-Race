@@ -102,6 +102,20 @@ export function Done(props: DoneProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Draw the share picture as soon as results appear: iOS only allows the share
+  // sheet right after a tap, so there's no time to draw it then.
+  const [card, setCard] = useState<Blob | null>(null);
+  useEffect(() => {
+    let live = true;
+    shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim() })
+      .then((b) => live && setCard(b))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
   async function share() {
     const base = `${location.origin}${location.pathname}`;
     const url = challengeable
@@ -115,11 +129,17 @@ export function Done(props: DoneProps) {
     }
     try {
       if (navigator.share) {
-        // Attach a picture of the result where the device can share files.
-        const blob = await shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim() }).catch(() => null);
-        const file = blob && new File([blob], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
+        // Attach the picture where the device can share files.
+        const file = card && new File([card], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
         const data = { title: tower ? 'Word Tower' : 'Word Race', text: `${text}\n${url}` };
-        if (file && navigator.canShare?.({ ...data, files: [file] })) return await navigator.share({ ...data, files: [file] });
+        if (file && navigator.canShare?.({ ...data, files: [file] })) {
+          try {
+            return await navigator.share({ ...data, files: [file] });
+          } catch (e) {
+            // Some browsers refuse files; fall through to plain text.
+            if ((e as Error).name === 'AbortError') return;
+          }
+        }
         return await navigator.share({ title: data.title, text, url });
       }
       await navigator.clipboard.writeText(`${text}\n${url}`);

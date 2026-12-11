@@ -76,6 +76,8 @@ interface Props {
   bonusFloor?: number;
   /** The daily tower (giving up resets the streak). */
   daily?: boolean;
+  /** A shield will save the streak if this daily tower ends early. */
+  shieldReady?: boolean;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   target?: { label: string; score: number; rival: boolean };
 }
@@ -171,10 +173,10 @@ export function Play(props: Props) {
     return () => clearTimeout(t);
   }, [bonusBanner]);
 
-  // A daily tower saved under an older, taller goal may already be past the
-  // top: count it as climbed.
+  // A saved climb that is already over (past the top, or with a missed word —
+  // left during the fall) goes straight to the results.
   useEffect(() => {
-    if (goal && solvedCount >= goal && !outcome) finish();
+    if ((goal && solvedCount >= goal && !outcome) || (oneShot && boards.some((b) => !b.solved))) finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -697,7 +699,11 @@ export function Play(props: Props) {
                 <h2 id="pause-title">{props.daily ? "Give up today's tower?" : 'End this climb?'}</h2>
                 <p className="muted">
                   Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word.
-                  {props.daily ? ' Your streak resets — a new tower goes up tomorrow.' : ''}
+                  {props.daily
+                    ? props.shieldReady
+                      ? ' A 🛡️ shield will be used to keep your streak.'
+                      : ' Your streak resets — a new tower goes up tomorrow.'
+                    : ''}
                 </p>
                 <button className="btn danger" onClick={giveUp}>
                   Give up

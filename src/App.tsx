@@ -34,6 +34,7 @@ import {
   openMystery,
 } from './rewards';
 import { THEMES } from './themes';
+import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type Saved, bestKey, load, save } from './store';
@@ -132,6 +133,12 @@ export function App() {
   }
 
   function start(kind: Kind, minutes: Minutes | null, from: Challenge | null = null) {
+    // One saved anytime tower at a time: say so before a challenge replaces it.
+    const saved_ = saved.anytimeTower;
+    if (kind === 'tower' && from && saved_ && saved_.seed !== from.seed) {
+      const floor = scoreOf(saved_).solved + 1;
+      if (!window.confirm(`This challenge will replace your saved tower (floor ${floor}). Start it?`)) return;
+    }
     if (challenge) dropChallenge();
     // Towers have no clock; races always do.
     setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes: kind === 'tower' ? null : (minutes ?? saved.minutes), challenge: from });
@@ -219,6 +226,9 @@ export function App() {
       : anytime && saved.anytimeTower?.seed === screen.seed
         ? saved.anytimeTower
         : null;
+    // If the word lists changed since this climb was saved, its guesses were made
+    // against a different word: keep the solved floors, start the current one fresh.
+    const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], boost: NO_BOOST } : resume;
     return (
       <Play
         key={screen.seed}
@@ -228,13 +238,14 @@ export function App() {
         goal={climb ? DAILY_FLOORS : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
-        resume={resume ?? undefined}
+        resume={fresh ?? undefined}
         daily={dailyTower}
+        shieldReady={dailyTower && saved.shields > 0 && streakOf(saved.history, today) > 0}
         onSave={
           dailyTower
-            ? (p: Progress) => update({ dailyTower: { day: screen.daily!, ...p, done: false } })
+            ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, ...p, done: false } })
             : anytime
-              ? (p: Progress) => update({ anytimeTower: { seed: screen.seed, challenge: screen.challenge, ...p } })
+              ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
               : undefined
         }
         onDone={(result) => finish({ ...result, daily: screen.daily }, screen.challenge)}

@@ -19,6 +19,9 @@ A running backlog for whoever picks this up next — human or AI. Finished items
   - The first `Math.random()` call picks the seed; stub it (`0.123456` → seed `4fzyo8`) for a known word order.
   - `page.clock.install()` fakes timers but **CSS animations still run in real time**, and chained timeouts need small
     steps (`runFor(100)` in a loop with a short real wait). Pulsing buttons need `click({ force: true })`.
+- **Changing word lists** (`scripts/*.txt`, then `npm run words`) reshuffles every seed: today's daily words and old
+  challenge links change. Saved climbs carry `WORDS_VERSION` and drop in-progress guesses when it differs. Prefer
+  shipping list changes rarely; a fuller fix would keep old lists for seeds made before a change.
 - **Gotchas already hit:** a CSS class named `sky` collided with the tower floor colour `sky` (container is now
   `.skybox`); `overflow: hidden` on `.done` breaks the sticky action bar (use `clip`); the service worker only
   registers in production builds.

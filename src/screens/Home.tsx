@@ -65,7 +65,9 @@ export function Home(props: HomeProps) {
       ? onStart(challenge.kind, challenge.minutes, challenge)
       : !tower?.done
         ? onDaily('tower')
-        : onStart(kind, minutes);
+        : kind === 'tower' && saved.anytimeTower
+          ? props.onResumeAnytime()
+          : onStart(kind, minutes);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const busy = e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement;
@@ -309,7 +311,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
         </div>
         {(streak > 0 || shields > 0) && (
           <span className="streak-chip" aria-label={`${streak}-day streak, ${shields} shields held`}>
-            🔥 {streak}
+            {streak > 0 && <>🔥 {streak}</>}
             {shields > 0 && <small> 🛡️{shields > 1 ? `×${shields}` : ''}</small>}
           </span>
         )}
@@ -393,7 +395,7 @@ export function Week({ today, history }: { today: number; history: Record<number
           <li
             key={d}
             className={`${r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : ''}${d === today ? ' today' : ''}`}
-            aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : `${r.floors} floors`) : 'not played'}`}
+            aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : r.shielded ? 'kept by a shield' : `${r.floors} floors`) : 'not played'}`}
           >
             <span>{label}</span>
             <b>{r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : '·'}</b>
