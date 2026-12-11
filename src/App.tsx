@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Board,
   type Challenge,
@@ -51,6 +51,7 @@ type Screen =
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[] }
   | { name: 'badges' }
+  | { name: 'rewards' }
   | { name: 'shop' };
 
 const progressOf = (s: Saved): BadgeProgress => ({
@@ -265,6 +266,33 @@ export function App() {
     );
   }
 
+  // The four tabs share a bottom bar; a dot marks rewards waiting to be collected.
+  const rewardsWaiting =
+    saved.lastSpin !== today || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
+  const tabs = (
+    <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => setScreen({ name } as Screen)} />
+  );
+  const onSpin = (coins: number, xp: number) =>
+    setSaved((s) => {
+      if (s.lastSpin === today) return s;
+      // XP from the wheel can level you up, which pays like any other level-up.
+      const from = levelOf(s.xp).level;
+      const to = levelOf(s.xp + xp).level;
+      let levelCoins = 0;
+      for (let l = from + 1; l <= to; l++) levelCoins += levelUpCoins(l);
+      return {
+        ...s,
+        coins: s.coins + coins + levelCoins,
+        xp: s.xp + xp,
+        spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
+        lastSpin: today,
+      };
+    });
+
+  if (screen.name === 'rewards') {
+    return <Rewards saved={saved} today={today} missions={missions} onClaim={claimMission} onSpin={onSpin} tabs={tabs} />;
+  }
+
   if (screen.name === 'shop') {
     return (
       <Shop
@@ -275,13 +303,13 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
         }}
         onEquip={(t) => update({ theme: t.id })}
-        onBack={() => setScreen({ name: 'home' })}
+        tabs={tabs}
       />
     );
   }
 
   if (screen.name === 'badges') {
-    return <Badges saved={saved} onBack={() => setScreen({ name: 'home' })} />;
+    return <Badges saved={saved} tabs={tabs} />;
   }
 
   return (
@@ -289,25 +317,7 @@ export function App() {
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
       onShop={() => setScreen({ name: 'shop' })}
-      missions={missions}
-      onClaim={claimMission}
-      onSpin={(coins, xp) =>
-        setSaved((s) => {
-          if (s.lastSpin === today) return s;
-          // XP from the wheel can level you up, which pays like any other level-up.
-          const from = levelOf(s.xp).level;
-          const to = levelOf(s.xp + xp).level;
-          let levelCoins = 0;
-          for (let l = from + 1; l <= to; l++) levelCoins += levelUpCoins(l);
-          return {
-            ...s,
-            coins: s.coins + coins + levelCoins,
-            xp: s.xp + xp,
-            spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
-            lastSpin: today,
-          };
-        })
-      }
+      tabs={tabs}
       today={today}
       update={update}
       challenge={challenge}
@@ -344,18 +354,13 @@ interface HomeProps {
   onStart: (kind: Kind, minutes: Minutes | null, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
-  onSpin: (coins: number, xp: number) => void;
-  missions: MissionState;
-  onClaim: (i: number) => void;
   onShop: () => void;
+  tabs: ReactNode;
 }
 
 function Home(props: HomeProps) {
-  const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges, onSpin } = props;
+  const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges } = props;
   const [showHow, setShowHow] = useState(saved.games === 0);
-  // Kept here, not in the card: the card goes away once today's spin is banked,
-  // and the wheel has to stay up until the prize has been seen.
-  const [wheelOpen, setWheelOpen] = useState(false);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
@@ -391,24 +396,22 @@ function Home(props: HomeProps) {
         </svg>
       </button>
 
-      <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
-        🪙 <b>{saved.coins.toLocaleString()}</b>
-        <span className="coin-plus" aria-hidden="true">
-          🛍️
-        </span>
-      </button>
+      <div className="home-top">
+        <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
+          🪙 <b>{saved.coins.toLocaleString()}</b>
+          <span className="coin-plus" aria-hidden="true">
+            🛍️
+          </span>
+        </button>
+
+        <button className="level-pill" onClick={onBadges} aria-label={`Level ${levelOf(saved.xp).level}. Open your profile`}>
+          <i aria-hidden="true">{levelOf(saved.xp).level}</i>
+          {levelOf(saved.xp).title}
+        </button>
+      </div>
 
       <Logo />
 
-      {(saved.lastSpin !== today || wheelOpen) && (
-        <SpinCard
-          streak={saved.lastSpin === today ? saved.spinStreak : saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1}
-          open={wheelOpen}
-          onOpen={() => setWheelOpen(true)}
-          onClose={() => setWheelOpen(false)}
-          onClaim={onSpin}
-        />
-      )}
 
       {challenge && (
         <section className="card challenge">
@@ -449,26 +452,6 @@ function Home(props: HomeProps) {
         )}
       </button>
 
-      <Missions state={props.missions} onClaim={props.onClaim} />
-
-      <ProfileRow saved={saved} onOpen={onBadges} />
-      <button className="shop-row" onClick={props.onShop}>
-        <span className="daily-icon" aria-hidden="true">
-          🛍️
-        </span>
-        <span className="daily-text">
-          <strong>Shop</strong>
-          <small>Tile themes · {saved.owned.length - 2}/{THEMES.length - 2} unlocked</small>
-        </span>
-        <span className="theme-peek" aria-hidden="true">
-          {(THEMES.find((t) => t.id === saved.theme) ?? THEMES[0]).preview.map((c, i) => (
-            <i key={i} style={{ background: c }} />
-          ))}
-        </span>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      </button>
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">
@@ -521,6 +504,7 @@ function Home(props: HomeProps) {
       </p>
 
       {showHow && <HowToPlay />}
+      {props.tabs}
     </main>
   );
 }
@@ -679,6 +663,69 @@ function FloatingLetters() {
   );
 }
 
+const TABS: { name: 'home' | 'rewards' | 'badges' | 'shop'; icon: string; label: string }[] = [
+  { name: 'home', icon: '🎮', label: 'Play' },
+  { name: 'rewards', icon: '🎁', label: 'Rewards' },
+  { name: 'badges', icon: '🏅', label: 'Profile' },
+  { name: 'shop', icon: '🛍️', label: 'Shop' },
+];
+
+function TabBar({ current, dot, onGo }: { current: string; dot: boolean; onGo: (name: string) => void }) {
+  return (
+    <nav className="tabbar" aria-label="Sections">
+      {TABS.map((t) => (
+        <button key={t.name} className={current === t.name ? 'on' : ''} aria-current={current === t.name ? 'page' : undefined} onClick={() => onGo(t.name)}>
+          <span aria-hidden="true">
+            {t.icon}
+            {t.name === 'rewards' && dot && <i className="tab-dot" />}
+          </span>
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+interface RewardsProps {
+  saved: Saved;
+  today: number;
+  missions: MissionState;
+  onClaim: (i: number) => void;
+  onSpin: (coins: number, xp: number) => void;
+  tabs: ReactNode;
+}
+
+/** The daily spin and missions: everything there is to collect today. */
+function Rewards({ saved, today, missions, onClaim, onSpin, tabs }: RewardsProps) {
+  // Kept here, not in the card: the card changes once today's spin is banked,
+  // and the wheel has to stay up until the prize has been seen.
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const spun = saved.lastSpin === today;
+  return (
+    <main className="screen badges-screen rewards-screen">
+      <header className="badges-head">
+        <h1>Rewards</h1>
+        <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
+      </header>
+      {!spun || wheelOpen ? (
+        <SpinCard
+          streak={spun ? saved.spinStreak : saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1}
+          open={wheelOpen}
+          onOpen={() => setWheelOpen(true)}
+          onClose={() => setWheelOpen(false)}
+          onClaim={onSpin}
+        />
+      ) : (
+        <p className="spin-done">
+          🎡 Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
+        </p>
+      )}
+      <Missions state={missions} onClaim={onClaim} />
+      {tabs}
+    </main>
+  );
+}
+
 function HowToPlay() {
   return (
     <section className="card how">
@@ -828,31 +875,6 @@ function StreakTarget({ today, history }: { today: number; history: Record<numbe
   );
 }
 
-/** Level, XP and badge count: the way into the profile. */
-function ProfileRow({ saved, onOpen }: { saved: Saved; onOpen: () => void }) {
-  const lv = levelOf(saved.xp);
-  const earned = BADGES.filter((b) => saved.badges[b.id]).length;
-  return (
-    <button className="profile-row" onClick={onOpen} aria-label={`Level ${lv.level}, ${lv.title}. Open profile and badges`}>
-      <span className="level-ring" aria-hidden="true">
-        {lv.level}
-      </span>
-      <span className="daily-text">
-        <strong>{lv.title}</strong>
-        <span className="xp-bar">
-          <i style={{ transform: `scaleX(${lv.into / lv.need})` }} />
-        </span>
-        <small>
-          {lv.need - lv.into} XP to level {lv.level + 1} · 🏅 {earned}/{BADGES.length}
-        </small>
-      </span>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </button>
-  );
-}
-
 function ProfileSummary({ saved }: { saved: Saved }) {
   const lv = levelOf(saved.xp);
   const today = dailyNumber();
@@ -898,15 +920,10 @@ function ProfileSummary({ saved }: { saved: Saved }) {
 }
 
 /** Spend coins on tile themes. */
-function Shop({ saved, onBuy, onEquip, onBack }: { saved: Saved; onBuy: (t: Theme) => void; onEquip: (t: Theme) => void; onBack: () => void }) {
+function Shop({ saved, onBuy, onEquip, tabs }: { saved: Saved; onBuy: (t: Theme) => void; onEquip: (t: Theme) => void; tabs: ReactNode }) {
   return (
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
-        <button className="icon-btn" onClick={onBack} aria-label="Back">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
         <h1>Shop</h1>
         <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
       </header>
@@ -940,22 +957,18 @@ function Shop({ saved, onBuy, onEquip, onBack }: { saved: Saved; onBuy: (t: Them
           );
         })}
       </ul>
+      {tabs}
     </main>
   );
 }
 
 /** Every badge, grouped, with progress toward the ones still locked. */
-function Badges({ saved, onBack }: { saved: Saved; onBack: () => void }) {
+function Badges({ saved, tabs }: { saved: Saved; tabs: ReactNode }) {
   const progress = progressOf(saved);
   const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
   return (
     <main className="screen badges-screen">
       <header className="badges-head">
-        <button className="icon-btn" onClick={onBack} aria-label="Back">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </button>
         <h1>Profile</h1>
         <span className="badges-count">
           🏅 {earned}/{BADGES.length}
@@ -1003,6 +1016,7 @@ function Badges({ saved, onBack }: { saved: Saved; onBack: () => void }) {
           </ul>
         </section>
       ))}
+      {tabs}
     </main>
   );
 }
