@@ -507,6 +507,14 @@ export function Play(props: Props) {
           )}
         </p>
 
+        {/* For screen readers: what the last guess revealed, letter by letter. */}
+        <p className="sr-only" aria-live="polite">
+          {guesses.length > 0 && !outcome
+            ? `${guesses[guesses.length - 1].toUpperCase()}: ${scoreGuess(guesses[guesses.length - 1], answer)
+                .map((m, i) => `${guesses[guesses.length - 1][i].toUpperCase()} ${m === 'hit' ? 'right spot' : m === 'near' ? 'wrong spot' : 'not in word'}`)
+                .join(', ')}. ${rows - guesses.length} guesses left.`
+            : ''}
+        </p>
         <div className="toast-slot" aria-live="assertive">
           {outcome === 'top' ? (
             <div className="toast good big">🏆 Top of the tower!</div>
@@ -542,6 +550,8 @@ export function Play(props: Props) {
             const won = (outcome === 'solved' || outcome === 'top') && r === guesses.length - 1;
             return (
               <div
+                role="group"
+                aria-label={guess ? `Guess ${r + 1}: ${guess.toUpperCase()}` : isDraft ? `Typing: ${draft.toUpperCase() || 'empty'}` : undefined}
                 className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}${r >= 6 && !letters && !(isDraft && nudge) ? ` rising${r === baseRows ? ' fast' : ''}` : ''}`}
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >

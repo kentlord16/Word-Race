@@ -1270,10 +1270,16 @@ button {
   *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 
-  .confetti {
+  /* Purely decorative motion goes away. */
+  .confetti,
+  .home-bg,
+  .sky-cloud,
+  .burst,
+  .chest-box {
     display: none;
   }
 }
@@ -3632,4 +3638,13 @@ button.coin-pill {
 /* Floors not reached stay outlines, even in the building-style tower. */
 .tower-view .floor.empty {
   background: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
