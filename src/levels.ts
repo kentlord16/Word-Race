@@ -5,7 +5,8 @@ import { type Board, DAILY_FLOORS, type Result, baseGuesses, scoreOf } from './g
 export function xpForBoard(b: Board): number {
   if (!b.solved) return 0;
   const base = 10 * b.word.length + 5 * Math.max(0, baseGuesses(b.word.length) - b.guesses);
-  return Math.round(base * (b.combo ?? 1));
+  // Combos count for half on XP (×4 → ×2.5), so levels don't fly by.
+  return Math.round(base * (1 + ((b.combo ?? 1) - 1) / 2));
 }
 
 export interface XpGain {

@@ -39,6 +39,7 @@ import {
   nextStreakTarget,
 } from './badges';
 import { type XpGain, levelOf, xpForGame } from './levels';
+import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
 import { type CoinGain, POWER_PRICE, WHEEL, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
@@ -47,7 +48,7 @@ import { type DailyTower, type Saved, bestKey, load, save } from './store';
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[] }
   | { name: 'badges' };
 
 const progressOf = (s: Saved): BadgeProgress => ({
@@ -112,6 +113,22 @@ export function App() {
 
   const update = (patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch }));
   const today = dailyNumber();
+  const missions = saved.missions?.day === today ? saved.missions : freshMissions(today);
+
+  /** Claim a finished mission (or, with -1, the bonus for clearing all three). */
+  function claimMission(i: number) {
+    setSaved((s) => {
+      const m = s.missions?.day === today ? s.missions : freshMissions(today);
+      if (i === -1) {
+        if (!allClaimed(m) || m.bonusClaimed) return s;
+        return { ...s, coins: s.coins + ALL_DONE_BONUS, missions: { ...m, bonusClaimed: true } };
+      }
+      if (!isDone(m, i) || m.claimed[i]) return s;
+      const claimed = m.claimed.map((c, j) => c || j === i);
+      return { ...s, coins: s.coins + missionsFor(today)[i].reward, missions: { ...m, claimed } };
+    });
+    sfx.chest(i === -1 ? 'epic' : 'rare');
+  }
 
   function dropChallenge() {
     setChallenge(null);
@@ -145,12 +162,14 @@ export function App() {
     const otherDailyDone = dailyTower ? saved.dailyRace?.day === today : dailyRace && !!saved.dailyTower?.done && saved.dailyTower.day === today;
 
     const won = !!from && compareScores(score, from) > 0;
+    const [missionsAfter, completed] = addToMissions(missions, result);
     const xp = xpForGame(result, won);
     const coins = coinsForGame(result, won);
     const next: Saved = {
       ...saved,
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
+      missions: missionsAfter,
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -168,7 +187,7 @@ export function App() {
     const [withBadges, badges] = award(next, today);
     setSaved(withBadges);
     if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins, completed });
   }
 
   /** Count a share; returns any badge it earned. */
@@ -220,6 +239,8 @@ export function App() {
         name={saved.name}
         onName={(name) => update({ name })}
         onShared={shared}
+        missions={missions}
+        onClaim={claimMission}
         nextBadge={nextBadge}
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
@@ -239,6 +260,8 @@ export function App() {
     <Home
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
+      missions={missions}
+      onClaim={claimMission}
       onSpin={(coins, xp) =>
         setSaved((s) => ({
           ...s,
@@ -285,9 +308,12 @@ interface HomeProps {
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
   onSpin: (coins: number, xp: number) => void;
+  missions: MissionState;
+  onClaim: (i: number) => void;
 }
 
-function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, onBadges, onSpin }: HomeProps) {
+function Home(props: HomeProps) {
+  const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges, onSpin } = props;
   const [showHow, setShowHow] = useState(saved.games === 0);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
@@ -312,6 +338,7 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
 
   return (
     <main className="screen home">
+      <FloatingLetters />
       <button
         className="icon-btn sound"
         onClick={() => update({ sound: !saved.sound })}
@@ -368,6 +395,8 @@ function Home({ saved, today, update, challenge, onDecline, onStart, onDaily, on
           </svg>
         )}
       </button>
+
+      <Missions state={props.missions} onClaim={props.onClaim} />
 
       <ProfileRow saved={saved} onOpen={onBadges} />
 
@@ -551,6 +580,27 @@ function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: nu
   );
 }
 
+const FLOATERS = [...'WORDRACETOWER'].map((letter, i) => ({
+  letter,
+  left: `${(i * 37) % 92}%`,
+  duration: `${22 + ((i * 7) % 16)}s`,
+  delay: `${-((i * 11) % 30)}s`,
+  r: `${((i % 2) * 2 - 1) * (20 + ((i * 13) % 40))}deg`,
+}));
+
+/** Letter tiles drifting up behind the home screen. */
+function FloatingLetters() {
+  return (
+    <div className="home-bg" aria-hidden="true">
+      {FLOATERS.map((f, i) => (
+        <i key={i} style={{ left: f.left, animationDuration: f.duration, animationDelay: f.delay, '--r': f.r } as CSSProperties}>
+          {f.letter}
+        </i>
+      ))}
+    </div>
+  );
+}
+
 function HowToPlay() {
   return (
     <section className="card how">
@@ -581,9 +631,12 @@ function HowToPlay() {
       </ul>
       <p className="muted">One of each power-up per game. Used one? Buy it back once for 🪙{POWER_PRICE}.</p>
       <p className="muted">
-        <b>Coins & combos</b>: every word pays coins. Solve back to back for a 🔥 combo (×1.5 up to ×4 on XP and coins), and
+        <b>Coins & combos</b>: every word pays coins. Solve back to back for a 🔥 combo (×1.5 up to ×4 on coins), and
         watch for 🎁 lucky chests — a first-guess solve always drops one. Spin the 🎡 wheel once a day; spin on consecutive
         days for bigger prizes.
+      </p>
+      <p className="muted">
+        <b>Daily missions</b>: three goals a day. Claim each for coins, and clear all three for a bonus.
       </p>
     </section>
   );
@@ -860,6 +913,9 @@ interface DoneProps {
   xp: XpGain;
   xpBefore: number;
   coins: CoinGain;
+  completed: number[];
+  missions: MissionState;
+  onClaim: (i: number) => void;
   nextBadge?: Badge;
   nextBadgeValue: number;
   name: string;
@@ -1012,6 +1068,7 @@ function Done(props: DoneProps) {
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
+      {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
       {badges.length > 0 && <NewBadges badges={badges} />}
       {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
 
@@ -1046,6 +1103,68 @@ function Done(props: DoneProps) {
 
       {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
     </main>
+  );
+}
+
+/** Today's three missions, each with a progress bar and a Claim button once done. */
+function Missions({ state, onClaim, highlight = [] }: { state: MissionState; onClaim: (i: number) => void; highlight?: number[] }) {
+  const list = missionsFor(state.day);
+  const done = list.filter((_, i) => isDone(state, i)).length;
+  const everything = allClaimed(state);
+  return (
+    <section className="missions" aria-labelledby="missions-title">
+      <header>
+        <h2 id="missions-title" className="section-title">
+          Daily missions
+        </h2>
+        <span className="missions-count">
+          {done}/{list.length}
+        </span>
+      </header>
+      <ul>
+        {list.map((m, i) => {
+          const def = defOf(m.id);
+          const finished = isDone(state, i);
+          const claimed = state.claimed[i];
+          return (
+            <li key={m.id} className={`${finished ? 'complete' : ''}${claimed ? ' claimed' : ''}${highlight.includes(i) ? ' fresh' : ''}`}>
+              <span className="mission-icon" aria-hidden="true">
+                {def.icon}
+              </span>
+              <span className="mission-body">
+                <strong>{def.text(m.goal)}</strong>
+                <span className="badge-progress" aria-label={`${state.progress[i]} of ${m.goal}`}>
+                  <i style={{ transform: `scaleX(${state.progress[i] / m.goal})` }} />
+                  <em>
+                    {state.progress[i]}/{m.goal}
+                  </em>
+                </span>
+              </span>
+              {claimed ? (
+                <span className="mission-claimed" aria-label="Claimed">
+                  ✓
+                </span>
+              ) : finished ? (
+                <button className="claim" onClick={() => onClaim(i)}>
+                  +{m.reward} 🪙
+                </button>
+              ) : (
+                <span className="mission-reward">🪙{m.reward}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {everything && !state.bonusClaimed ? (
+        <button className="btn primary bonus-claim" onClick={() => onClaim(-1)}>
+          🎁 All done! Claim +{ALL_DONE_BONUS} 🪙
+        </button>
+      ) : (
+        <p className="missions-bonus">
+          {state.bonusClaimed ? '🎉 All missions cleared — new ones tomorrow' : `Clear all three for a 🎁 +${ALL_DONE_BONUS} bonus`}
+        </p>
+      )}
+    </section>
   );
 }
 

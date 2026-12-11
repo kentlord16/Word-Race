@@ -11,6 +11,7 @@ describe('xp', () => {
     expect(xpForBoard(b('crane', true, 7))).toBe(50); // Extra guess: no bonus, no penalty
     expect(xpForBoard(b('xxxxxxxxx', true, 7))).toBe(90);
     expect(xpForBoard(b('crane', false, 6))).toBe(0);
+    expect(xpForBoard({ ...b('crane', true, 6), combo: 3 })).toBe(100); // ×3 combo counts as ×2 on XP
   });
 
   it('adds bonuses for the top, a flawless climb and a challenge win', () => {

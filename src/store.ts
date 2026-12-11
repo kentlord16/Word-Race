@@ -1,4 +1,5 @@
 import { NO_STATS, type Stats } from './badges';
+import type { MissionState } from './missions';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
@@ -42,6 +43,8 @@ export interface Saved {
   /** Day number of the last daily spin, and how many days in a row it's been spun. */
   lastSpin: number;
   spinStreak: number;
+  /** Today's missions; replaced with fresh ones when the day changes. */
+  missions: MissionState | null;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -66,6 +69,7 @@ const DEFAULTS: Saved = {
   coins: 100,
   lastSpin: 0,
   spinStreak: 0,
+  missions: null,
 };
 
 export function load(): Saved {
@@ -98,7 +102,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
