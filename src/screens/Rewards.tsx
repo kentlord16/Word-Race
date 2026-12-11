@@ -1,0 +1,179 @@
+import { type ReactNode, useState } from 'react';
+import { type MissionState } from '../missions';
+import { WHEEL, spinBonusFor, spinWheel } from '../rewards';
+import { sfx } from '../sound';
+import { type Saved } from '../store';
+import { NextTowerIn, Missions } from './shared';
+
+/** Today's free spin, waiting on the home screen. */
+export interface SpinCardProps {
+  streak: number;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onClaim: (coins: number, xp: number) => void;
+}
+
+export function SpinCard({ streak, open, onOpen, onClose, onClaim }: SpinCardProps) {
+  return (
+    <>
+      <button className="spin-card" onClick={onOpen}>
+        <span className="spin-icon" aria-hidden="true">
+          🎡
+        </span>
+        <span className="daily-text">
+          <strong>Free daily spin</strong>
+          <small>{streak > 1 ? `Day ${streak} in a row · prizes ×${spinBonusFor(streak)}` : 'Win coins and XP'}</small>
+        </span>
+        <span className="spin-go">SPIN</span>
+      </button>
+      {open && <Wheel streak={streak} onDone={onClaim} onClose={onClose} />}
+    </>
+  );
+}
+
+export const SLICE = 360 / WHEEL.length;
+
+export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: number, xp: number) => void; onClose: () => void }) {
+  const [turn, setTurn] = useState(0);
+  const [prize, setPrize] = useState<number | null>(null);
+  const [spinning, setSpinning] = useState(false);
+  const bonus = spinBonusFor(streak);
+
+  function spin() {
+    if (spinning || prize !== null) return;
+    const i = spinWheel(Math.random);
+    // Several full turns, then stop with slice i under the pointer at the top.
+    const jitter = (Math.random() - 0.5) * SLICE * 0.6;
+    setTurn(360 * 6 - i * SLICE - SLICE / 2 + jitter);
+    setSpinning(true);
+    // Clicks that slow down with the wheel.
+    let delay = 40;
+    let elapsed = 0;
+    const tick = () => {
+      sfx.spin();
+      elapsed += delay;
+      delay *= 1.09;
+      if (elapsed < 4000) setTimeout(tick, delay);
+    };
+    tick();
+    setTimeout(() => {
+      setSpinning(false);
+      setPrize(i);
+      const s = WHEEL[i];
+      // Bank the prize the moment the wheel stops, so closing or reloading can't re-roll it.
+      onDone(Math.round(s.coins * bonus), Math.round(s.xp * bonus));
+      if (s.coins >= 100 || s.xp >= 100) sfx.chest(s.coins >= 250 ? 'jackpot' : 'epic');
+      else sfx.chest('rare');
+    }, 4300);
+  }
+
+  const won = prize === null ? null : WHEEL[prize];
+  const coins = won ? Math.round(won.coins * bonus) : 0;
+  const xp = won ? Math.round(won.xp * bonus) : 0;
+
+  const claim = onClose;
+
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="wheel-title">
+      <div className="pause-card wheel-card">
+        <h2 id="wheel-title">Daily spin</h2>
+        {bonus > 1 && <p className="muted">Day {streak} in a row: prizes ×{bonus}</p>}
+        <div className="wheel-wrap">
+          <span className="wheel-pointer" aria-hidden="true" />
+          <svg
+            className="wheel"
+            viewBox="-100 -100 200 200"
+            style={{ transform: `rotate(${turn}deg)` }}
+            aria-label={won ? `Landed on ${won.label}` : 'Prize wheel'}
+          >
+            {WHEEL.map((s, i) => {
+              const a0 = ((i * SLICE - 90) * Math.PI) / 180;
+              const a1 = (((i + 1) * SLICE - 90) * Math.PI) / 180;
+              const mid = ((i + 0.5) * SLICE - 90) * (Math.PI / 180);
+              return (
+                <g key={i}>
+                  <path
+                    d={`M0 0 L${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)} Z`}
+                    fill={s.color}
+                    stroke="#fff"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={62 * Math.cos(mid)}
+                    y={62 * Math.sin(mid)}
+                    transform={`rotate(${(i + 0.5) * SLICE} ${62 * Math.cos(mid)} ${62 * Math.sin(mid)})`}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    className="wheel-label"
+                  >
+                    {s.coins ? `🪙${s.label}` : s.label}
+                  </text>
+                </g>
+              );
+            })}
+            <circle r="16" fill="#fff" />
+            <circle r="10" fill="#ffd84d" />
+          </svg>
+        </div>
+        {won ? (
+          <>
+            <p className="wheel-prize">{coins ? `+${coins} 🪙` : `+${xp} XP`}</p>
+            <button className="btn primary big" onClick={claim} autoFocus>
+              Collect
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn primary big" onClick={spin} disabled={spinning} autoFocus>
+              {spinning ? 'Spinning…' : 'Spin!'}
+            </button>
+            <button className="btn link" onClick={onClose} disabled={spinning}>
+              Later
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export interface RewardsProps {
+  saved: Saved;
+  today: number;
+  missions: MissionState;
+  onClaim: (i: number) => void;
+  onSpin: (coins: number, xp: number) => void;
+  tabs: ReactNode;
+}
+
+/** The daily spin and missions: everything there is to collect today. */
+export function Rewards({ saved, today, missions, onClaim, onSpin, tabs }: RewardsProps) {
+  // Kept here, not in the card: the card changes once today's spin is banked,
+  // and the wheel has to stay up until the prize has been seen.
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const spun = saved.lastSpin === today;
+  return (
+    <main className="screen badges-screen rewards-screen">
+      <header className="badges-head">
+        <h1>Rewards</h1>
+        <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
+      </header>
+      {!spun || wheelOpen ? (
+        <SpinCard
+          streak={spun ? saved.spinStreak : saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1}
+          open={wheelOpen}
+          onOpen={() => setWheelOpen(true)}
+          onClose={() => setWheelOpen(false)}
+          onClaim={onSpin}
+        />
+      ) : (
+        <p className="spin-done">
+          🎡 Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
+        </p>
+      )}
+      <Missions state={missions} onClaim={onClaim} />
+      {tabs}
+    </main>
+  );
+}

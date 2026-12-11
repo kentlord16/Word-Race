@@ -1,0 +1,405 @@
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type Challenge,
+  DAILY_FLOORS,
+  DAILY_LENGTHS,
+  DAILY_RACE_MINUTES,
+  type DayResult,
+  KINDS,
+  type Kind,
+  MODES,
+  type Minutes,
+  POWER_UPS,
+  scoreOf,
+  streakOf,
+  unit,
+} from '../game';
+import { nextStreakTarget } from '../badges';
+import { levelOf } from '../levels';
+import { POWER_PRICE, bonusFloorFor } from '../rewards';
+import { type DailyTower, type Saved, bestKey } from '../store';
+import { KIND_INFO, dateOf, NextTowerIn } from './shared';
+
+export function Logo() {
+  return (
+    <h1 className="logo" aria-label="Word Race">
+      <span className="logo-tiles" aria-hidden="true">
+        {[...'WORD'].map((letter, i) => (
+          <b key={letter} style={{ '--i': i } as CSSProperties}>
+            {letter}
+          </b>
+        ))}
+      </span>
+      <span className="logo-race" aria-hidden="true">
+        RACE
+      </span>
+    </h1>
+  );
+}
+
+export interface HomeProps {
+  saved: Saved;
+  today: number;
+  update: (patch: Partial<Saved>) => void;
+  challenge: Challenge | null;
+  onDecline: () => void;
+  onStart: (kind: Kind, minutes: Minutes | null, from?: Challenge | null) => void;
+  onDaily: (kind: Kind) => void;
+  onBadges: () => void;
+  onShop: () => void;
+  onResumeAnytime: () => void;
+  tabs: ReactNode;
+}
+
+export function Home(props: HomeProps) {
+  const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges } = props;
+  const [showHow, setShowHow] = useState(saved.games === 0);
+  const { kind, minutes } = saved;
+  const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
+  const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
+
+  // Enter starts from the keyboard: the challenge, else today's tower, else a quick game.
+  const startRef = useRef<() => void>(() => {});
+  startRef.current = () =>
+    challenge
+      ? onStart(challenge.kind, challenge.minutes, challenge)
+      : !tower?.done
+        ? onDaily('tower')
+        : onStart(kind, minutes);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const busy = e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement;
+      if (e.key === 'Enter' && !busy) startRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <main className="screen home">
+      <FloatingLetters />
+      <button
+        className="icon-btn sound"
+        onClick={() => update({ sound: !saved.sound })}
+        aria-label={saved.sound ? 'Turn sound off' : 'Turn sound on'}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" />
+          {saved.sound ? <path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+        </svg>
+      </button>
+
+      <div className="home-top">
+        <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
+          🪙 <b>{saved.coins.toLocaleString()}</b>
+          <span className="coin-plus" aria-hidden="true">
+            🛍️
+          </span>
+        </button>
+
+        <button className="level-pill" onClick={onBadges} aria-label={`Level ${levelOf(saved.xp).level}. Open your profile`}>
+          <i aria-hidden="true">{levelOf(saved.xp).level}</i>
+          {levelOf(saved.xp).title}
+        </button>
+      </div>
+
+      <Logo />
+
+      {challenge && (
+        <section className="card challenge">
+          <p className="eyebrow">{KIND_INFO[challenge.kind].icon} You've been challenged</p>
+          <p className="card-big">
+            {challenge.name || 'A friend'} {challenge.kind === 'tower' ? 'built' : 'solved'}{' '}
+            <b>{unit(challenge.kind, challenge.solved)}</b>
+            {challenge.minutes ? ` in ${challenge.minutes} minutes` : ' of 7'}
+          </p>
+          <p className="muted">{challenge.minutes ? 'Same words. Same clock. Your move.' : 'Same words. No clock. Your move.'}</p>
+          <button className="btn primary" onClick={() => onStart(challenge.kind, challenge.minutes, challenge)}>
+            Accept the challenge
+          </button>
+          <button className="btn link" onClick={onDecline}>
+            Not now
+          </button>
+        </section>
+      )}
+
+      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} shields={saved.shields} />
+
+      <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
+        <span className="daily-icon" aria-hidden="true">
+          ⚡
+        </span>
+        <span className="daily-text">
+          <strong>{race ? `Daily race: ${unit('race', race.solved)}` : 'Daily race'}</strong>
+          <small>{race ? 'New race tomorrow' : `Same words for everyone · ${DAILY_RACE_MINUTES} min`}</small>
+        </span>
+        {race ? (
+          <span className="daily-check" aria-label="Done for today">
+            ✓
+          </span>
+        ) : (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        )}
+      </button>
+
+      {!challenge && (
+        <section className="play-panel" aria-labelledby="quick-play">
+          <h2 id="quick-play" className="section-title">
+            Quick play
+          </h2>
+          <div className="kinds" role="tablist" aria-label="Game">
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={kind === k}
+                className={`kind${kind === k ? ' on' : ''}`}
+                onClick={() => update({ kind: k })}
+              >
+                <span aria-hidden="true">{KIND_INFO[k].icon}</span> {KIND_INFO[k].title}
+              </button>
+            ))}
+          </div>
+          <p className="blurb">{KIND_INFO[kind].blurb}</p>
+          {kind === 'race' && (
+          <div className="modes" role="radiogroup" aria-label="Length">
+            {MODES.map((m) => {
+              const best = saved.best[bestKey(kind, m)];
+              return (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={minutes === m}
+                  className={`mode${minutes === m ? ' on' : ''}`}
+                  onClick={() => update({ minutes: m })}
+                >
+                  <strong>{m} min</strong>
+                  <small>{best ? `Best ${best.solved}` : m === 3 ? 'Sprint' : 'Marathon'}</small>
+                </button>
+              );
+            })}
+          </div>
+          )}
+          {kind === 'tower' && saved.anytimeTower ? (
+            <>
+              <button className="btn secondary big" onClick={props.onResumeAnytime}>
+                Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+                {saved.anytimeTower.challenge ? ` vs ${saved.anytimeTower.challenge.name || 'a friend'}` : ''}
+              </button>
+              <button className="btn link" onClick={() => onStart(kind, minutes)}>
+                Start a new tower instead
+              </button>
+            </>
+          ) : (
+            <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
+              {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
+            </button>
+          )}
+        </section>
+      )}
+
+      <p className="stats">
+        <button className="how-toggle" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
+          {showHow ? 'Hide how to play' : 'How to play'}
+        </button>
+      </p>
+
+      {showHow && <HowToPlay />}
+      {props.tabs}
+    </main>
+  );
+}
+
+export const FLOATERS = [...'WORDRACETOWER'].map((letter, i) => ({
+  letter,
+  left: `${(i * 37) % 92}%`,
+  duration: `${22 + ((i * 7) % 16)}s`,
+  delay: `${-((i * 11) % 30)}s`,
+  r: `${((i % 2) * 2 - 1) * (20 + ((i * 13) % 40))}deg`,
+}));
+
+/** Letter tiles drifting up behind the home screen. */
+export function FloatingLetters() {
+  return (
+    <div className="home-bg" aria-hidden="true">
+      {FLOATERS.map((f, i) => (
+        <i key={i} style={{ left: f.left, animationDuration: f.duration, animationDelay: f.delay, '--r': f.r } as CSSProperties}>
+          {f.letter}
+        </i>
+      ))}
+    </div>
+  );
+}
+
+export function HowToPlay() {
+  return (
+    <section className="card how">
+      <ul>
+        <li>
+          <i className="tile hit">A</i> Right letter, right spot
+        </li>
+        <li>
+          <i className="tile near">B</i> Right letter, wrong spot
+        </li>
+        <li>
+          <i className="tile miss">C</i> Not in the word
+        </li>
+      </ul>
+      <p className="muted">
+        Six guesses a word (seven for 9-letter words). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a word and the
+        tower falls. Reach the top every day to build a streak.
+      </p>
+      <p className="muted">
+        <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.
+        <b>Race</b>: as many five-letter words as you can in 3 or 5 minutes. Stuck? Skip.
+      </p>
+      <ul className="how-powers">
+        {POWER_UPS.map((p) => (
+          <li key={p.id}>
+            <span aria-hidden="true">{p.icon}</span> <b>{p.name}</b> — {p.help.toLowerCase()}
+          </li>
+        ))}
+      </ul>
+      <p className="muted">One of each power-up per game. Used one? Buy it back once for 🪙{POWER_PRICE}.</p>
+      <p className="muted">
+        <b>Coins & combos</b>: every word pays coins. Solve back to back for a 🔥 combo (×1.5 up to ×4 on coins), and
+        watch for 🎁 lucky chests — a first-guess solve always drops one. Spin the 🎡 wheel once a day; spin on consecutive
+        days for bigger prizes.
+      </p>
+      <p className="muted">
+        <b>Daily missions</b>: three goals a day. Claim each for coins, and clear all three for a bonus.
+      </p>
+    </section>
+  );
+}
+
+export interface DailyTowerCardProps {
+  today: number;
+  tower: DailyTower | null;
+  history: Record<number, DayResult>;
+  onPlay: () => void;
+  /** Brand-new player: point at the button. */
+  first?: boolean;
+  shields: number;
+}
+
+/** Today's climb, the streak, and the last week at a glance. */
+export function DailyTowerCard({ today, tower, history, onPlay, first, shields }: DailyTowerCardProps) {
+  const floors = tower ? scoreOf(tower).solved : 0;
+  const top = tower?.done && floors >= DAILY_FLOORS;
+  const fell = tower?.done && !top;
+  const streak = streakOf(history, today);
+  const powersLeft = POWER_UPS.filter((p) => !tower?.powers.includes(p.id));
+  const status = top
+    ? '🏆 You reached the top!'
+    : fell
+      ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
+      : tower && (floors > 0 || tower.guesses.length > 0)
+        ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
+        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · ⭐ floor ${bonusFloorFor(today) + 1}`;
+
+  return (
+    <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
+      <header>
+        <div>
+          <p className="eyebrow">Daily #{today}</p>
+          <h2 id="daily-tower-title">Daily tower</h2>
+        </div>
+        {(streak > 0 || shields > 0) && (
+          <span className="streak-chip" aria-label={`${streak}-day streak, ${shields} shields held`}>
+            🔥 {streak}
+            {shields > 0 && <small> 🛡️{shields > 1 ? `×${shields}` : ''}</small>}
+          </span>
+        )}
+      </header>
+
+      <div className="climb" aria-hidden="true">
+        {DAILY_LENGTHS.map((n, i) => (
+          <i
+            key={n}
+            className={`${i < floors ? 'built' : fell && i === floors ? 'fell' : !tower?.done && i === floors ? 'now' : ''}${
+              i === bonusFloorFor(today) ? ' star' : ''
+            }`}
+            style={{ '--w': n } as CSSProperties}
+          />
+        ))}
+      </div>
+      <p className="daily-status">{status}</p>
+
+      {!tower?.done ? (
+        <>
+          <div className="start-wrap">
+            {first && (
+              <span className="start-here" aria-hidden="true">
+                👇 Start here
+              </span>
+            )}
+            <button className="btn primary big" onClick={onPlay}>
+              {tower && (floors > 0 || tower.guesses.length > 0) ? 'Keep climbing' : 'Start climbing'}
+            </button>
+          </div>
+          <p className="powers-left" aria-label={`${powersLeft.length} power-ups left`}>
+            {POWER_UPS.map((p) => (
+              <span key={p.id} className={powersLeft.includes(p) ? '' : 'used'} aria-hidden="true">
+                {p.icon}
+              </span>
+            ))}
+            <small>{powersLeft.length === 3 ? '3 power-ups for the climb' : `${powersLeft.length} power-ups left`}</small>
+          </p>
+        </>
+      ) : (
+        <p className="come-back">
+          Next tower in <NextTowerIn />
+        </p>
+      )}
+
+      {streak > 0 && !tower?.done ? (
+        <p className="at-risk">
+          🔥 {streak}-day streak on the line · <NextTowerIn /> left
+        </p>
+      ) : (
+        <StreakTarget today={today} history={history} />
+      )}
+      <Week today={today} history={history} />
+    </section>
+  );
+}
+
+/** The next streak milestone, and the date you'd reach it. */
+export function StreakTarget({ today, history }: { today: number; history: Record<number, DayResult> }) {
+  const streak = streakOf(history, today);
+  const doneToday = !!history[today]?.top;
+  if (history[today] && !doneToday) return null;
+  const { target, day } = nextStreakTarget(streak, today, doneToday);
+  const date = dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return (
+    <p className="streak-target">
+      🎯 <b>{target}-day streak</b> on {date}
+      {streak > 0 && <small> · {target - streak} to go</small>}
+    </p>
+  );
+}
+
+export function Week({ today, history }: { today: number; history: Record<number, DayResult> }) {
+  const days = Array.from({ length: 7 }, (_, i) => today - 6 + i).filter((d) => d >= 1);
+  return (
+    <ol className="week" aria-label="Last 7 days">
+      {days.map((d) => {
+        const r = history[d];
+        const label = dateOf(d).toLocaleDateString(undefined, { weekday: 'narrow' });
+        return (
+          <li
+            key={d}
+            className={`${r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : ''}${d === today ? ' today' : ''}`}
+            aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : `${r.floors} floors`) : 'not played'}`}
+          >
+            <span>{label}</span>
+            <b>{r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : '·'}</b>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

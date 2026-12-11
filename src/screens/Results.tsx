@@ -1,0 +1,433 @@
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import {
+  type Board,
+  type Challenge,
+  DAILY_FLOORS,
+  type Result,
+  type Score,
+  TOWER_LENGTHS,
+  compareScores,
+  encodeChallenge,
+  scoreOf,
+  shareText,
+  unit,
+} from '../game';
+import { type Badge } from '../badges';
+import { type XpGain, levelOf } from '../levels';
+import { type MissionState, defOf, isDone, missionsFor } from '../missions';
+import { shareCard } from '../shareCard';
+import { type CoinGain } from '../rewards';
+import { sfx } from '../sound';
+import { Missions, useCountUp, Confetti } from './shared';
+
+export interface DoneProps {
+  result: Result;
+  challenge: Challenge | null;
+  newBest: boolean;
+  best?: Score;
+  badges: Badge[];
+  xp: XpGain;
+  xpBefore: number;
+  coins: CoinGain;
+  completed: number[];
+  missions: MissionState;
+  onClaim: (i: number) => void;
+  nextBadge?: Badge;
+  nextBadgeValue: number;
+  name: string;
+  onName: (name: string) => void;
+  onShared: () => Badge[];
+  streak: number;
+  bestStreak: number;
+  /** A shield saved the streak when this daily tower fell. */
+  shielded: boolean;
+  againLabel: string;
+  onAgain: () => void;
+  onHome: () => void;
+}
+
+export function Done(props: DoneProps) {
+  const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, onAgain, onHome } = props;
+  const [badges, setBadges] = useState(props.badges);
+  useEffect(() => {
+    if (!props.badges.length) return;
+    const t = setTimeout(() => sfx.badge(), 900);
+    return () => clearTimeout(t);
+  }, [props.badges.length]);
+  const score = scoreOf(result);
+  const shown = useCountUp(score.solved);
+  const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
+  const tower = result.kind === 'tower';
+  const dailyTower = tower && !!result.daily;
+  // Every tower is a climb to the top now: daily or anytime.
+  const top = tower && score.solved >= DAILY_FLOORS;
+  // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
+  const challengeable = !result.daily;
+
+  const versus = challenge ? compareScores(score, challenge) : 0;
+  const rival = challenge?.name || 'your friend';
+  const headline = challenge
+    ? versus > 0
+      ? `You beat ${rival}!`
+      : versus < 0
+        ? `${rival} takes it`
+        : 'Dead heat!'
+    : tower
+      ? top
+        ? result.powers.length === 0
+          ? '🏆 Flawless climb!'
+          : '🏆 You reached the top!'
+        : result.gaveUp
+          ? `You stopped at floor ${score.solved + 1}`
+          : 'The tower fell'
+      : score.solved === 0
+        ? 'Tough one'
+        : newBest
+          ? 'New best!'
+          : result.endedEarly
+            ? 'Ended early'
+            : "Time's up!";
+
+  // Enter plays again — but not in the first moments, when a player still
+  // typing as the clock hit zero would skip straight past their score.
+  const againRef = useRef(onAgain);
+  againRef.current = onAgain;
+  useEffect(() => {
+    const readyAt = Date.now() + 1500;
+    const onKey = (e: KeyboardEvent) => {
+      const busy = e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement;
+      if (e.key === 'Enter' && Date.now() > readyAt && !busy) againRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  async function share() {
+    const base = `${location.origin}${location.pathname}`;
+    const url = challengeable
+      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score })}`
+      : base;
+    const text = shareText(result, dailyTower ? streak : 0);
+    const earned = props.onShared();
+    if (earned.length) {
+      setBadges([...badges, ...earned]);
+      sfx.badge();
+    }
+    try {
+      if (navigator.share) {
+        // Attach a picture of the result where the device can share files.
+        const blob = await shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim() }).catch(() => null);
+        const file = blob && new File([blob], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
+        const data = { title: tower ? 'Word Tower' : 'Word Race', text: `${text}\n${url}` };
+        if (file && navigator.canShare?.({ ...data, files: [file] })) return await navigator.share({ ...data, files: [file] });
+        return await navigator.share({ title: data.title, text, url });
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setShared('copied');
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setShared('failed');
+    }
+  }
+
+  const shareLabel =
+    shared === 'copied'
+      ? 'Copied — paste it anywhere'
+      : challenge
+        ? 'Send your score back'
+        : challengeable
+          ? 'Challenge a friend'
+          : 'Share my tower';
+
+  return (
+    <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
+      <button className="icon-btn home-btn" onClick={onHome} aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
+        </svg>
+      </button>
+      {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0) && <Confetti big={top} />}
+      <p className="eyebrow">{headline}</p>
+      <div className="big-score">
+        {shown}
+        {tower && <small>/{DAILY_FLOORS}</small>}
+      </div>
+      <p className="score-line">
+        {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
+        {dailyTower ? 'climbed today' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
+      </p>
+      {result.daily && (
+        <p className="daily-tag">
+          Daily {tower ? 'tower' : 'race'} #{result.daily}
+        </p>
+      )}
+
+      {dailyTower && (
+        <p className={`streak-line${top || props.shielded ? ' hot' : ''}`}>
+          {top
+            ? streak > 1
+              ? `🔥 ${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
+              : '🔥 Streak started — come back tomorrow!'
+            : props.shielded
+              ? `🛡️ Shield used — your ${streak}-day streak is safe!`
+              : 'Streak reset. A new tower goes up tomorrow.'}
+        </p>
+      )}
+
+      {challenge && (
+        <div className="versus">
+          <div className={versus >= 0 ? 'lead' : ''}>
+            <small>You</small>
+            <b>{score.solved}</b>
+          </div>
+          <span>vs</span>
+          <div className={versus <= 0 ? 'lead' : ''}>
+            <small>{rival}</small>
+            <b>{challenge.solved}</b>
+          </div>
+        </div>
+      )}
+      {challenge && versus !== 0 && score.solved === challenge.solved && (
+        <p className="muted">Level on {tower ? 'floors' : 'words'}, decided on fewest guesses.</p>
+      )}
+
+      {score.solved > 0 && (
+        <p className="muted">
+          {(score.guesses / score.solved).toFixed(1)} guesses per word ·{' '}
+          {result.powers.length ? `${result.powers.length} power-up${result.powers.length === 1 ? '' : 's'}` : 'no power-ups'}
+          {newBest && challenge ? ' · new personal best' : ''}
+          {!newBest && best ? ` · your best is ${best.solved}` : ''}
+        </p>
+      )}
+
+      {tower && <TowerView boards={result.boards} goal={DAILY_FLOORS} />}
+
+      <XpRow gain={props.xp} before={props.xpBefore} />
+      <CoinRow gain={props.coins} />
+      {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
+      {badges.length > 0 && <NewBadges badges={badges} />}
+      {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
+
+      <GotAway boards={result.boards} unfinished={result.unfinished} />
+
+      {challengeable && (
+        <label className="name-field">
+            <span>Your name</span>
+            <input
+              value={name}
+              onChange={(e) => onName(e.target.value.slice(0, 16))}
+              placeholder="So friends know who to beat"
+              maxLength={16}
+              autoComplete="nickname"
+              enterKeyHint="done"
+            />
+        </label>
+      )}
+      {shared === 'failed' && <p className="muted">Couldn't share from this browser.</p>}
+
+      {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
+
+      {/* Always in reach: the next game, and the brag. */}
+      <div className="actions sticky">
+        <NextMission state={props.missions} />
+        <button className="btn secondary" onClick={onAgain}>
+          {againLabel}
+        </button>
+        <button className="btn primary" onClick={share}>
+          {shareLabel}
+        </button>
+      </div>
+
+    </main>
+  );
+}
+
+/** The unfinished mission closest to done: a nudge to play one more. */
+export function NextMission({ state }: { state: MissionState }) {
+  const list = missionsFor(state.day);
+  const open = list
+    .map((m, i) => ({ m, i, ratio: state.progress[i] / m.goal }))
+    .filter(({ i }) => !isDone(state, i))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  if (!open) return null;
+  const def = defOf(open.m.id);
+  return (
+    <p className="next-mission">
+      {def.icon} {def.text(open.m.goal)} · {state.progress[open.i]}/{open.m.goal} → <b>🪙{open.m.reward}</b>
+    </p>
+  );
+}
+
+/** Coins earned this game, rolling up like a slot machine. */
+export function CoinRow({ gain }: { gain: CoinGain }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (shown >= gain.total) return;
+    const step = Math.max(1, Math.ceil(gain.total / 24));
+    const t = setTimeout(
+      () => {
+        setShown(Math.min(gain.total, shown + step));
+        sfx.coin();
+      },
+      shown === 0 ? 900 : 45,
+    );
+    return () => clearTimeout(t);
+  }, [shown, gain.total]);
+  if (gain.total === 0) return null;
+  return (
+    <section className="coin-row" aria-label={`${gain.total} coins earned`}>
+      <span className="coin-stack" aria-hidden="true">
+        🪙
+      </span>
+      <strong>+{shown}</strong>
+      <small>{gain.parts.map((p) => `${p.label} +${p.coins}`).join(' · ')}</small>
+    </section>
+  );
+}
+
+/** XP earned this game, filling the level bar; celebrates a level-up. */
+export function XpRow({ gain, before }: { gain: XpGain; before: number }) {
+  const from = levelOf(before);
+  const to = levelOf(before + gain.total);
+  const leveled = to.level > from.level;
+  // Start the bar where it was (or empty after a level-up), then fill to the new spot.
+  const [fill, setFill] = useState(leveled ? 0 : from.into / from.need);
+  useEffect(() => {
+    const t = setTimeout(() => setFill(to.into / to.need), 500);
+    const s = leveled ? setTimeout(() => sfx.levelUp(), 700) : undefined;
+    return () => {
+      clearTimeout(t);
+      clearTimeout(s);
+    };
+  }, [to.into, to.need, leveled]);
+  if (gain.total === 0) return null;
+  return (
+    <section className={`xp-row${leveled ? ' leveled' : ''}`} aria-label={`${gain.total} XP earned. Level ${to.level}, ${to.title}`}>
+      <div className="xp-head">
+        <strong>+{gain.total} XP</strong>
+        <span>
+          {leveled ? '⬆️ Level up! ' : ''}Level {to.level} · {to.title}
+        </span>
+      </div>
+      <span className="xp-bar">
+        <i style={{ transform: `scaleX(${fill})` }} />
+      </span>
+      {gain.parts.length > 1 && (
+        <small>{gain.parts.map((p) => `${p.label} +${p.xp}`).join(' · ')}</small>
+      )}
+    </section>
+  );
+}
+
+/** The locked badge you're closest to: a reason to play one more. */
+export function AlmostThere({ badge, value }: { badge: Badge; value: number }) {
+  return (
+    <section className="almost" aria-label={`Next badge: ${badge.name}`}>
+      <span className="almost-icon" aria-hidden="true">
+        {badge.icon}
+      </span>
+      <div>
+        <strong>Next badge: {badge.name}</strong>
+        <small>{badge.desc}</small>
+        <span className="badge-progress">
+          <i style={{ transform: `scaleX(${value / badge.target})` }} />
+          <em>
+            {value}/{badge.target}
+            {badge.unit ? ` ${badge.unit}` : ''}
+          </em>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+export function NewBadges({ badges }: { badges: Badge[] }) {
+  return (
+    <section className="new-badges" aria-label="New badges">
+      <h3>{badges.length === 1 ? 'New badge!' : `${badges.length} new badges!`}</h3>
+      <ul>
+        {badges.map((b, i) => (
+          <li key={b.id} style={{ '--n': i } as CSSProperties}>
+            <span aria-hidden="true">{b.icon}</span>
+            <strong>{b.name}</strong>
+            <small>{b.desc}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', 'mint', 'sun'];
+
+/**
+ * The tower you built: one floor per solved word, newest on top. A daily tower
+ * also shows the floor it fell on and the floors still to climb.
+ */
+export function TowerView({ boards, goal }: { boards: Board[]; goal?: number }) {
+  const floors = boards.filter((b) => b.solved);
+  const fellOn = goal ? boards.find((b) => !b.solved) : undefined;
+  type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
+  const slots: Slot[] = floors.map((b, n) => ({ word: b.word, kind: 'built', n, len: b.word.length }));
+  if (goal) {
+    if (fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
+    while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: TOWER_LENGTHS[slots.length] });
+  }
+  const shown = goal ? slots : slots.slice(-7);
+  // The highest built floor wears the roof; a tower climbed to the top flies a flag.
+  const roofAt = shown.map((x) => x.kind).lastIndexOf('built');
+  const topped = !!goal && floors.length >= goal;
+  return (
+    <section className="tower-view" aria-label={`Your tower: ${floors.map((b) => b.word).join(', ')}`}>
+      {shown
+        .map((slot, i) => (
+          <div
+            key={slot.n}
+            className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}${
+              i === roofAt && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
+            }`}
+            style={{ '--n': i, '--len': slot.len } as CSSProperties}
+          >
+            {slot.word ? [...slot.word].map((letter, j) => <i key={j}>{letter}</i>) : <i>{slot.len} letters</i>}
+          </div>
+        ))
+        .reverse()}
+      {!goal && floors.length > shown.length && <p className="more">+ {unit('tower', floors.length - shown.length)} below</p>}
+      <span className="ground" aria-hidden="true" />
+    </section>
+  );
+}
+
+/** Every word that beat you, so you always find out what it was. */
+export function GotAway({ boards, unfinished }: { boards: Board[]; unfinished?: string }) {
+  const missed = boards.filter((b) => !b.solved);
+  const count = missed.length + (unfinished ? 1 : 0);
+  if (count === 0) return null;
+  return (
+    <section className="got-away">
+      <h3>{count === 1 ? 'The one that got away' : 'The ones that got away'}</h3>
+      <div className="recap">
+        {missed.map((b, i) => (
+          <span key={i}>{b.word}</span>
+        ))}
+        {unfinished && (
+          <span className="timed-out" title="Time ran out on this one">
+            ⏱ {unfinished}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Recap({ boards }: { boards: Board[] }) {
+  return (
+    <section className="recap" aria-label="Your words">
+      {boards.map((b, i) => (
+        <span key={i} className={b.solved ? 'got' : ''}>
+          {b.word}
+          {b.solved && <small>{b.guesses}</small>}
+        </span>
+      ))}
+    </section>
+  );
+}

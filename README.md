@@ -81,7 +81,9 @@ Every push to `main` publishes the game to GitHub Pages (`.github/workflows/page
 ```
 src/game.ts        rules: scoring a guess, tower lengths, seeded word order, scores, challenge links (tested)
 src/Play.tsx       a game in progress: clock or hearts, board, keyboard
-src/App.tsx        home, results (with the tower drawing), sharing
+src/App.tsx        screen routing, end-of-game bookkeeping (XP, coins, badges, missions, streaks)
+src/screens/       one file per screen: Home, Rewards, Profile, Shop, Results; shared.tsx for common pieces
+src/shareCard.ts   the picture attached when sharing
 src/store.ts       what's saved on the device
 src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
 src/levels.ts      XP and levels (tested)

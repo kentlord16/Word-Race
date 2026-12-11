@@ -8,6 +8,8 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 - **Publish:** every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`). Check the run with
   `gh api "repos/kentlord16/Word-Race/actions/runs?per_page=1"`. If the deploy step fails with "no artifact found",
   trigger a fresh run instead of re-running the failed one.
+- **Layout:** `src/App.tsx` routes screens and does end-of-game bookkeeping; each screen lives in `src/screens/`
+  (`shared.tsx` holds pieces used by several). The play screen is `src/Play.tsx`.
 - **Rules live in pure, tested modules** (`game.ts`, `rewards.ts`, `levels.ts`, `badges.ts`, `missions.ts`). Put new
   rules there with tests; keep components thin. Randomness is passed in as an argument so tests can fix it.
 - **Saved data** (`store.ts`) is one localStorage blob. New fields need a default in `DEFAULTS`, and a line in `save()`.
@@ -41,4 +43,3 @@ A running backlog for whoever picks this up next — human or AI. Finished items
    could use a pass to remove dull or awkward answers (`scripts/blocked.txt`).
 6. **Accessibility:** guess results are announced and reduced motion stops loops; still to do: focus trapping in the
    pause sheet and wheel dialog, and a check with a real screen reader (VoiceOver/TalkBack).
-7. **Split `src/App.tsx`** into one file per screen; it is long.
