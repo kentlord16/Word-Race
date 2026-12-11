@@ -237,6 +237,13 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - amount }));
           return true;
         }}
+        target={
+          screen.challenge
+            ? { label: screen.challenge.name || 'Friend', score: screen.challenge.solved, rival: true }
+            : screen.kind === 'race' && screen.minutes && !screen.daily && saved.best[bestKey('race', screen.minutes)]
+              ? { label: 'Best', score: saved.best[bestKey('race', screen.minutes)].solved, rival: false }
+              : undefined
+        }
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />

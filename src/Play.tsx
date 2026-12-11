@@ -76,6 +76,8 @@ interface Props {
   bonusFloor?: number;
   /** The daily tower (giving up resets the streak). */
   daily?: boolean;
+  /** A score to beat: your best for this race, or a friend's in a challenge. */
+  target?: { label: string; score: number; rival: boolean };
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -227,6 +229,15 @@ export function Play(props: Props) {
 
   const secondsLeft = Math.ceil(left / 1000);
   const low = timed && count === 0 && secondsLeft <= 10;
+  // Overtaking the score you're chasing gets a cheer.
+  const passedTarget = !!props.target && props.target.score > 0 && solvedCount > props.target.score;
+  useEffect(() => {
+    if (!passedTarget || !props.target) return;
+    sfx.chest('epic');
+    setBonusBanner(props.target.rival ? `You passed ${props.target.label}!` : 'New best pace!');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passedTarget]);
+
   // The final stretch of a timed game pays double coins.
   const frenzy = timed && count === 0 && secondsLeft <= FRENZY_SECONDS && secondsLeft > 0;
   useEffect(() => {
@@ -472,7 +483,7 @@ export function Play(props: Props) {
             {clock(left)}
           </div>
         ) : (
-          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} bonus={props.bonusFloor} />
+          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} bonus={props.bonusFloor} rival={props.target?.rival ? props.target : undefined} />
         )}
 
         <div className="solved-count" aria-label={`${solvedCount} ${label}`}>
@@ -488,6 +499,7 @@ export function Play(props: Props) {
           <i className={low ? 'low' : ''} style={{ transform: `scaleX(${left / total})` }} />
         </div>
       )}
+      {!tower && props.target && props.target.score > 0 && <RaceTrack solved={solvedCount} target={props.target} />}
 
       <section className={`board-wrap${paused ? ' hidden' : ''}`} aria-hidden={paused}>
         <p className="board-info">
@@ -755,16 +767,33 @@ export function Play(props: Props) {
 }
 
 /** The daily climb at a glance: one brick per floor, wider as the words get longer. */
-function FloorMeter({ goal, solved, bonus }: { goal: number; solved: number; bonus?: number }) {
+function FloorMeter({ goal, solved, bonus, rival }: { goal: number; solved: number; bonus?: number; rival?: { label: string; score: number } }) {
   return (
     <div className="floor-meter" aria-label={`${solved} of ${goal} floors`}>
       {Array.from({ length: goal }, (_, i) => (
         <i
           key={i}
-          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}`}
+          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}${rival && i === rival.score - 1 ? ' rival' : ''}`}
+          title={rival && i === rival.score - 1 ? `${rival.label} reached here` : undefined}
           style={{ '--w': TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
         />
       ))}
+    </div>
+  );
+}
+
+/** A race track: your car moves with each solve toward the flag you're chasing. */
+function RaceTrack({ solved, target }: { solved: number; target: { label: string; score: number; rival: boolean } }) {
+  const length = Math.max(target.score + 2, solved + 1);
+  const passed = solved > target.score;
+  return (
+    <div className={`race-track${passed ? ' passed' : ''}`} aria-label={`${solved} solved; ${target.label}: ${target.score}`}>
+      <span className="track-flag" style={{ left: `${(target.score / length) * 100}%` }}>
+        🏁<small>{target.label} {target.score}</small>
+      </span>
+      <span className="track-car" style={{ left: `${(solved / length) * 100}%` }} aria-hidden="true">
+        🏎️
+      </span>
     </div>
   );
 }

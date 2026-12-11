@@ -49,6 +49,7 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 - **Near misses:** a word missed by one letter says so.
 - **⭐ Bonus floor:** one floor of each day's tower is marked with a star; solving it always drops a lucky chest.
 - **Frenzy:** the last 30 seconds of a race pay double coins.
+- **Race track:** a race shows your car moving toward a 🏁 at your personal best (or your friend's score in a challenge), with a cheer when you pass it. Tower challenges mark your friend's floor on the meter.
 
 The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
 
