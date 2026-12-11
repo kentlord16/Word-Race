@@ -24,6 +24,9 @@ import {
   newSeed,
   scoreOf,
   shareText,
+  shieldMissedDays,
+  MAX_SHIELDS,
+  SHIELD_PRICE,
   streakOf,
   unit,
 } from './game';
@@ -75,7 +78,13 @@ const KIND_INFO: Record<Kind, { title: string; icon: string; blurb: string }> = 
 
 export function App() {
   // Badges already earned before they existed (or on another version) are recorded quietly.
-  const [saved, setSaved] = useState(() => award(load(), dailyNumber())[0]);
+  const [saved, setSaved] = useState(() => {
+    const day = dailyNumber();
+    const s = award(load(), day)[0];
+    // Shields cover days missed since the last climb, if they can save the streak.
+    const [history, shields] = shieldMissedDays(s.history, day, s.shields);
+    return { ...s, history, shields };
+  });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
 
@@ -167,6 +176,8 @@ export function App() {
     const otherDailyDone = dailyTower ? saved.dailyRace?.day === today : dailyRace && !!saved.dailyTower?.done && saved.dailyTower.day === today;
 
     const won = !!from && compareScores(score, from) > 0;
+    // A fallen daily tower spends a shield, if one is held and there's a streak to save.
+    const shieldUsed = dailyTower && score.solved < DAILY_FLOORS && saved.shields > 0 && streakOf(saved.history, today) > 0;
     const [missionsAfter, completed] = addToMissions(missions, result);
     const xp = xpForGame(result, won);
     const coins = coinsForGame(result, won);
@@ -185,8 +196,14 @@ export function App() {
         dailyTower: { day: result.daily!, boards: result.boards, guesses: [], powers: result.powers, boost: NO_BOOST, done: true },
         history: {
           ...saved.history,
-          [result.daily!]: { floors: score.solved, top: score.solved >= DAILY_FLOORS, powers: result.powers.length },
+          [result.daily!]: {
+            floors: score.solved,
+            top: score.solved >= DAILY_FLOORS,
+            powers: result.powers.length,
+            ...(shieldUsed && { shielded: true }),
+          },
         },
+        shields: saved.shields - (shieldUsed ? 1 : 0),
       }),
     };
     const [withBadges, badges] = award(next, today);
@@ -257,6 +274,7 @@ export function App() {
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
         bestStreak={bestStreakOf(saved.history)}
+        shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
         againLabel={
           result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
         }
@@ -303,6 +321,11 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
         }}
         onEquip={(t) => update({ theme: t.id })}
+        onShield={() => {
+          if (saved.coins < SHIELD_PRICE || saved.shields >= MAX_SHIELDS) return;
+          sfx.power();
+          setSaved((s) => ({ ...s, coins: s.coins - SHIELD_PRICE, shields: s.shields + 1 }));
+        }}
         tabs={tabs}
       />
     );
@@ -431,7 +454,7 @@ function Home(props: HomeProps) {
         </section>
       )}
 
-      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} />
+      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} shields={saved.shields} />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
         <span className="daily-icon" aria-hidden="true">
@@ -777,10 +800,11 @@ interface DailyTowerCardProps {
   onPlay: () => void;
   /** Brand-new player: point at the button. */
   first?: boolean;
+  shields: number;
 }
 
 /** Today's climb, the streak, and the last week at a glance. */
-function DailyTowerCard({ today, tower, history, onPlay, first }: DailyTowerCardProps) {
+function DailyTowerCard({ today, tower, history, onPlay, first, shields }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -801,9 +825,10 @@ function DailyTowerCard({ today, tower, history, onPlay, first }: DailyTowerCard
           <p className="eyebrow">Daily #{today}</p>
           <h2 id="daily-tower-title">Daily tower</h2>
         </div>
-        {streak > 0 && (
-          <span className="streak-chip" aria-label={`${streak}-day streak`}>
+        {(streak > 0 || shields > 0) && (
+          <span className="streak-chip" aria-label={`${streak}-day streak, ${shields} shields held`}>
             🔥 {streak}
+            {shields > 0 && <small> 🛡️{shields > 1 ? `×${shields}` : ''}</small>}
           </span>
         )}
       </header>
@@ -920,14 +945,41 @@ function ProfileSummary({ saved }: { saved: Saved }) {
 }
 
 /** Spend coins on tile themes. */
-function Shop({ saved, onBuy, onEquip, tabs }: { saved: Saved; onBuy: (t: Theme) => void; onEquip: (t: Theme) => void; tabs: ReactNode }) {
+interface ShopProps {
+  saved: Saved;
+  onBuy: (t: Theme) => void;
+  onEquip: (t: Theme) => void;
+  onShield: () => void;
+  tabs: ReactNode;
+}
+
+function Shop({ saved, onBuy, onEquip, onShield, tabs }: ShopProps) {
   return (
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
         <h1>Shop</h1>
         <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
       </header>
-      <p className="muted shop-note">Tile themes recolour your board and keyboard. Earn coins by solving words, combos, chests, missions and the daily spin.</p>
+      <section className="shield-card">
+        <span className="shield-icon" aria-hidden="true">
+          🛡️
+        </span>
+        <div>
+          <strong>Streak shield</strong>
+          <small>Saves your daily streak if the tower falls or you miss a day. Used automatically.</small>
+          <span className="shield-held" aria-label={`${saved.shields} of ${MAX_SHIELDS} held`}>
+            {Array.from({ length: MAX_SHIELDS }, (_, i) => (
+              <i key={i} className={i < saved.shields ? 'held' : ''} />
+            ))}
+            {saved.shields}/{MAX_SHIELDS} held
+          </span>
+        </div>
+        <button className="btn primary theme-btn" onClick={onShield} disabled={saved.shields >= MAX_SHIELDS || saved.coins < SHIELD_PRICE}>
+          {saved.shields >= MAX_SHIELDS ? 'Full' : `🪙${SHIELD_PRICE}`}
+        </button>
+      </section>
+      <h2 className="section-title">Tile themes</h2>
+      <p className="muted shop-note">Recolour your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
       <ul className="theme-grid">
         {THEMES.map((t) => {
           const owned = saved.owned.includes(t.id);
@@ -1043,11 +1095,11 @@ function Week({ today, history }: { today: number; history: Record<number, DayRe
         return (
           <li
             key={d}
-            className={`${r?.top ? 'top' : r ? 'fell' : ''}${d === today ? ' today' : ''}`}
+            className={`${r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : ''}${d === today ? ' today' : ''}`}
             aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : `${r.floors} floors`) : 'not played'}`}
           >
             <span>{label}</span>
-            <b>{r?.top ? '✓' : r ? r.floors : '·'}</b>
+            <b>{r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : '·'}</b>
           </li>
         );
       })}
@@ -1074,6 +1126,8 @@ interface DoneProps {
   onShared: () => Badge[];
   streak: number;
   bestStreak: number;
+  /** A shield saved the streak when this daily tower fell. */
+  shielded: boolean;
   againLabel: string;
   onAgain: () => void;
   onHome: () => void;
@@ -1188,12 +1242,14 @@ function Done(props: DoneProps) {
       )}
 
       {dailyTower && (
-        <p className={`streak-line${top ? ' hot' : ''}`}>
+        <p className={`streak-line${top || props.shielded ? ' hot' : ''}`}>
           {top
             ? streak > 1
               ? `🔥 ${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
               : '🔥 Streak started — come back tomorrow!'
-            : 'Streak reset. A new tower goes up tomorrow.'}
+            : props.shielded
+              ? `🛡️ Shield used — your ${streak}-day streak is safe!`
+              : 'Streak reset. A new tower goes up tomorrow.'}
         </p>
       )}
 

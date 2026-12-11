@@ -32,6 +32,10 @@ Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spar
 
 Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colour-blind players. Tap the coin balance on the home screen to open it.
 
+## Streak shields
+
+Buy a 🛡️ shield in the shop (🪙300, hold up to 2). It's used automatically to save your daily streak when the tower falls or you miss a day; a shielded day keeps the streak alive without adding to it.
+
 ## Daily missions
 
 Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, open a chest, climb 6 floors…). Progress fills as you play; finished missions are claimed for coins from the home or results screen, and clearing all three pays a 🎁 +100 bonus.
@@ -56,7 +60,7 @@ The sky behind a tower changes as you climb: day at the bottom, sunset halfway, 
 
 ## Feel
 
-Six guesses a word (seven for 9- and 10-letter words, whose seventh row rises up from below with a jolt); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. A pause button in every game: timed games stop the clock and hide the board (and pause themselves if you switch apps), with options to resume, end early and see results, or quit; the daily tower can be saved and left, or given up (with a confirmation, revealing the word).
+Letters you've placed correctly show as faint hints in the row you're typing. Six guesses a word (seven for 9- and 10-letter words, whose seventh row rises up from below with a jolt); a missed word is always revealed and listed on the results. 3-2-1-GO start, praise for fast solves, a spark burst and a chime that climbs in pitch with every floor, a stacking-tower finale, "Flawless climb" for reaching the top without power-ups. A pause button in every game: timed games stop the clock and hide the board (and pause themselves if you switch apps), with options to resume, end early and see results, or quit; the daily tower can be saved and left, or given up (with a confirmation, revealing the word).
 
 No account, no server: scores, totals, your name and today's tower stay on the device.
 

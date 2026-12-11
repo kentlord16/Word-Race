@@ -17,6 +17,7 @@ import {
   nextWord,
   runOf,
   scoreGuess,
+  shieldMissedDays,
   shareText,
   streakOf,
   wordsForSeed,
@@ -131,6 +132,21 @@ describe('daily streaks', () => {
     expect(streakOf({ 8: top, 9: top }, 10)).toBe(2); // today not played yet
     expect(streakOf({ 8: top, 9: top, 10: fell }, 10)).toBe(0);
     expect(streakOf({ 7: top, 9: top }, 10)).toBe(1);
+  });
+
+  it('carries a streak through shielded days without counting them', () => {
+    const shielded = { floors: 3, top: false, powers: 0, shielded: true };
+    expect(streakOf({ 8: top, 9: shielded, 10: top }, 10)).toBe(2);
+    expect(streakOf({ 8: top, 9: top, 10: shielded }, 10)).toBe(2);
+    expect(bestStreakOf({ 1: top, 2: shielded, 3: top, 4: fell })).toBe(2);
+  });
+
+  it('spends shields on missed days only when they can save the streak', () => {
+    expect(shieldMissedDays({ 8: top }, 10, 1)).toEqual([{ 8: top, 9: { floors: 0, top: false, powers: 0, shielded: true } }, 0]);
+    expect(shieldMissedDays({ 7: top }, 10, 1)[1]).toBe(1); // two days missed, one shield: not enough
+    expect(shieldMissedDays({ 8: fell }, 10, 2)[1]).toBe(2); // no streak to save
+    expect(shieldMissedDays({ 9: top }, 10, 2)[1]).toBe(2); // nothing missed
+    expect(shieldMissedDays({}, 10, 2)[1]).toBe(2);
   });
 
   it('remembers the best run', () => {

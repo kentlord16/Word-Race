@@ -48,6 +48,8 @@ export interface Saved {
   /** Tile theme in use, and the ones bought. */
   theme: string;
   owned: string[];
+  /** Streak shields held. */
+  shields: number;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -75,6 +77,7 @@ const DEFAULTS: Saved = {
   missions: null,
   theme: 'classic',
   owned: ['classic', 'contrast'],
+  shields: 0,
 };
 
 export function load(): Saved {
@@ -107,7 +110,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

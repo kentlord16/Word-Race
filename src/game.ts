@@ -205,6 +205,28 @@ export interface DayResult {
   /** Reached the top of the daily tower. */
   top: boolean;
   powers: number;
+  /** A streak shield covered this day (a fall or a missed day): the streak carries on through it. */
+  shielded?: boolean;
+}
+
+const kept = (d: DayResult | undefined) => !!d && (d.top || !!d.shielded);
+
+export const SHIELD_PRICE = 300;
+export const MAX_SHIELDS = 2;
+
+/**
+ * Spend shields on days missed since the last climb, if there is a streak to
+ * save and enough shields to cover every missed day.
+ */
+export function shieldMissedDays(history: Record<number, DayResult>, today: number, shields: number): [Record<number, DayResult>, number] {
+  const days = Object.keys(history).map(Number).filter((d) => d < today);
+  if (!days.length) return [history, shields];
+  const last = Math.max(...days);
+  const missed = today - 1 - last;
+  if (missed <= 0 || missed > shields || !kept(history[last])) return [history, shields];
+  const filled = { ...history };
+  for (let d = last + 1; d < today; d++) filled[d] = { floors: 0, top: false, powers: 0, shielded: true };
+  return [filled, shields - missed];
 }
 
 /**
@@ -212,11 +234,12 @@ export interface DayResult {
  * hasn't been finished today doesn't break the streak yet; one that fell does.
  */
 export function streakOf(history: Record<number, DayResult>, today: number): number {
-  if (history[today] && !history[today].top) return 0;
+  if (history[today] && !kept(history[today])) return 0;
   let day = history[today] ? today : today - 1;
   let n = 0;
-  while (history[day]?.top) {
-    n++;
+  // Shielded days keep the streak alive without adding to it.
+  while (kept(history[day])) {
+    if (history[day].top) n++;
     day--;
   }
   return n;
@@ -225,9 +248,9 @@ export function streakOf(history: Record<number, DayResult>, today: number): num
 export function bestStreakOf(history: Record<number, DayResult>): number {
   let best = 0;
   for (const day of Object.keys(history).map(Number)) {
-    if (!history[day].top || history[day - 1]?.top) continue;
+    if (!kept(history[day]) || kept(history[day - 1])) continue;
     let n = 0;
-    while (history[day + n]?.top) n++;
+    for (let d = day; kept(history[d]); d++) if (history[d].top) n++;
     best = Math.max(best, n);
   }
   return best;

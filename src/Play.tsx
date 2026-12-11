@@ -435,6 +435,11 @@ export function Play(props: Props) {
   for (const l of boost.swept) if (!keyMarks.has(l)) keyMarks.set(l, 'miss');
   for (const i of boost.revealed) keyMarks.set(answer[i], 'hit' as Mark);
 
+  // Spots the player already knows (found by a guess, or shown by 💡) appear as
+  // faint hints in the row being typed.
+  const known = new Set(boost.revealed);
+  for (const g of guesses) for (let i = 0; i < answer.length; i++) if (g[i] === answer[i]) known.add(i);
+
   const boardNumber = boards.length + (outcome ? 0 : 1);
   const run = runOf(boards);
   const comboNow = comboFor(run);
@@ -539,7 +544,7 @@ export function Play(props: Props) {
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >
                 {Array.from({ length: answer.length }, (_, i) => {
-                  const ghost = isDraft && !letters[i] && boost.revealed.includes(i) ? answer[i] : '';
+                  const ghost = isDraft && !letters[i] && known.has(i) ? answer[i] : '';
                   const cls = marks ? marks[i] : letters[i] ? 'filled' : ghost ? 'ghost' : isDraft ? 'open' : '';
                   return (
                     <div key={i} className={`tile ${cls}`} style={{ '--i': i } as CSSProperties}>
