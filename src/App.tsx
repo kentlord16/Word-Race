@@ -41,7 +41,7 @@ import {
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
 import { THEMES, type Theme } from './themes';
-import { type CoinGain, POWER_PRICE, WHEEL, coinsForGame, spinBonusFor, spinWheel } from './rewards';
+import { type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -210,6 +210,7 @@ export function App() {
         seed={screen.seed}
         minutes={screen.minutes}
         goal={dailyTower ? DAILY_FLOORS : undefined}
+        bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={dailyTower}
         resume={resume ?? undefined}
         onSave={
@@ -704,7 +705,7 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
       : tower && (floors > 0 || tower.guesses.length > 0)
         ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
-        : `${DAILY_FLOORS} floors · 3 to ${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · no clock`;
+        : `${DAILY_FLOORS} floors · 3 to ${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · ⭐ bonus on floor ${bonusFloorFor(today) + 1}`;
 
   return (
     <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
@@ -724,7 +725,9 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
         {DAILY_LENGTHS.map((n, i) => (
           <i
             key={n}
-            className={i < floors ? 'built' : fell && i === floors ? 'fell' : !tower?.done && i === floors ? 'now' : ''}
+            className={`${i < floors ? 'built' : fell && i === floors ? 'fell' : !tower?.done && i === floors ? 'now' : ''}${
+              i === bonusFloorFor(today) ? ' star' : ''
+            }`}
             style={{ '--w': n } as CSSProperties}
           />
         ))}

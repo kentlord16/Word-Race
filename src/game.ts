@@ -109,6 +109,8 @@ export interface Board {
   combo?: number;
   /** Coins from a lucky chest this solve dropped. */
   chest?: number;
+  /** Solved during a timed game's final frenzy (double coins). */
+  frenzy?: boolean;
 }
 
 /** The word the next board asks for: the next unused word of the right length. */

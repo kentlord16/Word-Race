@@ -42,6 +42,8 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 - **🎁 Lucky chests:** any solve may drop a chest — common, rare, epic or a rare 500-coin jackpot. A first-guess solve always drops one.
 - **🎡 Daily spin:** a free prize wheel once a day for coins or XP. Spinning on consecutive days multiplies the prize, up to ×2.
 - **Near misses:** a word missed by one letter says so.
+- **⭐ Bonus floor:** one floor of each day's tower is marked with a star; solving it always drops a lucky chest.
+- **Frenzy:** the last 30 seconds of a timed game pay double coins.
 
 The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
 

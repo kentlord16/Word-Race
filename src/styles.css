@@ -2699,7 +2699,7 @@ button {
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: linear-gradient(180deg, #6fb6ff 0%, #8f63ff 45%, #4a22c4 100%);
+  background: linear-gradient(180deg, #4f7dff 0%, #7a55f5 40%, #4a22c4 100%);
 }
 
 .sky i {
@@ -2745,10 +2745,10 @@ button {
 }
 
 .sky-sun {
-  top: 8%;
-  right: 12%;
-  width: 4.5rem;
-  height: 4.5rem;
+  top: 3%;
+  right: 4%;
+  width: 3.6rem;
+  height: 3.6rem;
   border-radius: 50%;
   background: radial-gradient(circle, #fff6c9 0%, #ffd84d 55%, rgba(255, 171, 46, 0) 72%);
   filter: blur(0.5px);
@@ -2769,7 +2769,7 @@ button {
   width: 9rem;
   height: 2.6rem;
   border-radius: 2rem;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.32);
   filter: blur(2px);
   animation: drift 38s linear infinite;
 }
@@ -2786,12 +2786,12 @@ button {
 }
 
 .sky-cloud.one {
-  top: 16%;
+  top: 6%;
   left: -10rem;
 }
 
 .sky-cloud.two {
-  top: 30%;
+  top: 13%;
   left: -10rem;
   transform: scale(0.7);
   animation-duration: 55s;
@@ -3376,4 +3376,82 @@ button.coin-pill {
   .home .logo {
     margin-top: 2.6rem;
   }
+}
+
+/* ---------- Bonus floor ---------- */
+
+.climb i,
+.floor-meter i {
+  position: relative;
+}
+
+.climb i.star::after,
+.floor-meter i.star::after {
+  content: '⭐';
+  position: absolute;
+  top: -1.05rem;
+  left: 50%;
+  font-size: 0.85rem;
+  transform: translateX(-50%);
+  animation: star-bob 1.6s ease-in-out infinite;
+}
+
+.floor-meter i.star::after {
+  top: -0.85rem;
+  font-size: 0.7rem;
+}
+
+.climb i.star:not(.built) {
+  background: rgba(255, 216, 77, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.8);
+}
+
+@keyframes star-bob {
+  50% {
+    transform: translate(-50%, -3px) scale(1.15);
+  }
+}
+
+.bonus-floor {
+  color: var(--sun);
+  font-weight: 600;
+}
+
+/* ---------- Frenzy: the final 30 seconds ---------- */
+
+.play.frenzy .clock {
+  color: var(--sun);
+  text-shadow: 0 0 14px rgba(255, 216, 77, 0.8);
+}
+
+.play.frenzy .timebar {
+  box-shadow: 0 0 14px 2px rgba(255, 95, 162, 0.7);
+}
+
+.play.frenzy .timebar i {
+  background: linear-gradient(90deg, var(--pink), var(--sun), var(--pink));
+  background-size: 200% 100%;
+  animation: frenzy-bar 0.8s linear infinite;
+}
+
+.play.frenzy .timebar i.low {
+  background: linear-gradient(90deg, var(--pink), #ff3d6e, var(--pink));
+  background-size: 200% 100%;
+}
+
+@keyframes frenzy-bar {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Keep text readable over a bright sky. */
+.play.tower .hud,
+.play.tower .board-info,
+.play.tower .subbar {
+  text-shadow: 0 1px 3px rgba(20, 5, 70, 0.5);
+}
+
+.play.tower .bonus-floor {
+  color: #ffe27a;
 }

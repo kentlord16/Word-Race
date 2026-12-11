@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LENGTHS, type Result } from './game';
-import { coinsForBoard, coinsForGame, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
+import { bonusFloorFor, coinsForBoard, coinsForGame, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
 
 const b = (word: string, solved: boolean, extra: object = {}) => ({ word, solved, guesses: 3, ...extra });
 const seq = (...xs: number[]) => {
@@ -20,6 +20,13 @@ describe('coins', () => {
     expect(coinsForBoard(b('crane', true))).toBe(5);
     expect(coinsForBoard(b('crane', true, { combo: 3 }))).toBe(15);
     expect(coinsForBoard(b('crane', false))).toBe(0);
+    expect(coinsForBoard(b('crane', true, { combo: 2, frenzy: true }))).toBe(20);
+  });
+
+  it('put the bonus floor somewhere other than the first, varying by day', () => {
+    const floors = Array.from({ length: 30 }, (_, d) => bonusFloorFor(d + 1));
+    for (const f of floors) expect(f).toBeGreaterThanOrEqual(1), expect(f).toBeLessThan(DAILY_LENGTHS.length);
+    expect(new Set(floors).size).toBeGreaterThan(3);
   });
 
   it('add chests and bonuses for the game', () => {

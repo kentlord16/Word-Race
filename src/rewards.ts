@@ -23,8 +23,14 @@ export function nextComboAt(run: number): number | null {
 
 // --- Coins ---
 
-/** Coins for one solved word: one per letter, times the combo (chests are counted separately). */
-export const coinsForBoard = (b: Board) => (b.solved ? Math.round(b.word.length * (b.combo ?? 1)) : 0);
+/** Coins for one solved word: one per letter, times the combo, doubled in a frenzy (chests are counted separately). */
+export const coinsForBoard = (b: Board) => (b.solved ? Math.round(b.word.length * (b.combo ?? 1) * (b.frenzy ? 2 : 1)) : 0);
+
+/** The last this-many seconds of a timed game pay double coins. */
+export const FRENZY_SECONDS = 30;
+
+/** Today's ⭐ bonus floor in the daily tower (never the first): solving it always drops a chest. */
+export const bonusFloorFor = (day: number) => 1 + ((day * 5 + 2) % (DAILY_FLOORS - 1));
 
 export interface CoinGain {
   total: number;

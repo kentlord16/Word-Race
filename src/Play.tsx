@@ -23,7 +23,7 @@ import {
   scoreGuess,
 } from './game';
 import { xpForBoard } from './levels';
-import { type Chest, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
+import { type Chest, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
@@ -71,6 +71,8 @@ interface Props {
   /** Coin balance, and spending it; onSpend returns false if there aren't enough. */
   coins: number;
   onSpend: (amount: number) => boolean;
+  /** Index of today's ⭐ bonus floor (daily tower): solving it always drops a chest. */
+  bonusFloor?: number;
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -217,6 +219,13 @@ export function Play(props: Props) {
 
   const secondsLeft = Math.ceil(left / 1000);
   const low = timed && count === 0 && secondsLeft <= 10;
+  // The final stretch of a timed game pays double coins.
+  const frenzy = timed && count === 0 && secondsLeft <= FRENZY_SECONDS && secondsLeft > 0;
+  useEffect(() => {
+    if (!frenzy) return;
+    sfx.chest('rare');
+    setBonusBanner('FRENZY! Double coins');
+  }, [frenzy]);
   useEffect(() => {
     if (low && secondsLeft <= 5 && secondsLeft > 0) sfx.tick();
   }, [low, secondsLeft]);
@@ -299,7 +308,9 @@ export function Play(props: Props) {
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
       const combo = comboFor(runOf(boards) + 1);
       if (combo > 1) board.combo = combo;
-      const found = rollChest(Math.random, used === 1);
+      if (frenzy) board.frenzy = true;
+      const onBonus = props.bonusFloor !== undefined && solvedCount === props.bonusFloor;
+      const found = rollChest(Math.random, used === 1 || onBonus);
       if (found) {
         board.chest = found.coins;
         setTimeout(() => {
@@ -434,7 +445,7 @@ export function Play(props: Props) {
   const revealing = outcome === 'missed' || outcome === 'skipped' || outcome === 'fell';
 
   return (
-    <main className={`screen play ${kind}`}>
+    <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
       {tower && <Sky altitude={altitude} />}
       <header className="hud">
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
@@ -448,7 +459,7 @@ export function Play(props: Props) {
             {clock(left)}
           </div>
         ) : (
-          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} />
+          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} bonus={props.bonusFloor} />
         )}
 
         <div className="solved-count" aria-label={`${solvedCount} ${label}`}>
@@ -471,6 +482,7 @@ export function Play(props: Props) {
             <>
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+              {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor"> · ⭐ bonus floor</em>}
               {rows > 6 && <em> · {rows} guesses</em>}
             </>
           ) : (
@@ -705,13 +717,13 @@ export function Play(props: Props) {
 }
 
 /** The daily climb at a glance: one brick per floor, wider as the words get longer. */
-function FloorMeter({ goal, solved }: { goal: number; solved: number }) {
+function FloorMeter({ goal, solved, bonus }: { goal: number; solved: number; bonus?: number }) {
   return (
     <div className="floor-meter" aria-label={`${solved} of ${goal} floors`}>
       {Array.from({ length: goal }, (_, i) => (
         <i
           key={i}
-          className={i < solved ? 'built' : i === solved ? 'now' : ''}
+          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}`}
           style={{ '--w': TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
         />
       ))}
