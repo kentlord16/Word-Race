@@ -18,7 +18,7 @@ import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
-import { Missions, useCountUp, Confetti } from './shared';
+import { Missions, NextTowerIn, useCountUp, Confetti } from './shared';
 
 export interface DoneProps {
   result: Result;
@@ -177,7 +177,7 @@ export function Done(props: DoneProps) {
       </p>
       {result.daily && (
         <p className="daily-tag">
-          Daily {tower ? 'tower' : 'race'} #{result.daily}
+          Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
         </p>
       )}
 

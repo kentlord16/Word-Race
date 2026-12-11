@@ -141,6 +141,12 @@ export function Home(props: HomeProps) {
         </section>
       )}
 
+      {tower?.done && race && (
+        <p className="all-done">
+          🎉 <b>Both dailies done!</b> Fresh ones in <NextTowerIn />. Play an anytime tower or a race meanwhile.
+        </p>
+      )}
+
       <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} shields={saved.shields} />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
