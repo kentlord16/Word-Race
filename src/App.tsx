@@ -41,7 +41,7 @@ import {
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
 import { THEMES, type Theme } from './themes';
-import { BADGE_COINS, type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, withExtras, coinsForGame, spinBonusFor, spinWheel } from './rewards';
+import { BADGE_COINS, type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, levelUpCoins, withExtras, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -288,13 +288,21 @@ export function App() {
       missions={missions}
       onClaim={claimMission}
       onSpin={(coins, xp) =>
-        setSaved((s) => ({
-          ...s,
-          coins: s.coins + coins,
-          xp: s.xp + xp,
-          spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
-          lastSpin: today,
-        }))
+        setSaved((s) => {
+          if (s.lastSpin === today) return s;
+          // XP from the wheel can level you up, which pays like any other level-up.
+          const from = levelOf(s.xp).level;
+          const to = levelOf(s.xp + xp).level;
+          let levelCoins = 0;
+          for (let l = from + 1; l <= to; l++) levelCoins += levelUpCoins(l);
+          return {
+            ...s,
+            coins: s.coins + coins + levelCoins,
+            xp: s.xp + xp,
+            spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
+            lastSpin: today,
+          };
+        })
       }
       today={today}
       update={update}
@@ -341,6 +349,9 @@ interface HomeProps {
 function Home(props: HomeProps) {
   const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges, onSpin } = props;
   const [showHow, setShowHow] = useState(saved.games === 0);
+  // Kept here, not in the card: the card goes away once today's spin is banked,
+  // and the wheel has to stay up until the prize has been seen.
+  const [wheelOpen, setWheelOpen] = useState(false);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
@@ -385,7 +396,15 @@ function Home(props: HomeProps) {
 
       <Logo />
 
-      {saved.lastSpin !== today && <SpinCard streak={saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1} onClaim={onSpin} />}
+      {(saved.lastSpin !== today || wheelOpen) && (
+        <SpinCard
+          streak={saved.lastSpin === today ? saved.spinStreak : saved.lastSpin === today - 1 ? saved.spinStreak + 1 : 1}
+          open={wheelOpen}
+          onOpen={() => setWheelOpen(true)}
+          onClose={() => setWheelOpen(false)}
+          onClaim={onSpin}
+        />
+      )}
 
       {challenge && (
         <section className="card challenge">
@@ -500,11 +519,18 @@ function Home(props: HomeProps) {
 }
 
 /** Today's free spin, waiting on the home screen. */
-function SpinCard({ streak, onClaim }: { streak: number; onClaim: (coins: number, xp: number) => void }) {
-  const [open, setOpen] = useState(false);
+interface SpinCardProps {
+  streak: number;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onClaim: (coins: number, xp: number) => void;
+}
+
+function SpinCard({ streak, open, onOpen, onClose, onClaim }: SpinCardProps) {
   return (
     <>
-      <button className="spin-card" onClick={() => setOpen(true)}>
+      <button className="spin-card" onClick={onOpen}>
         <span className="spin-icon" aria-hidden="true">
           🎡
         </span>
@@ -514,7 +540,7 @@ function SpinCard({ streak, onClaim }: { streak: number; onClaim: (coins: number
         </span>
         <span className="spin-go">SPIN</span>
       </button>
-      {open && <Wheel streak={streak} onDone={onClaim} onClose={() => setOpen(false)} />}
+      {open && <Wheel streak={streak} onDone={onClaim} onClose={onClose} />}
     </>
   );
 }
@@ -548,6 +574,8 @@ function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: nu
       setSpinning(false);
       setPrize(i);
       const s = WHEEL[i];
+      // Bank the prize the moment the wheel stops, so closing or reloading can't re-roll it.
+      onDone(Math.round(s.coins * bonus), Math.round(s.xp * bonus));
       if (s.coins >= 100 || s.xp >= 100) sfx.chest(s.coins >= 250 ? 'jackpot' : 'epic');
       else sfx.chest('rare');
     }, 4300);
@@ -557,10 +585,7 @@ function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: nu
   const coins = won ? Math.round(won.coins * bonus) : 0;
   const xp = won ? Math.round(won.xp * bonus) : 0;
 
-  function claim() {
-    onDone(coins, xp);
-    onClose();
-  }
+  const claim = onClose;
 
   return (
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="wheel-title">

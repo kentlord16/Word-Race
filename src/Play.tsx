@@ -91,6 +91,9 @@ export function Play(props: Props) {
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
   const [bought, setBought] = useState<PowerUp[]>(resume?.bought ?? []);
   const [chest, setChest] = useState<(Chest & { id: number }) | null>(null);
+  // The chest pops a beat after the solve; don't let it pop after the game has ended.
+  const chestTimer = useRef(0);
+  useEffect(() => () => clearTimeout(chestTimer.current), []);
   const [draft, setDraft] = useState('');
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -313,7 +316,7 @@ export function Play(props: Props) {
       const found = rollChest(Math.random, used === 1 || onBonus);
       if (found) {
         board.chest = found.coins;
-        setTimeout(() => {
+        chestTimer.current = window.setTimeout(() => {
           setChest({ ...found, id: now });
           sfx.chest(found.rarity);
         }, 450);
