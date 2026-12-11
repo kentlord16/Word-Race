@@ -186,6 +186,7 @@ export function App() {
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
       missions: missionsAfter,
+      ...(result.kind === 'tower' && !result.daily && { anytimeTower: null }),
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -227,7 +228,14 @@ export function App() {
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
-    const resume = dailyTower && saved.dailyTower?.day === screen.daily ? saved.dailyTower : null;
+    const anytime = climb && !screen.daily;
+    const resume = dailyTower
+      ? saved.dailyTower?.day === screen.daily
+        ? saved.dailyTower
+        : null
+      : anytime && saved.anytimeTower?.seed === screen.seed
+        ? saved.anytimeTower
+        : null;
     return (
       <Play
         key={screen.seed}
@@ -238,8 +246,13 @@ export function App() {
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
         resume={resume ?? undefined}
+        daily={dailyTower}
         onSave={
-          dailyTower ? (p: Progress) => update({ dailyTower: { day: screen.daily!, ...p, done: false } }) : undefined
+          dailyTower
+            ? (p: Progress) => update({ dailyTower: { day: screen.daily!, ...p, done: false } })
+            : anytime
+              ? (p: Progress) => update({ anytimeTower: { seed: screen.seed, challenge: screen.challenge, ...p } })
+              : undefined
         }
         onDone={(result) => finish({ ...result, daily: screen.daily }, screen.challenge)}
         onQuit={() => setScreen({ name: 'home' })}
@@ -340,6 +353,10 @@ export function App() {
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
       onShop={() => setScreen({ name: 'shop' })}
+      onResumeAnytime={() => {
+        const a = saved.anytimeTower;
+        if (a) setScreen({ name: 'play', kind: 'tower', seed: a.seed, minutes: null, challenge: a.challenge });
+      }}
       tabs={tabs}
       today={today}
       update={update}
@@ -378,6 +395,7 @@ interface HomeProps {
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
   onShop: () => void;
+  onResumeAnytime: () => void;
   tabs: ReactNode;
 }
 
@@ -514,9 +532,21 @@ function Home(props: HomeProps) {
             })}
           </div>
           )}
-          <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
-            {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
-          </button>
+          {kind === 'tower' && saved.anytimeTower ? (
+            <>
+              <button className="btn secondary big" onClick={props.onResumeAnytime}>
+                Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+                {saved.anytimeTower.challenge ? ` vs ${saved.anytimeTower.challenge.name || 'a friend'}` : ''}
+              </button>
+              <button className="btn link" onClick={() => onStart(kind, minutes)}>
+                Start a new tower instead
+              </button>
+            </>
+          ) : (
+            <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
+              {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
+            </button>
+          )}
         </section>
       )}
 

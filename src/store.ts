@@ -1,5 +1,6 @@
 import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
+import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
@@ -50,6 +51,19 @@ export interface Saved {
   owned: string[];
   /** Streak shields held. */
   shields: number;
+  /** An anytime tower left part-way, to pick up later. */
+  anytimeTower: AnytimeTower | null;
+}
+
+export interface AnytimeTower {
+  seed: string;
+  boards: Board[];
+  guesses: string[];
+  powers: PowerUp[];
+  bought?: PowerUp[];
+  boost: Boost;
+  /** The friend's score, when this climb answers a challenge. */
+  challenge: Challenge | null;
 }
 
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
@@ -78,6 +92,7 @@ const DEFAULTS: Saved = {
   theme: 'classic',
   owned: ['classic', 'contrast'],
   shields: 0,
+  anytimeTower: null,
 };
 
 export function load(): Saved {
@@ -110,7 +125,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

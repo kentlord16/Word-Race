@@ -73,6 +73,8 @@ interface Props {
   onSpend: (amount: number) => boolean;
   /** Index of today's ⭐ bonus floor (daily tower): solving it always drops a chest. */
   bonusFloor?: number;
+  /** The daily tower (giving up resets the streak). */
+  daily?: boolean;
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -667,10 +669,10 @@ export function Play(props: Props) {
           <div className="pause-card">
             {confirmGiveUp ? (
               <>
-                <h2 id="pause-title">{onSave ? "Give up today's tower?" : 'End this climb?'}</h2>
+                <h2 id="pause-title">{props.daily ? "Give up today's tower?" : 'End this climb?'}</h2>
                 <p className="muted">
                   Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word.
-                  {onSave ? ' Your streak resets — a new tower goes up tomorrow.' : ''}
+                  {props.daily ? ' Your streak resets — a new tower goes up tomorrow.' : ''}
                 </p>
                 <button className="btn danger" onClick={giveUp}>
                   Give up
@@ -685,9 +687,11 @@ export function Play(props: Props) {
                 <p className="muted">
                   {timed
                     ? `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
-                    : onSave
+                    : props.daily
                       ? 'Your climb is saved after every guess. Come back any time today.'
-                      : 'No clock on this climb. Take your time.'}
+                      : onSave
+                        ? 'No clock, and your climb is saved. Come back to it any time.'
+                        : 'No clock on this climb. Take your time.'}
                 </p>
                 <button className="btn primary big" onClick={unpause} autoFocus>
                   Resume
@@ -714,7 +718,7 @@ export function Play(props: Props) {
                     )}
                     {onSave && oneShot && (
                       <button className="btn link danger-link" onClick={() => setConfirmGiveUp(true)}>
-                        Give up today's tower
+                        {props.daily ? "Give up today's tower" : 'End climb & see results'}
                       </button>
                     )}
                     {!onSave && (
