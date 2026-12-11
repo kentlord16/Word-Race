@@ -17,6 +17,7 @@ import {
   nextWord,
   runOf,
   scoreGuess,
+  hardModeProblem,
   shieldMissedDays,
   shareText,
   streakOf,
@@ -46,6 +47,17 @@ describe('scoreGuess', () => {
   it('works for any length', () => {
     expect(scoreGuess('tac', 'cat')).toEqual(['near', 'hit', 'near']);
     expect(scoreGuess('notebook', 'textbook')).toEqual(['miss', 'miss', 'near', 'near', 'hit', 'hit', 'hit', 'hit']);
+  });
+});
+
+describe('hard mode', () => {
+  it('requires revealed letters to be used', () => {
+    expect(hardModeProblem('craft', ['crane'], 'craft')).toBeNull();
+    expect(hardModeProblem('track', ['crane'], 'craft')).toBe('1st letter must be C');
+    expect(hardModeProblem('cramp', ['crane'], 'craft')).toBeNull(); // N and E were misses: dropping them is fine
+    expect(hardModeProblem('shaft', ['react'], 'craft')).toBe('Guess must contain R'); // A and T in place, R and C must appear
+    expect(hardModeProblem('stomp', ['react'], 'craft')).toBe('3rd letter must be A');
+    expect(hardModeProblem('anything', [], 'whatever')).toBeNull();
   });
 });
 

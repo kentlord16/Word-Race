@@ -3786,3 +3786,74 @@ button.coin-pill {
     transform: rotate(12deg) scale(1.05);
   }
 }
+
+/* ---------- Settings & hard mode ---------- */
+
+.settings {
+  display: grid;
+  width: 100%;
+  padding: 0.2rem 1rem 0.6rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+}
+
+.settings .sound-row {
+  color: #fff;
+  text-align: left;
+}
+
+.settings .sound-row + .sound-row {
+  margin-top: 0;
+}
+
+.settings .sound-row span {
+  display: grid;
+}
+
+.settings .sound-row small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+.hard-tag {
+  margin-top: 0.15rem;
+  padding: 0 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--pink);
+  color: #fff;
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* A letter bubble above a pressed key, like a phone keyboard. */
+.key.letter {
+  position: relative;
+}
+
+.key.letter:active::after {
+  content: attr(data-k);
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 3.1rem;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  box-shadow: 0 6px 16px -4px rgba(20, 5, 70, 0.6);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.settings .sound-row:first-child {
+  border-top: 0;
+}

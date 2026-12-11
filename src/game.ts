@@ -44,6 +44,27 @@ export function scoreGuess(guess: string, answer: string): Mark[] {
 
 const RANK: Record<Mark, number> = { miss: 0, near: 1, hit: 2 };
 
+const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
+
+/**
+ * Hard mode: letters already revealed must be used. Right-spot letters stay put,
+ * wrong-spot letters must appear somewhere. Returns what's wrong, or null.
+ */
+export function hardModeProblem(guess: string, previous: string[], answer: string): string | null {
+  for (const prev of previous) {
+    const marks = scoreGuess(prev, answer);
+    for (let i = 0; i < marks.length; i++) {
+      if (marks[i] === 'hit' && guess[i] !== prev[i]) return `${ORDINAL[i]} letter must be ${prev[i].toUpperCase()}`;
+    }
+    const need = new Map<string, number>();
+    marks.forEach((m, i) => m !== 'miss' && need.set(prev[i], (need.get(prev[i]) ?? 0) + 1));
+    for (const [letter, n] of need) {
+      if ([...guess].filter((c) => c === letter).length < n) return `Guess must contain ${letter.toUpperCase()}`;
+    }
+  }
+  return null;
+}
+
 /** Best mark seen so far for each letter, for colouring the keyboard. */
 export function letterMarks(guesses: string[], answer: string): Map<string, Mark> {
   const best = new Map<string, Mark>();
@@ -111,6 +132,8 @@ export interface Board {
   chest?: number;
   /** Solved during a timed game's final frenzy (double coins). */
   frenzy?: boolean;
+  /** Played in hard mode (+25% XP). */
+  hard?: boolean;
 }
 
 /** The word the next board asks for: the next unused word of the right length. */

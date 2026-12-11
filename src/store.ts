@@ -55,6 +55,7 @@ export interface Saved {
   shields: number;
   /** An anytime tower left part-way, to pick up later. */
   anytimeTower: AnytimeTower | null;
+  hardMode: boolean;
 }
 
 export interface AnytimeTower {
@@ -96,6 +97,7 @@ const DEFAULTS: Saved = {
   owned: ['classic', 'contrast'],
   shields: 0,
   anytimeTower: null,
+  hardMode: false,
 };
 
 export function load(): Saved {
@@ -128,7 +130,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

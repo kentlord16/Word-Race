@@ -71,7 +71,7 @@ export function GuessChart({ dist }: { dist: number[] }) {
 }
 
 /** Every badge, grouped, with progress toward the ones still locked. */
-export function Badges({ saved, tabs }: { saved: Saved; tabs: ReactNode }) {
+export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNode; onSetting: (patch: Partial<Saved>) => void }) {
   const progress = progressOf(saved);
   const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
   return (
@@ -83,6 +83,21 @@ export function Badges({ saved, tabs }: { saved: Saved; tabs: ReactNode }) {
         </span>
       </header>
       <ProfileSummary saved={saved} />
+      <section className="settings" aria-label="Settings">
+        <button className="sound-row" onClick={() => onSetting({ hardMode: !saved.hardMode })} aria-pressed={saved.hardMode}>
+          <span>
+            <b>Hard mode</b>
+            <small>Revealed letters must be used. +25% XP.</small>
+          </span>
+          <i className={saved.hardMode ? 'on' : ''} aria-hidden="true" />
+        </button>
+        <button className="sound-row" onClick={() => onSetting({ sound: !saved.sound })} aria-pressed={saved.sound}>
+          <span>
+            <b>Sound</b>
+          </span>
+          <i className={saved.sound ? 'on' : ''} aria-hidden="true" />
+        </button>
+      </section>
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />

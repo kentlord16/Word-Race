@@ -265,6 +265,7 @@ export function App() {
               ? { label: 'Best', score: saved.best[bestKey('race', screen.minutes)].solved, rival: false }
               : undefined
         }
+        hard={saved.hardMode}
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />
@@ -360,7 +361,13 @@ export function App() {
   }
 
   if (screen.name === 'badges') {
-    return <Badges saved={saved} tabs={tabs} />;
+    return (
+      <Badges
+        saved={saved}
+        tabs={tabs}
+        onSetting={(patch) => update(patch)}
+      />
+    );
   }
 
   return (

@@ -14,6 +14,7 @@ import {
   baseGuesses,
   guessesAllowed,
   lengthFor,
+  hardModeProblem,
   letterMarks,
   letterToReveal,
   lettersToSweep,
@@ -78,6 +79,8 @@ interface Props {
   daily?: boolean;
   /** A shield will save the streak if this daily tower ends early. */
   shieldReady?: boolean;
+  /** Hard mode: revealed letters must be used. */
+  hard?: boolean;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   target?: { label: string; score: number; rival: boolean };
 }
@@ -324,6 +327,7 @@ export function Play(props: Props) {
   function endBoard(solved: boolean, used: number) {
     const now = Date.now();
     const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
+    if (props.hard) board.hard = true;
     if (timed) board.at = total - timeLeftNow();
     if (solved) {
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
@@ -365,7 +369,14 @@ export function Play(props: Props) {
   }
 
   function submit() {
-    const problem = draft.length < answer.length ? 'Not enough letters' : !isWord(draft) ? 'Not in our word list' : null;
+    const problem =
+      draft.length < answer.length
+        ? 'Not enough letters'
+        : !isWord(draft)
+          ? 'Not in our word list'
+          : props.hard
+            ? hardModeProblem(draft, guesses, answer)
+            : null;
     if (problem) {
       sfx.nope();
       return setNudge({ text: problem, id: Date.now() });
@@ -493,6 +504,7 @@ export function Play(props: Props) {
             {solvedCount}
           </span>
           <small>{label}</small>
+          {props.hard && <em className="hard-tag">HARD</em>}
         </div>
       </header>
 
@@ -669,7 +681,8 @@ export function Play(props: Props) {
               return (
                 <button
                   key={key}
-                  className={`key ${key.length > 1 ? `wide ${key}` : (keyMarks.get(key) ?? '')}`}
+                  className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}`}`}
+                  data-k={key.length === 1 ? key : undefined}
                   aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Enter' : key}
                   onPointerDown={(e) => {
                     e.preventDefault();
