@@ -45,6 +45,27 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
           </div>
         ))}
       </dl>
+      <GuessChart dist={saved.stats.dist ?? []} />
+    </section>
+  );
+}
+
+/** How many words you've solved in 1, 2, 3… guesses. */
+export function GuessChart({ dist }: { dist: number[] }) {
+  const rows = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ n, count: (dist[n] ?? 0) + (n === 7 ? (dist[8] ?? 0) : 0) }));
+  const total = rows.reduce((a, r) => a + r.count, 0);
+  if (!total) return null;
+  const max = Math.max(...rows.map((r) => r.count));
+  const top = rows.reduce((a, r) => (r.count > a.count ? r : a), rows[0]).n;
+  return (
+    <section className="guess-chart" aria-label="Words solved by number of guesses">
+      <h3>Guesses per solve</h3>
+      {rows.map((r) => (
+        <div key={r.n} className={`gc-row${r.n === top ? ' top' : ''}`}>
+          <span>{r.n === 7 ? '7+' : r.n}</span>
+          <i style={{ width: `${Math.max(6, (r.count / max) * 100)}%` }}>{r.count}</i>
+        </div>
+      ))}
     </section>
   );
 }

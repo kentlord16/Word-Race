@@ -24,6 +24,8 @@ export interface Stats {
   /** Anytime towers climbed to the top, and tower challenges won. */
   anytimeTops: number;
   towerWins: number;
+  /** Solved words by guesses used: index 1 = first guess … 8. */
+  dist: number[];
 }
 
 export const NO_STATS: Stats = {
@@ -40,6 +42,7 @@ export const NO_STATS: Stats = {
   raceStreak: 0,
   anytimeTops: 0,
   towerWins: 0,
+  dist: [0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 
 /** Everything badges can look at. */
@@ -149,6 +152,11 @@ export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceH
     quickStart: Math.max(stats.quickStart, quick),
     doubles: stats.doubles + (result.daily && otherDailyDone ? 1 : 0),
     raceStreak: Math.max(stats.raceStreak, runOfDays(raceHistory)),
+    dist: (() => {
+      const d = [...(stats.dist ?? NO_STATS.dist)];
+      for (const b of solved) d[Math.min(8, b.guesses)]++;
+      return d;
+    })(),
     anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && score.solved >= DAILY_FLOORS ? 1 : 0),
     towerWins: stats.towerWins + (result.kind === 'tower' && challenge && compareScores(score, challenge) > 0 ? 1 : 0),
   };

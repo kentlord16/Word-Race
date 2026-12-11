@@ -18,6 +18,7 @@ describe('addGame', () => {
     expect(s.fastest).toBe(8000);
     expect(s.quickStart).toBe(1);
     expect(s.longest).toBe(5);
+    expect(s.dist.slice(1, 8)).toEqual([1, 0, 0, 0, 0, 0, 1]);
   });
 
   it('only counts timed solves as fast', () => {

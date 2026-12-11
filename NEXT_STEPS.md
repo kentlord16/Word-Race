@@ -41,5 +41,5 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 4. **More coin sinks:** keyboard skins, board backgrounds, confetti styles, tower building styles on results.
 5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers and
    could use a pass to remove dull or awkward answers (`scripts/blocked.txt`).
-6. **Accessibility:** guess results are announced and reduced motion stops loops; still to do: focus trapping in the
-   pause sheet and wheel dialog, and a check with a real screen reader (VoiceOver/TalkBack).
+6. **Accessibility:** guess results are announced, reduced motion stops loops, dialogs trap focus; still to do: a check
+   with a real screen reader (VoiceOver/TalkBack).

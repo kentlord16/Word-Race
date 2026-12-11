@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from 'react';
+import { useRef, type ReactNode, useState } from 'react';
 import { type MissionState } from '../missions';
 import { WHEEL, spinBonusFor, spinWheel } from '../rewards';
 import { sfx } from '../sound';
+import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
 import { NextTowerIn, Missions } from './shared';
 
@@ -35,6 +36,8 @@ export function SpinCard({ streak, open, onOpen, onClose, onClaim }: SpinCardPro
 export const SLICE = 360 / WHEEL.length;
 
 export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: number, xp: number) => void; onClose: () => void }) {
+  const card = useRef<HTMLDivElement>(null);
+  useFocusTrap(card);
   const [turn, setTurn] = useState(0);
   const [prize, setPrize] = useState<number | null>(null);
   const [spinning, setSpinning] = useState(false);
@@ -76,7 +79,7 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
 
   return (
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="wheel-title">
-      <div className="pause-card wheel-card">
+      <div className="pause-card wheel-card" ref={card}>
         <h2 id="wheel-title">Daily spin</h2>
         {bonus > 1 && <p className="muted">Day {streak} in a row: prizes ×{bonus}</p>}
         <div className="wheel-wrap">

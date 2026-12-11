@@ -25,6 +25,7 @@ import {
 import { xpForBoard } from './levels';
 import { type Chest, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
+import { useFocusTrap } from './useFocusTrap';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
@@ -100,6 +101,8 @@ export function Play(props: Props) {
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [paused, setPaused] = useState(false);
+  const pauseCard = useRef<HTMLDivElement>(null);
+  useFocusTrap(pauseCard, paused);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
@@ -676,7 +679,7 @@ export function Play(props: Props) {
       </div>
       {paused && (
         <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-          <div className="pause-card">
+          <div className="pause-card" ref={pauseCard}>
             {confirmGiveUp ? (
               <>
                 <h2 id="pause-title">{props.daily ? "Give up today's tower?" : 'End this climb?'}</h2>
