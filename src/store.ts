@@ -56,6 +56,10 @@ export interface Saved {
   /** An anytime tower left part-way, to pick up later. */
   anytimeTower: AnytimeTower | null;
   hardMode: boolean;
+  /** Last day the app was opened, for the welcome-back gift. */
+  lastSeen: number;
+  /** Coins waiting to be collected from a welcome-back gift. */
+  welcomeGift: number;
 }
 
 export interface AnytimeTower {
@@ -98,6 +102,8 @@ const DEFAULTS: Saved = {
   shields: 0,
   anytimeTower: null,
   hardMode: false,
+  lastSeen: 0,
+  welcomeGift: 0,
 };
 
 export function load(): Saved {
@@ -130,7 +136,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

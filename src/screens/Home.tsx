@@ -48,6 +48,7 @@ export interface HomeProps {
   onBadges: () => void;
   onShop: () => void;
   onResumeAnytime: () => void;
+  onWelcome: () => void;
   tabs: ReactNode;
 }
 
@@ -106,6 +107,21 @@ export function Home(props: HomeProps) {
       </div>
 
       <Logo />
+
+      {saved.welcomeGift > 0 && (
+        <section className="welcome card">
+          <span className="welcome-gift" aria-hidden="true">
+            🎁
+          </span>
+          <div>
+            <strong>Welcome back!</strong>
+            <small>We missed you. Here's a little something to get climbing again.</small>
+          </div>
+          <button className="claim" onClick={props.onWelcome}>
+            +{saved.welcomeGift} 🪙
+          </button>
+        </section>
+      )}
 
       {challenge && (
         <section className="card challenge">

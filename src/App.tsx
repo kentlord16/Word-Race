@@ -32,6 +32,7 @@ import {
   coinsForGame,
   MYSTERY_PRICE,
   openMystery,
+  WELCOME_BACK_COINS,
 } from './rewards';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
@@ -67,7 +68,10 @@ export function App() {
     const s = award(load(), day)[0];
     // Shields cover days missed since the last climb, if they can save the streak.
     const [history, shields] = shieldMissedDays(s.history, day, s.shields);
-    return { ...s, history, shields };
+    // Back after three days or more (and not brand new)? A gift to welcome you back.
+    const away = s.lastSeen ? day - s.lastSeen : 0;
+    const welcomeGift = away >= 3 ? WELCOME_BACK_COINS : s.welcomeGift;
+    return { ...s, history, shields, lastSeen: day, welcomeGift };
   });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
@@ -375,6 +379,10 @@ export function App() {
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
       onShop={() => setScreen({ name: 'shop' })}
+      onWelcome={() => {
+        sfx.chest('epic');
+        setSaved((s) => ({ ...s, coins: s.coins + s.welcomeGift, welcomeGift: 0 }));
+      }}
       onResumeAnytime={() => {
         const a = saved.anytimeTower;
         if (a) setScreen({ name: 'play', kind: 'tower', seed: a.seed, minutes: null, challenge: a.challenge });

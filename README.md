@@ -24,6 +24,10 @@ One of each per game (so three for the whole daily climb):
 
 25 achievements in six groups — Daily (top out, flawless, 3/7/14/30-day streaks, daily race regular, daily double), Tower (ten-letter word, sky high, level two), Race (speed demon: a solve under 10 s; sprinter: 3 solves in the first 30 s; fast lane; marathoner), Head to head (win 1/10/25 challenges, share a result), Skill (hole in one, clutch) and Milestones (100/500/1,000 words). Locked badges show progress; new ones pop up on the results screen. The daily card names your next streak target and the date you'd reach it.
 
+## Profile
+
+Level and XP, lifetime stats, a month calendar of daily towers (✓ top, floors reached, 🛡️ shielded), a guesses-per-solve chart, settings (hard mode, sound) and all badges. Coming back after three or more days away brings a 🎁 welcome-back gift of 🪙100.
+
 ## Hard mode
 
 A switch in Profile: letters already revealed must be used (right-spot letters stay put, wrong-spot letters must appear). Words solved in hard mode earn +25% XP, and a HARD tag shows during play.

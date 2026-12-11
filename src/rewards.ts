@@ -151,3 +151,6 @@ export function openMystery(random: () => number, opts: { shieldsFull: boolean; 
   if (!opts.unownedThemes.length) return { kind: 'coins', amount: 300 };
   return { kind: 'theme', id: opts.unownedThemes[Math.floor(random() * opts.unownedThemes.length)] };
 }
+
+/** Gift for coming back after three or more days away. */
+export const WELCOME_BACK_COINS = 100;

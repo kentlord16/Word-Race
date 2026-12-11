@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
-import { bestStreakOf, dailyNumber, streakOf } from '../game';
+import { useState, type ReactNode } from 'react';
+import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
 import { type Saved } from '../store';
@@ -45,6 +45,7 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
           </div>
         ))}
       </dl>
+      <MonthCalendar history={saved.history} />
       <GuessChart dist={saved.stats.dist ?? []} />
     </section>
   );
@@ -141,5 +142,55 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
       ))}
       {tabs}
     </main>
+  );
+}
+
+/** A month of daily towers: ✓ for the top, the floor reached otherwise, 🛡️ for shielded days. */
+export function MonthCalendar({ history }: { history: Record<number, DayResult> }) {
+  const now = new Date();
+  const [offset, setOffset] = useState(0);
+  const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const today = dailyNumber(now);
+  const first = dailyNumber(new Date(2026, 10, 16));
+  const lead = month.getDay();
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  const canBack = dailyNumber(month) > first;
+  const tops = Array.from({ length: days }, (_, i) => history[dailyNumber(new Date(month.getFullYear(), month.getMonth(), i + 1))]).filter(
+    (r) => r?.top,
+  ).length;
+  return (
+    <section className="month" aria-label="Daily towers this month">
+      <header>
+        <button className="icon-btn small" onClick={() => setOffset(offset - 1)} disabled={!canBack} aria-label="Previous month">
+          ‹
+        </button>
+        <h3>
+          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+          <small> · 🏆 {tops}</small>
+        </h3>
+        <button className="icon-btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Next month">
+          ›
+        </button>
+      </header>
+      <div className="month-grid">
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+          <span key={`h${i}`} className="dow">
+            {d}
+          </span>
+        ))}
+        {cells.map((d, i) => {
+          if (d === null) return <span key={i} />;
+          const day = dailyNumber(new Date(month.getFullYear(), month.getMonth(), d));
+          const r = history[day];
+          const cls = r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
+          return (
+            <span key={i} className={`mday ${cls}${day === today ? ' today' : ''}`} title={r ? (r.top ? 'Top' : r.shielded ? 'Shielded' : `${r.floors} floors`) : undefined}>
+              {r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : d}
+            </span>
+          );
+        })}
+      </div>
+    </section>
   );
 }
