@@ -1,7 +1,7 @@
 {
   "name": "Word Race",
   "short_name": "Word Race",
-  "description": "Solve as many words as you can before the clock runs out.",
+  "description": "Climb the daily word tower, race the clock, and challenge friends.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

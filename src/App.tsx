@@ -404,7 +404,7 @@ function Home(props: HomeProps) {
         </section>
       )}
 
-      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} />
+      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
         <span className="daily-icon" aria-hidden="true">
@@ -695,10 +695,12 @@ interface DailyTowerCardProps {
   tower: DailyTower | null;
   history: Record<number, DayResult>;
   onPlay: () => void;
+  /** Brand-new player: point at the button. */
+  first?: boolean;
 }
 
 /** Today's climb, the streak, and the last week at a glance. */
-function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) {
+function DailyTowerCard({ today, tower, history, onPlay, first }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -710,7 +712,7 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
       : tower && (floors > 0 || tower.guesses.length > 0)
         ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
-        : `${DAILY_FLOORS} floors · 3 to ${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · ⭐ bonus on floor ${bonusFloorFor(today) + 1}`;
+        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · ⭐ floor ${bonusFloorFor(today) + 1}`;
 
   return (
     <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
@@ -741,9 +743,16 @@ function DailyTowerCard({ today, tower, history, onPlay }: DailyTowerCardProps) 
 
       {!tower?.done ? (
         <>
-          <button className="btn primary big" onClick={onPlay}>
-            {tower && (floors > 0 || tower.guesses.length > 0) ? 'Keep climbing' : 'Start climbing'}
-          </button>
+          <div className="start-wrap">
+            {first && (
+              <span className="start-here" aria-hidden="true">
+                👇 Start here
+              </span>
+            )}
+            <button className="btn primary big" onClick={onPlay}>
+              {tower && (floors > 0 || tower.guesses.length > 0) ? 'Keep climbing' : 'Start climbing'}
+            </button>
+          </div>
           <p className="powers-left" aria-label={`${powersLeft.length} power-ups left`}>
             {POWER_UPS.map((p) => (
               <span key={p.id} className={powersLeft.includes(p) ? '' : 'used'} aria-hidden="true">

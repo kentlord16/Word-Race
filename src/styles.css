@@ -3455,3 +3455,30 @@ button.coin-pill {
 .play.tower .bonus-floor {
   color: #ffe27a;
 }
+
+/* ---------- First run ---------- */
+
+.start-wrap {
+  position: relative;
+}
+
+.start-here {
+  position: absolute;
+  top: -0.85rem;
+  right: 0.9rem;
+  z-index: 2;
+  padding: 0.25rem 0.7rem;
+  border-radius: 1rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #d9a900;
+  animation: bob 1.4s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
