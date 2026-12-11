@@ -62,6 +62,8 @@ export interface Saved {
   welcomeGift: number;
   /** Finished the first-word coaching. */
   seenTutorial: boolean;
+  /** Vibration on supported phones. */
+  haptics: boolean;
 }
 
 export interface AnytimeTower {
@@ -107,6 +109,7 @@ const DEFAULTS: Saved = {
   lastSeen: 0,
   welcomeGift: 0,
   seenTutorial: false,
+  haptics: true,
 };
 
 export function load(): Saved {
@@ -141,7 +144,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

@@ -37,7 +37,7 @@ import {
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
-import { setSoundEnabled, sfx } from './sound';
+import { setHapticsEnabled, setSoundEnabled, sfx } from './sound';
 import { type Saved, bestKey, load, save } from './store';
 import { progressOf, TabBar } from './screens/shared';
 import { Home } from './screens/Home';
@@ -83,6 +83,7 @@ export function App() {
     if (saved.lastSeen < d) setSaved((s) => ({ ...s, lastSeen: d }));
     document.documentElement.dataset.theme = saved.theme;
     setSoundEnabled(saved.sound);
+    setHapticsEnabled(saved.haptics);
   }, [saved]);
 
   // Coming back to an open app on a new day counts as being seen that day.

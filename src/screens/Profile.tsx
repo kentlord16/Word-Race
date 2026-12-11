@@ -98,6 +98,13 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
           </span>
           <i className={saved.sound ? 'on' : ''} aria-hidden="true" />
         </button>
+        <button className="sound-row" onClick={() => onSetting({ haptics: !saved.haptics })} aria-pressed={saved.haptics}>
+          <span>
+            <b>Vibration</b>
+            <small>On phones that support it.</small>
+          </span>
+          <i className={saved.haptics ? 'on' : ''} aria-hidden="true" />
+        </button>
       </section>
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">

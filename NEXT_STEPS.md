@@ -34,6 +34,13 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 - The name must not use "Wordle"; the look must stay its own (no green/yellow/grey grid).
 - Clean, crisp, simple. Candy-bright colours.
 
+## Recently done (for context)
+
+Tabs (Play / Rewards / Profile / Shop), streak shields, mystery chest, anytime towers saved mid-climb, tower
+challenges, share picture, hard mode, month calendar, guess chart, welcome-back gift, first-word coaching, race track
+toward your best, known-letter hints, screen-reader announcements, App.tsx split into screens, word-list cleanup with
+a version stamp. Each landed after a code review pass; see `git log` for details.
+
 ## Backlog (highest value first)
 
 1. **Accounts / backend (big):** real friends lists, live head-to-head, leaderboards, cross-device streaks, verified

@@ -2,8 +2,14 @@
 let ctx: AudioContext | null = null;
 let enabled = true;
 
+let haptics = true;
+
 export function setSoundEnabled(on: boolean) {
   enabled = on;
+}
+
+export function setHapticsEnabled(on: boolean) {
+  haptics = on;
 }
 
 function tone(freq: number, at: number, length: number, volume: number, type: OscillatorType = 'sine') {
@@ -32,7 +38,7 @@ function play(notes: [freq: number, at: number, length: number, volume: number, 
 }
 
 const buzz = (ms: number | number[]) => {
-  if (enabled) navigator.vibrate?.(ms);
+  if (haptics) navigator.vibrate?.(ms);
 };
 
 export const sfx = {
