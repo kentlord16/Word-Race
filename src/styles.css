@@ -3482,3 +3482,15 @@ button.coin-pill {
     transform: translateY(-4px);
   }
 }
+
+.next-mission {
+  grid-column: 1 / -1;
+  margin-bottom: 0.1rem;
+  font-size: 0.85rem;
+  color: var(--soft);
+  text-align: center;
+}
+
+.next-mission b {
+  color: var(--sun);
+}

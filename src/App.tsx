@@ -1229,6 +1229,7 @@ function Done(props: DoneProps) {
 
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
+        <NextMission state={props.missions} />
         <button className="btn secondary" onClick={onAgain}>
           {againLabel}
         </button>
@@ -1300,6 +1301,22 @@ function Missions({ state, onClaim, highlight = [] }: { state: MissionState; onC
         </p>
       )}
     </section>
+  );
+}
+
+/** The unfinished mission closest to done: a nudge to play one more. */
+function NextMission({ state }: { state: MissionState }) {
+  const list = missionsFor(state.day);
+  const open = list
+    .map((m, i) => ({ m, i, ratio: state.progress[i] / m.goal }))
+    .filter(({ i }) => !isDone(state, i))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  if (!open) return null;
+  const def = defOf(open.m.id);
+  return (
+    <p className="next-mission">
+      {def.icon} {def.text(open.m.goal)} · {state.progress[open.i]}/{open.m.goal} → <b>🪙{open.m.reward}</b>
+    </p>
   );
 }
 
