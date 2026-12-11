@@ -41,7 +41,7 @@ import {
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, type MissionState, addToMissions, allClaimed, defOf, freshMissions, isDone, missionsFor } from './missions';
 import { THEMES, type Theme } from './themes';
-import { type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, coinsForGame, spinBonusFor, spinWheel } from './rewards';
+import { BADGE_COINS, type CoinGain, POWER_PRICE, WHEEL, bonusFloorFor, withExtras, coinsForGame, spinBonusFor, spinWheel } from './rewards';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type DailyTower, type Saved, bestKey, load, save } from './store';
@@ -188,15 +188,20 @@ export function App() {
       }),
     };
     const [withBadges, badges] = award(next, today);
-    setSaved(withBadges);
+    // Levelling up and new badges pay coins too.
+    const fromLevel = levelOf(saved.xp).level;
+    const toLevel = levelOf(next.xp).level;
+    const reached = Array.from({ length: toLevel - fromLevel }, (_, i) => fromLevel + 1 + i);
+    const allCoins = withExtras(coins, reached, badges.length);
+    setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins, completed });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed });
   }
 
   /** Count a share; returns any badge it earned. */
   function shared(): Badge[] {
     const [next, badges] = award({ ...saved, stats: { ...saved.stats, shares: saved.stats.shares + 1 } }, today);
-    setSaved(next);
+    setSaved({ ...next, coins: next.coins + badges.length * BADGE_COINS });
     return badges;
   }
 
@@ -1161,13 +1166,14 @@ function Done(props: DoneProps) {
         </p>
       )}
 
+      {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
+
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
       {badges.length > 0 && <NewBadges badges={badges} />}
       {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
 
-      {tower && (score.solved > 0 || dailyTower) && <TowerView boards={result.boards} goal={dailyTower ? DAILY_FLOORS : undefined} />}
       <GotAway boards={result.boards} unfinished={result.unfinished} />
 
       {challengeable && (

@@ -2694,7 +2694,7 @@ button {
 
 /* ---------- Sky behind a tower ---------- */
 
-.sky {
+.skybox {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -2702,7 +2702,7 @@ button {
   background: linear-gradient(180deg, #4f7dff 0%, #7a55f5 40%, #4a22c4 100%);
 }
 
-.sky i {
+.skybox i {
   position: absolute;
   transition:
     opacity 1.6s ease,

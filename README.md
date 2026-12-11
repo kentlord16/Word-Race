@@ -37,7 +37,7 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 
 ## Coins, combos, chests and the daily spin
 
-- **Coins:** every solved word pays a coin per letter, plus bonuses for topping the tower, a flawless climb and challenge wins. Spend them to buy back a used power-up once per game (🪙60).
+- **Coins:** every solved word pays a coin per letter, plus bonuses for topping the tower, a flawless climb, challenge wins, each level reached and each new badge. Spend them to buy back a used power-up once per game (🪙60).
 - **🔥 Combo:** solve words back to back and coins are multiplied: ×1.5 at 2 in a row, ×2 at 4, ×3 at 6, ×4 at 8 (XP gets half the boost). A miss resets it.
 - **🎁 Lucky chests:** any solve may drop a chest — common, rare, epic or a rare 500-coin jackpot. A first-guess solve always drops one.
 - **🎡 Daily spin:** a free prize wheel once a day for coins or XP. Spinning on consecutive days multiplies the prize, up to ×2.

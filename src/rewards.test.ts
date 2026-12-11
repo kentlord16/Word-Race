@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LENGTHS, type Result } from './game';
-import { bonusFloorFor, coinsForBoard, coinsForGame, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
+import { bonusFloorFor, coinsForBoard, coinsForGame, withExtras, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
 
 const b = (word: string, solved: boolean, extra: object = {}) => ({ word, solved, guesses: 3, ...extra });
 const seq = (...xs: number[]) => {
@@ -36,6 +36,15 @@ describe('coins', () => {
     const gain = coinsForGame(tower, false);
     expect(gain.parts.map((p) => p.label)).toEqual(['Floors', 'Lucky chests', 'Top of the tower', 'Flawless']);
     expect(gain.total).toBe(42 + 40 + 50 + 25);
+  });
+});
+
+describe('extras', () => {
+  it('pay for each level reached and each new badge', () => {
+    const gain = withExtras({ total: 10, parts: [{ label: 'Words', coins: 10 }] }, [3, 4], 2);
+    expect(gain.parts.map((p) => [p.label, p.coins])).toEqual([['Words', 10], ['Level up', 70], ['New badges', 40]]);
+    expect(gain.total).toBe(120);
+    expect(withExtras({ total: 0, parts: [] }, [], 0)).toEqual({ total: 0, parts: [] });
   });
 });
 

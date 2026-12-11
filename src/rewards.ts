@@ -51,6 +51,19 @@ export function coinsForGame(result: Result, wonChallenge: boolean): CoinGain {
   return { total: parts.reduce((n, p) => n + p.coins, 0), parts };
 }
 
+/** Coins for reaching a new level, and for each new badge. */
+export const levelUpCoins = (level: number) => 10 * level;
+export const BADGE_COINS = 20;
+
+/** Add level-up and badge rewards to a game's coins. */
+export function withExtras(gain: CoinGain, levelsReached: number[], badges: number): CoinGain {
+  const parts = [...gain.parts];
+  const levels = levelsReached.reduce((n, l) => n + levelUpCoins(l), 0);
+  if (levels) parts.push({ label: 'Level up', coins: levels });
+  if (badges) parts.push({ label: badges === 1 ? 'New badge' : 'New badges', coins: badges * BADGE_COINS });
+  return { total: parts.reduce((n, p) => n + p.coins, 0), parts };
+}
+
 /** What another use of a spent power-up costs. */
 export const POWER_PRICE = 60;
 

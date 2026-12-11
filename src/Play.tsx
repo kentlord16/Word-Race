@@ -766,7 +766,7 @@ function Sky({ altitude }: { altitude: number }) {
   const dusk = Math.max(0, 1 - Math.abs(altitude - 0.5) * 2.2);
   const night = Math.max(0, Math.min(1, (altitude - 0.55) * 2.4));
   return (
-    <div className="sky" aria-hidden="true">
+    <div className="skybox" aria-hidden="true">
       <i className="sky-dusk" style={{ opacity: dusk }} />
       <i className="sky-night" style={{ opacity: night }} />
       <i className="sky-stars" style={{ opacity: night }} />
