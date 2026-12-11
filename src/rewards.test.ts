@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LENGTHS, type Result } from './game';
-import { bonusFloorFor, coinsForBoard, coinsForGame, withExtras, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
+import { openMystery, bonusFloorFor, coinsForBoard, coinsForGame, withExtras, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, WHEEL } from './rewards';
 
 const b = (word: string, solved: boolean, extra: object = {}) => ({ word, solved, guesses: 3, ...extra });
 const seq = (...xs: number[]) => {
@@ -70,5 +70,21 @@ describe('near miss', () => {
     expect(nearMiss('crane', 'crane')).toBe(false);
     expect(nearMiss('crane', 'brave')).toBe(false);
     expect(nearMiss('crane', undefined)).toBe(false);
+  });
+});
+
+describe('mystery chest', () => {
+  const seq = (...xs: number[]) => {
+    let i = 0;
+    return () => xs[i++ % xs.length];
+  };
+  const opts = { shieldsFull: false, unownedThemes: ['candy', 'gold'] };
+  it('gives coins, a shield or a theme, with fallbacks', () => {
+    expect(openMystery(seq(0.1, 0.5), opts)).toEqual({ kind: 'coins', amount: 80 });
+    expect(openMystery(seq(0.6, 0.5), opts)).toEqual({ kind: 'coins', amount: 300 });
+    expect(openMystery(seq(0.8), opts)).toEqual({ kind: 'shield' });
+    expect(openMystery(seq(0.8), { ...opts, shieldsFull: true })).toEqual({ kind: 'coins', amount: 200 });
+    expect(openMystery(seq(0.95, 0.9), opts)).toEqual({ kind: 'theme', id: 'gold' });
+    expect(openMystery(seq(0.95), { ...opts, unownedThemes: [] })).toEqual({ kind: 'coins', amount: 300 });
   });
 });

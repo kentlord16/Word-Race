@@ -38,7 +38,8 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 2. **Native apps:** wrap with Capacitor (the sibling Randomizer repo shows how); use native share and haptics.
 3. **Balance check after a week of play:** coin income vs shop prices (Gold is 2,500), chest odds (`rewards.ts`),
    XP curve (`levels.ts`), daily tower difficulty (answer lists in `scripts/`).
-4. **More coin sinks:** keyboard skins, board backgrounds, confetti styles, tower building styles on results.
+4. **More coin sinks:** (mystery chest and shields exist) keyboard skins, board backgrounds, confetti styles, tower
+   building styles on results.
 5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers and
    could use a pass to remove dull or awkward answers (`scripts/blocked.txt`).
 6. **Accessibility:** guess results are announced, reduced motion stops loops, dialogs trap focus; still to do: a check

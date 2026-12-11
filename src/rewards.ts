@@ -131,3 +131,23 @@ export function nearMiss(answer: string, lastGuess: string | undefined): boolean
   for (let i = 0; i < answer.length; i++) if (lastGuess[i] === answer[i]) right++;
   return right === answer.length - 1;
 }
+
+// --- Mystery chest (shop): spend coins for a surprise. ---
+
+export const MYSTERY_PRICE = 150;
+
+export type MysteryPrize = { kind: 'coins'; amount: number } | { kind: 'shield' } | { kind: 'theme'; id: string };
+
+/**
+ * Open a mystery chest. Shields and themes fall back to coins when they can't
+ * be given (shields full, every theme owned). Average value is a bit under the
+ * price in coins, plus the chance of a theme.
+ */
+export function openMystery(random: () => number, opts: { shieldsFull: boolean; unownedThemes: string[] }): MysteryPrize {
+  const roll = random();
+  if (roll < 0.55) return { kind: 'coins', amount: Math.round(40 + random() * 80) };
+  if (roll < 0.7) return { kind: 'coins', amount: Math.round(200 + random() * 200) };
+  if (roll < 0.88) return opts.shieldsFull ? { kind: 'coins', amount: 200 } : { kind: 'shield' };
+  if (!opts.unownedThemes.length) return { kind: 'coins', amount: 300 };
+  return { kind: 'theme', id: opts.unownedThemes[Math.floor(random() * opts.unownedThemes.length)] };
+}

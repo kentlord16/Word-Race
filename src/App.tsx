@@ -23,7 +23,17 @@ import {
 import { type Badge, addGame, closestBadges, newlyEarned } from './badges';
 import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, addToMissions, allClaimed, freshMissions, isDone, missionsFor } from './missions';
-import { BADGE_COINS, type CoinGain, bonusFloorFor, levelUpCoins, withExtras, coinsForGame } from './rewards';
+import {
+  BADGE_COINS,
+  type CoinGain,
+  bonusFloorFor,
+  levelUpCoins,
+  withExtras,
+  coinsForGame,
+  MYSTERY_PRICE,
+  openMystery,
+} from './rewards';
+import { THEMES } from './themes';
 import { Play, type Progress } from './Play';
 import { setSoundEnabled, sfx } from './sound';
 import { type Saved, bestKey, load, save } from './store';
@@ -314,6 +324,20 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
         }}
         onEquip={(t) => update({ theme: t.id })}
+        onMystery={() => {
+          if (saved.coins < MYSTERY_PRICE) return null;
+          const prize = openMystery(Math.random, {
+            shieldsFull: saved.shields >= MAX_SHIELDS,
+            unownedThemes: THEMES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
+          });
+          setSaved((s) => ({
+            ...s,
+            coins: s.coins - MYSTERY_PRICE + (prize.kind === 'coins' ? prize.amount : 0),
+            shields: s.shields + (prize.kind === 'shield' ? 1 : 0),
+            ...(prize.kind === 'theme' && { owned: [...s.owned, prize.id], theme: prize.id }),
+          }));
+          return prize;
+        }}
         onShield={() => {
           if (saved.coins < SHIELD_PRICE || saved.shields >= MAX_SHIELDS) return;
           sfx.power();

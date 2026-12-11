@@ -1,7 +1,10 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
 import { THEMES, type Theme } from '../themes';
 import { type Saved } from '../store';
+import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
+import { useFocusTrap } from '../useFocusTrap';
+import { sfx } from '../sound';
 
 /** Spend coins on tile themes. */
 export interface ShopProps {
@@ -9,16 +12,42 @@ export interface ShopProps {
   onBuy: (t: Theme) => void;
   onEquip: (t: Theme) => void;
   onShield: () => void;
+  /** Pay for and open a mystery chest; returns what was inside, or null if it couldn't be bought. */
+  onMystery: () => MysteryPrize | null;
   tabs: ReactNode;
 }
 
-export function Shop({ saved, onBuy, onEquip, onShield, tabs }: ShopProps) {
+export function Shop({ saved, onBuy, onEquip, onShield, onMystery, tabs }: ShopProps) {
+  const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
+  function open() {
+    if (saved.coins < MYSTERY_PRICE || opening) return;
+    setOpening('shaking');
+    sfx.spin();
+    setTimeout(() => {
+      const prize = onMystery();
+      setOpening(prize);
+      sfx.chest(prize?.kind === 'theme' ? 'jackpot' : prize?.kind === 'shield' || (prize?.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
+    }, 1300);
+  }
   return (
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
         <h1>Shop</h1>
         <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
       </header>
+      <section className="shield-card mystery-card">
+        <span className="shield-icon" aria-hidden="true">
+          🎁
+        </span>
+        <div>
+          <strong>Mystery chest</strong>
+          <small>Coins (up to 400), a streak shield, or a tile theme you don't own yet.</small>
+        </div>
+        <button className="btn primary theme-btn" onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
+          🪙{MYSTERY_PRICE}
+        </button>
+      </section>
+      {opening && <MysteryReveal prize={opening} onClose={() => setOpening(null)} />}
       <section className="shield-card">
         <span className="shield-icon" aria-hidden="true">
           🛡️
@@ -70,5 +99,38 @@ export function Shop({ saved, onBuy, onEquip, onShield, tabs }: ShopProps) {
       </ul>
       {tabs}
     </main>
+  );
+}
+
+function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; onClose: () => void }) {
+  const card = useRef<HTMLDivElement>(null);
+  useFocusTrap(card);
+  const shaking = prize === 'shaking';
+  const theme = !shaking && prize.kind === 'theme' ? THEMES.find((t) => t.id === prize.id) : undefined;
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="mystery-title">
+      <div className="pause-card mystery-reveal" ref={card}>
+        <span className={`mystery-box${shaking ? ' shaking' : ' open'}`} aria-hidden="true">
+          {shaking ? '🎁' : prize.kind === 'coins' ? '🪙' : prize.kind === 'shield' ? '🛡️' : '🎨'}
+        </span>
+        <h2 id="mystery-title">
+          {shaking ? 'Opening…' : prize.kind === 'coins' ? `+${prize.amount} coins` : prize.kind === 'shield' ? 'Streak shield!' : `${theme?.name} theme!`}
+        </h2>
+        {!shaking && (
+          <>
+            <p className="muted">
+              {prize.kind === 'coins'
+                ? 'Added to your coins.'
+                : prize.kind === 'shield'
+                  ? 'It will save your streak the next time you need it.'
+                  : "It's yours — and it's on now."}
+            </p>
+            <button className="btn primary big" onClick={onClose} autoFocus>
+              Nice!
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -30,7 +30,7 @@ Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spar
 
 ## Shop
 
-Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colour-blind players. Tap the coin balance on the home screen to open it.
+Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colour-blind players. Tap the coin balance on the home screen to open it. A 🎁 Mystery chest (🪙150) opens to coins (up to 400), a streak shield, or a theme you don't own yet.
 
 ## Streak shields
 
