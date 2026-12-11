@@ -86,6 +86,21 @@ export function App() {
     setHapticsEnabled(saved.haptics);
   }, [saved]);
 
+  // A new day while the app is open: re-render at midnight (and on coming back
+  // to the app) so the dailies, missions and spin roll over.
+  const [, setDayTick] = useState(0);
+  useEffect(() => {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+    const t = setTimeout(() => setDayTick((n) => n + 1), midnight + 1000);
+    const onShow = () => !document.hidden && setDayTick((n) => n + 1);
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  });
+
   // Coming back to an open app on a new day counts as being seen that day.
   useEffect(() => {
     const onShow = () => {
