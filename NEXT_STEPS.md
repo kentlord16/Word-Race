@@ -39,10 +39,15 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Tabs (Play / Rewards / Profile / Shop), streak shields, mystery chest, anytime towers saved mid-climb, tower
-challenges, share picture, hard mode, month calendar, guess chart, welcome-back gift, first-word coaching, race track
-toward your best, known-letter hints, screen-reader announcements, App.tsx split into screens, word-list cleanup with
-a version stamp. Each landed after a code review pass; see `git log` for details.
+Latest round: Tower City (500 levels, stars, lives, breathers and bosses), reward ads and a between-games ad with a
+test provider, purchases layer (store not connected), local analytics, native iOS/Android projects (Capacitor),
+local reminders, progress transfer codes, privacy policy draft, store listing and screenshots, weekly event track,
+gift-a-life links, rivals, tower styles, an accessibility pass (axe clean), and three code-review rounds with every
+finding fixed. Earlier: tabs, streak shields, mystery chest, anytime towers saved mid-climb, tower challenges,
+share picture, hard mode, month calendar, guess chart, welcome-back gift, first-word coaching. See `git log`.
+
+**Idea for soft launch:** test sending brand-new players to Tower City level 1 first instead of the daily tower
+(a 3-to-9 climb that ends on one miss is a hard first game). Compare day-1 retention.
 
 ## Launch checklist — needs the owner
 
