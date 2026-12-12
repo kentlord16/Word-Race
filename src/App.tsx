@@ -112,6 +112,7 @@ export function App() {
 
   // Pick up Tower Club renewals the store has charged for since the last visit.
   useEffect(() => {
+    track('app_open', { games: saved.games, streak: streakOf(saved.history, dailyNumber()), native: isNative() });
     void clubExpiry().then((expiry) => {
       if (!expiry) return;
       setSaved((s) => {
@@ -478,7 +479,10 @@ export function App() {
         }
         hard={saved.hardMode || lv?.twist === 'hard'}
         coach={!saved.seenTutorial}
-        onCoachDone={() => update({ seenTutorial: true })}
+        onCoachDone={() => {
+          track('tutorial_done', {});
+          update({ seenTutorial: true });
+        }}
         showPowerTip={!saved.seenPowerTip}
         onPowerTipSeen={() => update({ seenPowerTip: true })}
       />

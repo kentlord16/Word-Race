@@ -66,7 +66,8 @@ These need accounts in your name; everything in code is ready to switch on.
    To have them open the installed app instead, move the site to its own domain and set up Universal Links
    (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
    `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.
-7. **Optional services:** Firebase (Analytics via `addAnalyticsSink`, Crashlytics), and later Auth + Firestore for
+7. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
+   soft-launch plan — and Crashlytics), and later Auth + Firestore for
    accounts/leaderboards.
 
 ## Backlog (highest value first)

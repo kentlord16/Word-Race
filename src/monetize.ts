@@ -21,6 +21,8 @@ export type Event =
   | 'event_claim'
   | 'gift_send'
   | 'gift_collect'
+  | 'app_open'
+  | 'tutorial_done'
   | 'share'
   | 'shop_buy';
 

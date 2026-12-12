@@ -1,0 +1,65 @@
+# Analytics and soft launch
+
+Everything the game measures goes through `track(event, props)` in `src/monetize.ts`. Today the events are only
+kept on the device (the last 200, under the localStorage key `word-race-events`). Nothing is sent anywhere, which
+is what the privacy policy draft says. To send them to a real service, add a sink once at startup:
+
+```ts
+// src/native.ts, inside initNative(), once Firebase is set up (@capacitor-firebase/analytics)
+import { FirebaseAnalytics } from '@capacitor-firebase/analytics';
+addAnalyticsSink((name, props) => void FirebaseAnalytics.logEvent({ name, params: props }));
+```
+
+If you send events off the device, update `public/privacy.html` and the store privacy labels in
+`docs/store-listing.md` before release.
+
+## Events
+
+| Event | When | Props |
+|---|---|---|
+| `app_open` | The app starts | `games`, `streak`, `native` |
+| `tutorial_done` | The first-word coaching finishes | — |
+| `game_start` | A tower or race starts | `kind`, `daily` or `challenge` |
+| `game_end` | A tower or race ends | `kind`, `daily`, `solved`, `powers` |
+| `level_start` | A Tower City level starts (spends a life) | `level` |
+| `level_clear` / `level_fail` | A level ends | `level`, `solved`, `stars`, `powers` |
+| `share` | Results shared | `screen` |
+| `spin` | Daily or bonus spin claimed | `coins`, `xp`, `bonus` |
+| `mission_claim` | A daily mission (or the all-done bonus) claimed | `mission` |
+| `event_claim` | A weekly-event milestone claimed | `milestone`, `prize` |
+| `gift_send` / `gift_collect` | A gift-a-life link shared / collected | — |
+| `shop_buy` | Something bought with coins | `item`, `coins` |
+| `ad_offer` / `ad_reward` | A reward ad was offered / paid out | `placement` (`continue`, `double-coins`, `life`, `bonus-spin`) |
+| `ad_interstitial` | A between-games ad was shown | — |
+| `purchase_attempt` / `purchase_done` | A real-money purchase started / went through | `id` |
+
+## What to watch in a soft launch
+
+Run the soft launch in one or two smaller English-speaking markets (for example Canada, Australia or New Zealand)
+for 2–4 weeks before a full release. The numbers that decide whether the game is ready:
+
+1. **Retention**, from `app_open` per player: day 1 ≥ 40%, day 7 ≥ 15%, day 30 ≥ 6% is a healthy puzzle game.
+   If day 1 is low, look at the first session: `tutorial_done` rate and how many reach their first `game_end`.
+2. **First-session funnel:** `app_open` → `tutorial_done` → first `game_end` → second `game_start`. A big drop
+   between steps marks the screen to fix.
+3. **Tower City funnel:** `level_clear` count per level. A level where far more players fail or quit than on the
+   levels around it is too hard: change its twist or lengths in `src/campaign.ts`.
+4. **Daily habit:** share of players with `game_start` + `daily` each day, and the `streak` on `app_open`.
+5. **Ads:** `ad_reward` ÷ `ad_offer` per placement (players finishing the ads they start), and reward ads watched
+   per player per day. Interstitials per player per day should stay low (the cap is one per 5 minutes after 5 games).
+6. **Purchases:** `purchase_done` ÷ players (conversion), and which product sells. The starter pack should carry
+   first purchases; if it doesn't, test its price or contents.
+7. **Economy:** coins earned versus spent (`shop_buy`). If most players sit on thousands of coins, prices are too
+   low or there's too little to buy; if they never afford a theme, income is too low.
+
+## Tuning knobs
+
+| What | Where |
+|---|---|
+| Coins per game, combos, chests, spin prizes | `src/rewards.ts` |
+| XP curve | `src/levels.ts` |
+| Level shapes, twists, stars, lives | `src/campaign.ts` |
+| Weekly event themes and milestones | `src/events.ts` |
+| Daily missions | `src/missions.ts` |
+| Ad frequency (`INTERSTITIAL`) and products | `src/monetize.ts` |
+| Reminder times | `src/reminders.ts` |
