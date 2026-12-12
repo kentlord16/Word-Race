@@ -20,7 +20,8 @@ import { shareCard } from '../shareCard';
 import { isNative, nativeShare } from '../native';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
-import { Missions, NextTowerIn, useCountUp, Confetti } from './shared';
+import { EventTrack, Missions, NextTowerIn, useCountUp, Confetti } from './shared';
+import { type EventState } from '../events';
 
 export interface DoneProps {
   result: Result;
@@ -32,6 +33,10 @@ export interface DoneProps {
   xpBefore: number;
   coins: CoinGain;
   completed: number[];
+  event: { before: number; points: number; bonus: number };
+  eventState: EventState;
+  onClaimEvent: (i: number) => void;
+  today: number;
   missions: MissionState;
   onClaim: (i: number) => void;
   nextBadge?: Badge;
@@ -255,6 +260,7 @@ export function Done(props: DoneProps) {
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
       {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
+      {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
       {badges.length > 0 && <NewBadges badges={badges} />}
       {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}

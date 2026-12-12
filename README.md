@@ -51,6 +51,10 @@ Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon a
 
 Buy a 🛡️ shield in the shop (🪙300, hold up to 2). It's used automatically to save your daily streak when the tower falls or you miss a day; a shielded day keeps the streak alive without adding to it.
 
+## Weekly event
+
+A free points track that runs Monday to Sunday. Every solved letter scores a point, and each week has a theme that doubles one kind of word (long words, quick solves, races, Tower City levels, combos, the daily tower). Six milestones pay coins, lives and a streak shield; a prize that wouldn't fit (lives or shields already full) pays its shop price in coins instead.
+
 ## Daily missions
 
 Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, open a chest, climb 6 floors…). Progress fills as you play; finished missions are claimed for coins from the home or results screen, and clearing all three pays a 🎁 +100 bonus.
@@ -116,6 +120,7 @@ src/campaign.ts    Tower City: level generation, stars, lives (tested)
 src/levels.ts      XP and levels (tested)
 src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/missions.ts    daily missions (tested)
+src/events.ts      weekly event track (tested)
 src/themes.ts      tile themes sold in the shop
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects

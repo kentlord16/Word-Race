@@ -71,7 +71,8 @@ These need accounts in your name; everything in code is ready to switch on.
    `Saved` blob per user (merge rules: max of stars/xp/coins history), daily-tower and friends leaderboards, real
    friend lists and gifting lives. Until then, Profile → "Move to a new phone" transfer codes cover device moves.
 1. **Server-side checks:** verified scores, a server-side daily spin and anti-tamper for coins once accounts exist.
-2. **Weekly events and a season pass:** limited-time towers with their own rewards.
+2. **Season pass:** the weekly event track (`events.ts`) is the free lane; a paid lane with extra prizes would sit
+   on the same points. Limited-time event towers (own seeds, own leaderboard) need accounts to shine.
 3. **Balance check after a week of play:** coin income vs shop prices (Gold is 2,500), chest odds (`rewards.ts`),
    XP curve (`levels.ts`), daily tower difficulty (answer lists in `scripts/`).
 4. **More coin sinks:** (mystery chest and shields exist) keyboard skins, board backgrounds, confetti styles, tower

@@ -35,8 +35,9 @@ import {
   openMystery,
   WELCOME_BACK_COINS,
 } from './rewards';
-import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, levelCoins, levelFor, spendLife, starsFor } from './campaign';
+import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
+import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { isNative, scheduleReminders } from './native';
 import { planReminders } from './reminders';
 import { type Product, buy, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
@@ -56,7 +57,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number }
   | { name: 'city' }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[] }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -191,6 +192,29 @@ export function App() {
     track('mission_claim', { mission: i === -1 ? 'bonus' : missionsFor(today)[i].id });
   }
 
+  const event = currentEvent(saved.event, today);
+
+  /** Claim a reached milestone on this week's event track. */
+  function claimEvent(i: number) {
+    setSaved((s) => {
+      const e = currentEvent(s.event, today);
+      if (!claimable(e).includes(i)) return s;
+      const prize = MILESTONES[i].prize;
+      const next = { ...s, event: { ...e, claimed: [...e.claimed, i] } };
+      if ('coins' in prize) return { ...next, coins: s.coins + prize.coins };
+      // Prizes that would overflow a full tank pay their shop price instead.
+      if ('lives' in prize) {
+        const lives = livesNow(s.city, Date.now()).lives;
+        const room = Math.max(0, MAX_LIVES - lives);
+        const extra = Math.max(0, prize.lives - room);
+        return { ...next, coins: s.coins + extra * LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), prize.lives) } };
+      }
+      return s.shields >= MAX_SHIELDS ? { ...next, coins: s.coins + SHIELD_PRICE } : { ...next, shields: s.shields + 1 };
+    });
+    sfx.chest(i === MILESTONES.length - 1 ? 'jackpot' : 'epic');
+    track('event_claim', { milestone: i, prize: prizeText(MILESTONES[i].prize) });
+  }
+
   function dropChallenge() {
     setChallenge(null);
     history.replaceState(null, '', location.pathname + location.search);
@@ -256,6 +280,8 @@ export function App() {
     // A fallen daily tower spends a shield, if one is held and there's a streak to save.
     const shieldUsed = dailyTower && score.solved < DAILY_FLOORS && saved.shields > 0 && streakOf(saved.history, today) > 0;
     const [missionsAfter, completed] = addToMissions(missions, result);
+    const ev = currentEvent(saved.event, today);
+    const evGain = pointsFor(result, themeFor(ev.week));
     const xp = xpForGame(result, won);
     const baseCoins = coinsForGame(result, won);
     // A cleared level: stars, a coin reward for new stars, and the life back.
@@ -277,6 +303,7 @@ export function App() {
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
       missions: missionsAfter,
+      event: { ...ev, points: ev.points + evGain.points },
       ...(result.kind === 'tower' && !result.daily && !result.level && { anytimeTower: null }),
       games: saved.games + 1,
       solved: saved.solved + score.solved,
@@ -306,7 +333,7 @@ export function App() {
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain } });
   }
 
   /**
@@ -412,6 +439,9 @@ export function App() {
         onShared={shared}
         missions={missions}
         onClaim={claimMission}
+        today={today}
+        eventState={event}
+        onClaimEvent={claimEvent}
         nextBadge={nextBadge}
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
@@ -444,7 +474,8 @@ export function App() {
 
   // The four tabs share a bottom bar; a dot marks rewards waiting to be collected.
   const rewardsWaiting =
-    saved.lastSpin !== today || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
+    saved.lastSpin !== today ||
+    claimable(event).length > 0 || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
   const tabs = (
     <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => setScreen({ name } as Screen)} />
   );
@@ -495,6 +526,8 @@ export function App() {
         today={today}
         missions={missions}
         onClaim={claimMission}
+        event={event}
+        onClaimEvent={claimEvent}
         onSpin={onSpin}
         club={saved.clubUntil > Date.now()}
         onEarnBonusSpin={() => (saved.clubUntil > Date.now() ? Promise.resolve(true) : showRewarded('bonus-spin'))}

@@ -18,6 +18,7 @@ export type Event =
   | 'purchase_done'
   | 'spin'
   | 'mission_claim'
+  | 'event_claim'
   | 'share'
   | 'shop_buy';
 

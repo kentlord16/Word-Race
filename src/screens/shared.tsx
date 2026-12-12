@@ -3,6 +3,7 @@ import { type Kind, bestStreakOf } from '../game';
 import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
+import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor } from '../events';
 
 export const progressOf = (s: Saved): BadgeProgress => ({
   stats: s.stats,
@@ -147,5 +148,72 @@ export function Confetti({ big = false }: { big?: boolean }) {
         <i key={i} style={style as CSSProperties} />
       ))}
     </div>
+  );
+}
+
+const prizeIcon = (p: Prize) => ('coins' in p ? '🪙' : 'lives' in p ? '❤️' : '🛡️');
+
+/**
+ * This week's event track: points along a bar, prizes at the milestones.
+ * With `gain`, the bar fills from the points before this game (for results).
+ */
+export function EventTrack({ state, day, onClaim, gain }: { state: EventState; day: number; onClaim: (i: number) => void; gain?: { before: number; points: number; bonus: number } }) {
+  const theme = themeFor(state.week);
+  const left = daysLeft(day);
+  const ready = claimable(state);
+  const [shown, setShown] = useState(gain ? gain.before : state.points);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(state.points), 450);
+    return () => clearTimeout(t);
+  }, [state.points]);
+  const pct = (n: number) => `${Math.min(100, (n / EVENT_TOP) * 100)}%`;
+  const next = MILESTONES.find((m) => m.at > state.points);
+  return (
+    <section className={`event-track${gain ? ' compact' : ''}`} aria-labelledby="event-title">
+      <header>
+        <h2 id="event-title" className="section-title">
+          <span aria-hidden="true">{theme.icon}</span> {theme.name}
+        </h2>
+        <span className="missions-count">{left === 1 ? 'Last day!' : `${left} days left`}</span>
+      </header>
+      {gain ? (
+        <p className="event-gain">
+          <b>+{gain.points} pts</b>
+          {gain.bonus > 0 && <span> · incl. +{gain.bonus} {theme.name.split(' ')[0]} bonus</span>}
+        </p>
+      ) : (
+        <p className="event-rule">
+          Solved letters score points. <b>{theme.rule}.</b>
+        </p>
+      )}
+      <div className="event-bar" role="img" aria-label={`${state.points} of ${EVENT_TOP} points`}>
+        <i style={{ width: pct(shown) }} />
+        {MILESTONES.map((m, i) => {
+          const done = state.claimed.includes(i);
+          const can = ready.includes(i);
+          return can ? (
+            <button key={i} className="event-node ready" style={{ left: pct(m.at) }} onClick={() => onClaim(i)} aria-label={`Claim ${prizeText(m.prize)}`}>
+              {prizeIcon(m.prize)}
+            </button>
+          ) : (
+            <span key={i} className={`event-node${done ? ' done' : ''}`} style={{ left: pct(m.at) }} title={`${m.at} pts · ${prizeText(m.prize)}`}>
+              {done ? '✓' : prizeIcon(m.prize)}
+            </span>
+          );
+        })}
+      </div>
+      <p className="event-foot">
+        <b>{state.points}</b> pts
+        {ready.length > 0 ? (
+          <> · 🎁 tap a glowing prize to collect it</>
+        ) : next ? (
+          <>
+            {' '}· next prize at {next.at}: {prizeText(next.prize)}
+          </>
+        ) : (
+          <> · track complete! 🏆</>
+        )}
+      </p>
+    </section>
   );
 }

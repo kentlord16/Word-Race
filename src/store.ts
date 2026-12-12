@@ -1,5 +1,6 @@
 import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
+import type { EventState } from './events';
 import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
@@ -48,6 +49,8 @@ export interface Saved {
   spinStreak: number;
   /** Today's missions; replaced with fresh ones when the day changes. */
   missions: MissionState | null;
+  /** This week's event track; replaced when the week changes. */
+  event: EventState | null;
   /** Tile theme in use, and the ones bought. */
   theme: string;
   owned: string[];
@@ -120,6 +123,7 @@ const DEFAULTS: Saved = {
   lastSpin: 0,
   spinStreak: 0,
   missions: null,
+  event: null,
   theme: 'classic',
   owned: ['classic', 'contrast'],
   shields: 0,
@@ -170,7 +174,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

@@ -4,7 +4,8 @@ import { WHEEL, spinBonusFor, spinWheel } from '../rewards';
 import { sfx } from '../sound';
 import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
-import { NextTowerIn, Missions } from './shared';
+import { EventTrack, NextTowerIn, Missions } from './shared';
+import { type EventState } from '../events';
 
 /** Today's free spin, waiting on the home screen. */
 export interface SpinCardProps {
@@ -146,6 +147,8 @@ export interface RewardsProps {
   today: number;
   missions: MissionState;
   onClaim: (i: number) => void;
+  event: EventState;
+  onClaimEvent: (i: number) => void;
   onSpin: (coins: number, xp: number, bonus?: boolean) => void;
   /** Tower Club members get the bonus spin without an ad. */
   club: boolean;
@@ -155,7 +158,7 @@ export interface RewardsProps {
 }
 
 /** The daily spin and missions: everything there is to collect today. */
-export function Rewards({ saved, today, missions, onClaim, onSpin, club, onEarnBonusSpin, tabs }: RewardsProps) {
+export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, onSpin, club, onEarnBonusSpin, tabs }: RewardsProps) {
   // Kept here, not in the card: the card changes once today's spin is banked,
   // and the wheel has to stay up until the prize has been seen.
   const [wheelOpen, setWheelOpen] = useState(false);
@@ -201,6 +204,7 @@ export function Rewards({ saved, today, missions, onClaim, onSpin, club, onEarnB
         />
       )}
       <Missions state={missions} onClaim={onClaim} />
+      <EventTrack state={event} day={today} onClaim={onClaimEvent} />
       {tabs}
     </main>
   );
