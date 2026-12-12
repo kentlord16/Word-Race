@@ -4,12 +4,17 @@ import '@fontsource-variable/fredoka';
 import './styles.css';
 import { App } from './App';
 import { load } from './store';
+import { Capacitor } from '@capacitor/core';
+import { initNative } from './native';
+
+void initNative();
 
 // iOS only shows :active (the pressed look on keys and buttons) once a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Offline play once the game has been opened (production builds only).
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The native app serves its files locally, so it doesn't need (or want) the worker.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativePlatform()) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 

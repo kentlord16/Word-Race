@@ -1,0 +1,142 @@
+// Everything that only exists inside the iOS/Android app. On the web none of
+// this loads; each piece is imported on demand so the web bundle stays small.
+import { Capacitor } from '@capacitor/core';
+import { ADMOB } from './config';
+import { type RewardedPlacement, setAdProvider, track } from './monetize';
+import type { Reminder } from './reminders';
+import { setBuzzImpl } from './sound';
+
+export const isNative = () => Capacitor.isNativePlatform();
+
+/** Set up native services. Safe to call on the web (does nothing). */
+export async function initNative() {
+  if (!isNative()) return;
+  await Promise.all([initAds(), initHaptics(), initBackButton()]).catch(() => {});
+}
+
+async function initAds() {
+  const { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents } = await import('@capacitor-community/admob');
+  await AdMob.initialize({ initializeForTesting: ADMOB.testing });
+  // Privacy first: Google's consent form where the law requires it, then
+  // Apple's tracking prompt. Ads still show (non-personalised) if either is declined.
+  try {
+    const consent = await AdMob.requestConsentInfo();
+    if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') await AdMob.showConsentForm();
+  } catch {
+    // Consent service unavailable: carry on with defaults.
+  }
+  if (Capacitor.getPlatform() === 'ios') {
+    try {
+      const { status } = await AdMob.trackingAuthorizationStatus();
+      if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
+    } catch {
+      // ignore
+    }
+  }
+  const ids = Capacitor.getPlatform() === 'ios' ? ADMOB.ios : ADMOB.android;
+
+  setAdProvider({
+    async rewarded(placement: RewardedPlacement) {
+      await AdMob.prepareRewardVideoAd({ adId: ids.rewarded, isTesting: ADMOB.testing });
+      // Granted only when the SDK says the reward was earned, not just on close.
+      return new Promise<boolean>((resolve) => {
+        let earned = false;
+        const subs = [
+          AdMob.addListener(RewardAdPluginEvents.Rewarded, () => (earned = true)),
+          AdMob.addListener(RewardAdPluginEvents.Dismissed, () => finish()),
+          AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => finish()),
+        ];
+        const finish = () => {
+          subs.forEach((s) => s.then((h) => h.remove()));
+          track('ad_offer', { placement, native: true, earned });
+          resolve(earned);
+        };
+        AdMob.showRewardVideoAd().catch(() => finish());
+      });
+    },
+    async interstitial() {
+      await AdMob.prepareInterstitial({ adId: ids.interstitial, isTesting: ADMOB.testing });
+      await new Promise<void>((resolve) => {
+        const subs = [
+          AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => done()),
+          AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, () => done()),
+        ];
+        const done = () => {
+          subs.forEach((s) => s.then((h) => h.remove()));
+          resolve();
+        };
+        AdMob.showInterstitial().catch(() => done());
+      });
+    },
+  });
+}
+
+async function initHaptics() {
+  const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
+  // The web vibrate call does nothing on iOS; use the phone's haptics instead.
+  setBuzzImpl((pattern) => {
+    const strong = Array.isArray(pattern) ? pattern.length > 3 : pattern > 40;
+    void Haptics.impact({ style: strong ? ImpactStyle.Heavy : pattern === 4 ? ImpactStyle.Light : ImpactStyle.Medium });
+  });
+}
+
+async function initBackButton() {
+  const { App } = await import('@capacitor/app');
+  // Android's back button: leave a game or screen like the browser's back would,
+  // and close the app from the home screen.
+  await App.addListener('backButton', ({ canGoBack }) => {
+    if (canGoBack) history.back();
+    else void App.exitApp();
+  });
+}
+
+/** Share text, a link and (if given) a picture through the phone's share sheet. */
+export async function nativeShare(opts: { title: string; text: string; url: string; image?: Blob | null }): Promise<boolean> {
+  if (!isNative()) return false;
+  const { Share } = await import('@capacitor/share');
+  let files: string[] | undefined;
+  if (opts.image) {
+    try {
+      const { Filesystem, Directory } = await import('@capacitor/filesystem');
+      const data = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1]);
+        r.onerror = reject;
+        r.readAsDataURL(opts.image!);
+      });
+      const saved = await Filesystem.writeFile({ path: 'word-tower-share.png', data, directory: Directory.Cache });
+      files = [saved.uri];
+    } catch {
+      files = undefined;
+    }
+  }
+  await Share.share({ title: opts.title, text: opts.text, url: opts.url, files, dialogTitle: opts.title });
+  return true;
+}
+
+let permissionAsked = false;
+
+/** Replace the scheduled reminders with these (asks for permission the first time). */
+export async function scheduleReminders(reminders: Reminder[], enabled: boolean) {
+  if (!isNative()) return;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  try {
+    const pending = await LocalNotifications.getPending();
+    if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+    if (!enabled) return;
+    let { display } = await LocalNotifications.checkPermissions();
+    if (display === 'prompt' && !permissionAsked) {
+      permissionAsked = true;
+      display = (await LocalNotifications.requestPermissions()).display;
+    }
+    if (display !== 'granted') return;
+    const now = Date.now();
+    await LocalNotifications.schedule({
+      notifications: reminders
+        .filter((r) => r.at > now)
+        .map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })),
+    });
+  } catch {
+    // Notifications are a nice-to-have; never let them break the game.
+  }
+}

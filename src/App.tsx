@@ -37,6 +37,8 @@ import {
 } from './rewards';
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
+import { isNative, scheduleReminders } from './native';
+import { planReminders } from './reminders';
 import { type Product, buy, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
@@ -120,6 +122,13 @@ export function App() {
       document.removeEventListener('visibilitychange', onShow);
     };
   });
+
+  // Native app: keep reminder notifications in step with progress (a moment after changes settle).
+  useEffect(() => {
+    if (!isNative()) return;
+    const t = setTimeout(() => void scheduleReminders(planReminders(saved, Date.now()), saved.reminders && saved.games > 0), 1500);
+    return () => clearTimeout(t);
+  }, [saved]);
 
   // Coming back to an open app on a new day counts as being seen that day.
   useEffect(() => {

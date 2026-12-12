@@ -17,6 +17,7 @@ import { type Badge } from '../badges';
 import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
+import { isNative, nativeShare } from '../native';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
 import { Missions, NextTowerIn, useCountUp, Confetti } from './shared';
@@ -145,6 +146,10 @@ export function Done(props: DoneProps) {
       sfx.badge();
     }
     try {
+      if (isNative()) {
+        await nativeShare({ title: tower ? 'Word Tower' : 'Word Tower · Race', text, url, image: card });
+        return;
+      }
       if (navigator.share) {
         // Attach the picture where the device can share files.
         const file = card && new File([card], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });

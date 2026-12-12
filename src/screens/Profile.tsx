@@ -98,6 +98,13 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
           </span>
           <i className={saved.sound ? 'on' : ''} aria-hidden="true" />
         </button>
+        <button className="sound-row" onClick={() => onSetting({ reminders: !saved.reminders })} aria-pressed={saved.reminders}>
+          <span>
+            <b>Reminders</b>
+            <small>Daily tower and streak nudges (in the app).</small>
+          </span>
+          <i className={saved.reminders ? 'on' : ''} aria-hidden="true" />
+        </button>
         <button className="sound-row" onClick={() => onSetting({ haptics: !saved.haptics })} aria-pressed={saved.haptics}>
           <span>
             <b>Vibration</b>

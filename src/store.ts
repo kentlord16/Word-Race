@@ -74,6 +74,8 @@ export interface Saved {
   bonusSpinDay: number;
   /** When the last between-game ad was shown (ms). */
   lastInterstitial: number;
+  /** Reminder notifications in the native app. */
+  reminders: boolean;
 }
 
 export interface CityState {
@@ -132,6 +134,7 @@ const DEFAULTS: Saved = {
   clubUntil: 0,
   bonusSpinDay: 0,
   lastInterstitial: 0,
+  reminders: true,
 };
 
 export function load(): Saved {
@@ -167,7 +170,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

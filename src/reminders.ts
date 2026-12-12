@@ -1,0 +1,49 @@
+// Local reminders for the native app: no server needed. Planned fresh from the
+// saved state whenever it changes, then handed to the phone's scheduler.
+import { MAX_LIVES, livesNow } from './campaign';
+import { dailyNumber, streakOf } from './game';
+import type { Saved } from './store';
+
+export interface Reminder {
+  id: number;
+  at: number;
+  title: string;
+  body: string;
+}
+
+const at = (base: Date, dayOffset: number, hour: number, minute = 0) =>
+  new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, hour, minute).getTime();
+
+/**
+ * What to remind the player about from `now`:
+ * - 6:30pm: today's tower, if it isn't done (tomorrow's if it is);
+ * - 9pm: a live streak about to lapse, if today's tower isn't done;
+ * - when lives are full again, if Tower City is waiting on them.
+ */
+export function planReminders(saved: Saved, now: number): Reminder[] {
+  const date = new Date(now);
+  const today = dailyNumber(date);
+  const doneToday = saved.dailyTower?.day === today && saved.dailyTower.done;
+  const streak = streakOf(saved.history, today);
+  const out: Reminder[] = [];
+
+  const dailyAt = at(date, doneToday || at(date, 0, 18, 30) <= now ? 1 : 0, 18, 30);
+  out.push({
+    id: 1,
+    at: dailyAt,
+    title: "Today's tower is up 🏗️",
+    body: streak > 0 ? `Keep your ${streak}-day streak going: 7 floors, 3 to 9 letters.` : '7 floors, 3 to 9 letters. How high can you climb?',
+  });
+
+  const riskAt = at(date, 0, 21, 0);
+  if (streak > 0 && !doneToday && riskAt > now) {
+    out.push({ id: 2, at: riskAt, title: `🔥 Your ${streak}-day streak ends at midnight`, body: "There's still time to climb today's tower." });
+  }
+
+  const { lives, nextAt } = livesNow(saved.city, now);
+  if (lives < MAX_LIVES && nextAt) {
+    const full = nextAt + (MAX_LIVES - lives - 1) * 20 * 60_000;
+    out.push({ id: 3, at: full, title: 'Your lives are full ❤️', body: 'Tower City is waiting. Your next level is ready.' });
+  }
+  return out;
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Word Tower</string>
+    <string name="title_activity_main">Word Tower</string>
+    <string name="package_name">app.wordtower</string>
+    <string name="custom_url_scheme">app.wordtower</string>
+</resources>

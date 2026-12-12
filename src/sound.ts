@@ -37,8 +37,14 @@ function play(notes: [freq: number, at: number, length: number, volume: number, 
   }
 }
 
+// The native app swaps in real haptics (navigator.vibrate does nothing on iOS).
+let buzzImpl = (ms: number | number[]) => navigator.vibrate?.(ms);
+export function setBuzzImpl(impl: (ms: number | number[]) => void) {
+  buzzImpl = impl as typeof buzzImpl;
+}
+
 const buzz = (ms: number | number[]) => {
-  if (haptics) navigator.vibrate?.(ms);
+  if (haptics) buzzImpl(ms);
 };
 
 export const sfx = {
