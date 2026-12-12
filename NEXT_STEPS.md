@@ -80,7 +80,11 @@ These need accounts in your name; everything in code is ready to switch on.
 2. **Season pass:** the weekly event track (`events.ts`) is the free lane; a paid lane with extra prizes would sit
    on the same points. Limited-time event towers (own seeds, own leaderboard) need accounts to shine.
 3. **Balance check after a week of play:** coin income vs shop prices (Gold is 2,500), chest odds (`rewards.ts`),
-   XP curve (`levels.ts`), daily tower difficulty (answer lists in `scripts/`).
+   XP curve (`levels.ts`), daily tower difficulty (answer lists in `scripts/`). Rough estimate from the rules: an
+   engaged player earns ~500–700 coins a day (a perfect daily climb ~220, a typical fall ~40–60, races 50–100, the
+   spin ~50, missions ~265 with the all-done bonus, plus level and event prizes). That makes the $0.99 bag
+   (800 coins) about one day of play: if coin packs don't sell in soft launch, make the packs bigger or missions
+   smaller before touching anything else, and add coin sinks (item 4).
 4. **More coin sinks:** (mystery chest and shields exist) keyboard skins, board backgrounds, confetti styles, tower
    building styles on results.
 5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers and
