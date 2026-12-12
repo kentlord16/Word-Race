@@ -769,7 +769,7 @@ button {
 }
 
 .key.enter {
-  background: var(--pink);
+  background: linear-gradient(180deg, #f2478f, #c92669);
   color: #fff;
   box-shadow: 0 3px 0 var(--pink-lip);
 }
@@ -2596,7 +2596,8 @@ button {
   flex: none;
   padding: 0.5rem 0.9rem;
   border-radius: 1rem;
-  background: var(--pink);
+  /* Deeper than the brand pink so the small white label stays readable. */
+  background: linear-gradient(180deg, #f2478f, #c92669);
   font-weight: 700;
   letter-spacing: 0.06em;
   box-shadow: 0 3px 0 var(--pink-lip);

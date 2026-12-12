@@ -110,8 +110,9 @@ export function Home(props: HomeProps) {
           </span>
         </button>
 
-        <button className="level-pill" onClick={onBadges} aria-label={`Level ${levelOf(saved.xp).level}. Open your profile`}>
-          <i aria-hidden="true">{levelOf(saved.xp).level}</i>
+        <button className="level-pill" onClick={onBadges} title="Open your profile">
+          <span className="sr-only">Level</span>
+          <i>{levelOf(saved.xp).level}</i>
           <span>{levelOf(saved.xp).title}</span>
         </button>
       </div>

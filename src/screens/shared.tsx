@@ -186,7 +186,7 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
           Solved letters score points. <b>{theme.rule}.</b>
         </p>
       )}
-      <div className="event-bar" role="img" aria-label={`${state.points} of ${EVENT_TOP} points`}>
+      <div className="event-bar" role="group" aria-label={`${state.points} of ${EVENT_TOP} points`}>
         <i style={{ width: pct(shown) }} />
         {MILESTONES.map((m, i) => {
           const done = state.claimed.includes(i);

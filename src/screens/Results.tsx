@@ -193,7 +193,7 @@ export function Done(props: DoneProps) {
         </svg>
       </button>
       {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0) && <Confetti big={top} />}
-      <p className="eyebrow">{headline}</p>
+      <h1 className="eyebrow">{headline}</h1>
       {result.level && top && (
         <div className="level-stars" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (

@@ -774,7 +774,7 @@ export function Play(props: Props) {
                   key={key}
                   className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}`}`}
                   data-k={key.length === 1 ? key : undefined}
-                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Enter' : key}
+                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' : key}
                   onPointerDown={(e) => {
                     e.preventDefault();
                     press(key);
@@ -887,7 +887,7 @@ interface FloorMeterProps {
 
 function FloorMeter({ goal, solved, bonus, rival, lengths }: FloorMeterProps) {
   return (
-    <div className="floor-meter" aria-label={`${solved} of ${goal} floors`}>
+    <div className="floor-meter" role="img" aria-label={`${solved} of ${goal} floors`}>
       {Array.from({ length: goal }, (_, i) => (
         <i
           key={i}
