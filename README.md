@@ -6,7 +6,7 @@ Two word-guessing games, built for speed and bragging rights.
 
 ## Tower City (the level map)
 
-500 levels on a winding map that climbs upward through ten districts (Sandbox Square, Brick Lane, Glass Heights, Neon Row…). Each level is a fixed tower with the same words for everyone; the first 40 teach (3 floors growing to 7), later ones vary in shape (4–7 floors, up, down or zig-zag) and every 25th is a seven-floor boss. Twists come more often as you go: ⏳ Tight (5 guesses), 💪 No power-ups, 🧠 Hard.
+500 levels on a winding map that climbs upward through ten districts (Sandbox Square, Brick Lane, Glass Heights, Neon Row…). Each level is a fixed tower with the same words for everyone; the first 40 teach (3 floors growing to 6), later ones vary in shape (4–7 floors, up, down or zig-zag) and the longest word grows with the city (8 letters until level 75, then 9). Every fifth level is a short breather and every 25th is a boss: the full 3-to-9 climb. Twists come more often as you go, never on bosses or breathers: ⏳ Tight (5 guesses), 💪 No power-ups, 🧠 Hard.
 
 - **Stars:** 3★ for averaging 3.5 guesses a floor or fewer, 2★ for 4.5 or fewer, 1★ otherwise; power-ups cost a star. Coins pay out for a first clear and for each new star.
 - **Lives:** 5, one spent to start a level and refunded when you clear it; they refill one every 20 minutes, or all at once for 🪙120.
