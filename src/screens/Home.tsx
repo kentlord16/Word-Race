@@ -114,6 +114,7 @@ export function Home(props: HomeProps) {
           <span className="sr-only">Level</span>
           <i>{levelOf(saved.xp).level}</i>
           <span>{levelOf(saved.xp).title}</span>
+          <span className="sr-only">: open your profile</span>
         </button>
       </div>
 

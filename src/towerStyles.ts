@@ -14,7 +14,7 @@ export interface TowerStyle {
 export const TOWER_STYLES: TowerStyle[] = [
   {
     id: 'tower-candy',
-    name: 'Candy',
+    name: 'Rainbow',
     price: 0,
     blurb: 'The classic rainbow stack',
     bricks: ['#2be0ae', '#ffd84d', '#ffab2e', '#ff5fa2', '#b99cff', '#7fd4ff'],

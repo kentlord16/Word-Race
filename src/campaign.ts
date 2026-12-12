@@ -50,7 +50,8 @@ export const districtOf = (n: number) => DISTRICTS[Math.floor((n - 1) / LEVELS_P
 
 /**
  * Level n. The first 40 levels teach: floors grow from 3 to 6, climbing one
- * letter at a time. After that, levels vary in shape (4–7 floors), order (up,
+ * letter at a time. After that, levels vary in shape (4–6 floors until level
+ * 75, then up to 7), order (up,
  * down or zig-zag) and twists, which come more often district by district. The
  * longest word grows with the city: up to 8 letters until level 75, then 9, and
  * past level 150 every climb reaches 8 or 9. Every fifth level is a breather

@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
 import { THEMES, type Theme } from '../themes';
-import { TOWER_STYLES, type TowerStyle } from '../towerStyles';
+import { TOWER_STYLES, type TowerStyle, styleOf } from '../towerStyles';
 import { type Saved } from '../store';
 import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
 import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
@@ -156,7 +156,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
       <ul className="theme-grid">
         {TOWER_STYLES.map((t) => {
           const owned = t.price === 0 || saved.owned.includes(t.id);
-          const equipped = saved.towerStyle === t.id;
+          const equipped = styleOf(saved.towerStyle).id === t.id;
           const short = t.price - saved.coins;
           return (
             <li key={t.id} className={`theme-card style-card${equipped ? ' equipped' : ''}`}>
