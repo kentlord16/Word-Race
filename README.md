@@ -4,6 +4,13 @@
 
 Two word-guessing games, built for speed and bragging rights.
 
+## Tower City (the level map)
+
+500 levels on a winding map that climbs upward through ten districts (Sandbox Square, Brick Lane, Glass Heights, Neon Row…). Each level is a fixed tower with the same words for everyone; the first 40 teach (3 floors growing to 7), later ones vary in shape (4–7 floors, up, down or zig-zag) and every 25th is a seven-floor boss. Twists come more often as you go: ⏳ Tight (5 guesses), 💪 No power-ups, 🧠 Hard.
+
+- **Stars:** 3★ for averaging 3.5 guesses a floor or fewer, 2★ for 4.5 or fewer, 1★ otherwise; power-ups cost a star. Coins pay out for a first clear and for each new star.
+- **Lives:** 5, one spent to start a level and refunded when you clear it; they refill one every 20 minutes, or all at once for 🪙120.
+
 ## Modes
 
 - **🏗️ Daily tower** (the main event): climb 7 floors, one word each, from 3 letters up to 9. No clock — come back whenever you like; progress saves after every guess. Miss a word and the tower falls. Same words for everyone each day.
@@ -95,6 +102,7 @@ src/screens/       one file per screen: Home, Rewards, Profile, Shop, Results; s
 src/shareCard.ts   the picture attached when sharing
 src/store.ts       what's saved on the device
 src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
+src/campaign.ts    Tower City: level generation, stars, lives (tested)
 src/levels.ts      XP and levels (tested)
 src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/missions.ts    daily missions (tested)

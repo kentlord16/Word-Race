@@ -30,8 +30,9 @@ export function NextTowerIn() {
   return <b>{mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}</b>;
 }
 
-export const TABS: { name: 'home' | 'rewards' | 'badges' | 'shop'; icon: string; label: string }[] = [
+export const TABS: { name: 'home' | 'city' | 'rewards' | 'badges' | 'shop'; icon: string; label: string }[] = [
   { name: 'home', icon: '🎮', label: 'Play' },
+  { name: 'city', icon: '🏙️', label: 'City' },
   { name: 'rewards', icon: '🎁', label: 'Rewards' },
   { name: 'badges', icon: '🏅', label: 'Profile' },
   { name: 'shop', icon: '🛍️', label: 'Shop' },

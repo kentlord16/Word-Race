@@ -1,0 +1,145 @@
+// Tower City: the level map. Hundreds of towers, each a fixed climb with the
+// same words for everyone, getting longer and harder as the city grows. Levels
+// are worth 1–3 stars, and playing them costs lives that refill over time.
+import { type Board, DAILY_FLOORS, baseGuesses } from './game';
+
+export const LEVEL_COUNT = 500;
+
+export type Twist = 'none' | 'tight' | 'pure' | 'hard';
+
+export interface Level {
+  n: number;
+  /** Word length of each floor, bottom to top. */
+  lengths: number[];
+  /** A rule that makes this level different. */
+  twist: Twist;
+  /** Fewer guesses per word ('tight' levels). */
+  guessCap?: number;
+  district: number;
+}
+
+export const TWISTS: Record<Twist, { icon: string; name: string; help: string }> = {
+  none: { icon: '', name: '', help: '' },
+  tight: { icon: '⏳', name: 'Tight', help: 'Only 5 guesses a word' },
+  pure: { icon: '💪', name: 'No power-ups', help: 'Power-ups are switched off' },
+  hard: { icon: '🧠', name: 'Hard', help: 'Revealed letters must be used' },
+};
+
+export const DISTRICTS = [
+  { name: 'Sandbox Square', icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'] },
+  { name: 'Brick Lane', icon: '🧱', sky: ['#ff9a6b', '#a44be0'] },
+  { name: 'Garden Gate', icon: '🌷', sky: ['#3ddc84', '#6a3df0'] },
+  { name: 'Glass Heights', icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'] },
+  { name: 'Neon Row', icon: '🌃', sky: ['#ff4fd8', '#2a1080'] },
+  { name: 'Harbour Lights', icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
+  { name: 'Sky Gardens', icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'] },
+  { name: 'Cloud Nine', icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'] },
+  { name: 'Starlight Spire', icon: '✨', sky: ['#1c1060', '#070b2e'] },
+  { name: 'Golden Summit', icon: '👑', sky: ['#ffd34d', '#b8860b'] },
+];
+export const LEVELS_PER_DISTRICT = 25;
+
+/** A small integer hash, so level properties don't repeat in a short cycle. */
+function mix(n: number, salt: number): number {
+  let h = Math.imul(n ^ (salt * 0x9e3779b9), 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+export const districtOf = (n: number) => DISTRICTS[Math.floor((n - 1) / LEVELS_PER_DISTRICT) % DISTRICTS.length];
+
+/**
+ * Level n. The first 40 levels teach: floors grow from 3 to 7, climbing one
+ * letter at a time. After that, levels vary in shape (4–7 floors, weighted to
+ * longer words), order (up, down or zig-zag) and twists, which come more often
+ * district by district. Every 25th level is a seven-floor boss.
+ */
+export function levelFor(n: number): Level {
+  const district = Math.floor((n - 1) / LEVELS_PER_DISTRICT);
+  const boss = n % LEVELS_PER_DISTRICT === 0;
+  let lengths: number[];
+  if (boss) {
+    lengths = [3, 4, 5, 6, 7, 8, 9];
+  } else if (n <= 40) {
+    const floors = Math.min(DAILY_FLOORS, 3 + Math.floor((n - 1) / 10));
+    const wobble = n <= 10 ? 0 : [0, 1, 0, 0, 1, 0, 1, 0][n % 8];
+    const start = Math.min(9 - floors + 1, 3 + wobble);
+    lengths = Array.from({ length: floors }, (_, i) => start + i);
+  } else {
+    const floors = 4 + (mix(n, 1) % 4); // 4..7
+    const top = Math.max(floors + 2, 8 + (mix(n, 2) % 2)); // ends at 8 or 9, never below 3 at the bottom
+    const up = Array.from({ length: floors }, (_, i) => top - floors + 1 + i);
+    const shape = mix(n, 3) % 4; // 0 and 3: up, 1: down, 2: zig-zag
+    lengths =
+      shape === 1
+        ? [...up].reverse()
+        : shape === 2
+          ? up.map((_, i) => (i % 2 ? up[up.length - 1 - Math.floor(i / 2)] : up[Math.floor(i / 2)]))
+          : up;
+  }
+  // Twists start at level 10 and come more often further into the city.
+  const every = Math.max(2, 5 - Math.floor(district / 2));
+  let twist: Twist = 'none';
+  if (n >= 10 && n % every === 0) twist = (['tight', 'pure', 'hard'] as const)[Math.floor(n / every) % 3];
+  return { n, lengths, twist, guessCap: twist === 'tight' ? 5 : undefined, district };
+}
+
+/** Guesses a word on this level gets before power-ups. */
+export const levelGuesses = (level: Level, length: number) => Math.min(level.guessCap ?? 99, baseGuesses(length));
+
+/**
+ * Stars for a cleared level: 3 for an average of 3.5 guesses a floor or fewer,
+ * 2 for 4.5 or fewer, else 1. Using power-ups costs a star (never below 1).
+ */
+export function starsFor(boards: Board[], powersUsed: number): number {
+  const solved = boards.filter((b) => b.solved);
+  if (!solved.length) return 0;
+  const avg = solved.reduce((n, b) => n + b.guesses, 0) / solved.length;
+  const stars = avg <= 3.5 ? 3 : avg <= 4.5 ? 2 : 1;
+  return Math.max(1, stars - (powersUsed > 0 ? 1 : 0));
+}
+
+/** Coins for clearing a level: a first-clear bonus plus 10 for each new star. */
+export function levelCoins(n: number, stars: number, previousStars: number): number {
+  const first = previousStars === 0 ? 20 + (n % LEVELS_PER_DISTRICT === 0 ? 100 : 0) : 0;
+  return first + 10 * Math.max(0, stars - previousStars);
+}
+
+// --- Lives: playing a level costs one; they refill over time. ---
+
+export const MAX_LIVES = 5;
+export const LIFE_REFILL_MS = 20 * 60_000;
+export const LIFE_PRICE = 120;
+
+export interface Lives {
+  lives: number;
+  /** When the next life arrives (ms), if not full. */
+  nextAt: number;
+}
+
+/** Lives as of `now`, adding any that refilled since. */
+export function livesNow({ lives, nextAt }: Lives, now: number): Lives {
+  if (lives >= MAX_LIVES) return { lives, nextAt: 0 };
+  let l = lives;
+  let at = nextAt || now + LIFE_REFILL_MS;
+  while (l < MAX_LIVES && now >= at) {
+    l++;
+    at += LIFE_REFILL_MS;
+  }
+  return { lives: l, nextAt: l >= MAX_LIVES ? 0 : at };
+}
+
+/** Spend a life (to start a level). Returns null if there are none. */
+export function spendLife(state: Lives, now: number): Lives | null {
+  const cur = livesNow(state, now);
+  if (cur.lives <= 0) return null;
+  const lives = cur.lives - 1;
+  return { lives, nextAt: cur.nextAt || now + LIFE_REFILL_MS };
+}
+
+/** Give a life back (a level was cleared, or one was bought or earned). */
+export function addLife(state: Lives, now: number, n = 1): Lives {
+  const cur = livesNow(state, now);
+  const lives = Math.min(MAX_LIVES, cur.lives + n);
+  return { lives, nextAt: lives >= MAX_LIVES ? 0 : cur.nextAt };
+}

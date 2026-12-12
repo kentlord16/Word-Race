@@ -12,7 +12,6 @@ import {
   type Result,
   TOWER_LENGTHS,
   baseGuesses,
-  guessesAllowed,
   lengthFor,
   hardModeProblem,
   letterMarks,
@@ -85,6 +84,12 @@ interface Props {
   shieldReady?: boolean;
   /** Hard mode: revealed letters must be used. */
   hard?: boolean;
+  /** Tower City level: its floor lengths, a guess cap ('tight'), and whether power-ups are off ('pure'). */
+  lengths?: readonly number[];
+  guessCap?: number;
+  noPowers?: boolean;
+  /** A label for the board info line, e.g. "Level 12". */
+  levelLabel?: string;
   /** Brand-new player: coach them through the first word. */
   coach?: boolean;
   onCoachDone?: () => void;
@@ -139,9 +144,10 @@ export function Play(props: Props) {
   const solvedCount = boards.filter((b) => b.solved).length;
   const boardRef = useRef<HTMLDivElement>(null);
   const [bonusBanner, setBonusBanner] = useState<string | null>(null);
-  const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards);
-  const rows = guessesAllowed(answer.length, boost);
-  const baseRows = baseGuesses(answer.length);
+  const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards, props.lengths);
+  // A level can cap guesses ('tight'); the Extra power-up still adds one.
+  const baseRows = Math.min(props.guessCap ?? 99, baseGuesses(answer.length));
+  const rows = baseRows + (boost.extra ? 1 : 0);
   const timeUp = timed && left <= 0;
   const running = count === 0 && !timeUp && !paused;
   const playable = running && !outcome;
@@ -149,7 +155,7 @@ export function Play(props: Props) {
   // Fetch this length's dictionary, and the next one up, ahead of need.
   useEffect(() => {
     void loadLength(answer.length);
-    if (tower) void loadLength(lengthFor(kind, solvedCount + 1));
+    if (tower) void loadLength(props.lengths ? props.lengths[Math.min(solvedCount + 1, props.lengths.length - 1)] : lengthFor(kind, solvedCount + 1));
   }, [answer.length, kind, tower, solvedCount]);
 
   // When the current word appeared, and when a timed game's clock runs out — for badges like Speed Demon.
@@ -181,7 +187,7 @@ export function Play(props: Props) {
   }
 
   // Long words arrive with their seventh row a beat after the board is dealt.
-  const freshLongWord = !outcome && guesses.length === 0 && baseGuesses(answer.length) > 6;
+  const freshLongWord = !outcome && guesses.length === 0 && baseRows > 6;
   // Changes when a new board is dealt (not when the last one ends).
   const dealt = boards.length + (outcome ? 0 : 1);
   useEffect(() => {
@@ -518,7 +524,13 @@ export function Play(props: Props) {
             {clock(left)}
           </div>
         ) : (
-          <FloorMeter goal={goal ?? TOWER_LENGTHS.length} solved={solvedCount} bonus={props.bonusFloor} rival={props.target?.rival ? props.target : undefined} />
+          <FloorMeter
+            goal={goal ?? TOWER_LENGTHS.length}
+            solved={solvedCount}
+            bonus={props.bonusFloor}
+            rival={props.target?.rival ? props.target : undefined}
+            lengths={props.lengths}
+          />
         )}
 
         <div className="solved-count" aria-label={`${solvedCount} ${label}`}>
@@ -541,10 +553,11 @@ export function Play(props: Props) {
         <p className="board-info">
           {tower ? (
             <>
+              {props.levelLabel && <>{props.levelLabel} · </>}
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
               {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor"> · ⭐ bonus floor</em>}
-              {rows > 6 && <em> · {rows} guesses</em>}
+              {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
             </>
           ) : (
             <>
@@ -660,7 +673,7 @@ export function Play(props: Props) {
       </section>
 
       <div className="subbar">
-        <div className="powers" role="group" aria-label="Power-ups, one of each per game">
+        <div className="powers" role="group" aria-label="Power-ups, one of each per game" hidden={props.noPowers}>
           {POWER_UPS.map((p) => {
             const used = powers.includes(p.id);
             const gone = used && bought.includes(p.id);
@@ -829,7 +842,15 @@ export function Play(props: Props) {
 }
 
 /** The daily climb at a glance: one brick per floor, wider as the words get longer. */
-function FloorMeter({ goal, solved, bonus, rival }: { goal: number; solved: number; bonus?: number; rival?: { label: string; score: number } }) {
+interface FloorMeterProps {
+  goal: number;
+  solved: number;
+  bonus?: number;
+  rival?: { label: string; score: number };
+  lengths?: readonly number[];
+}
+
+function FloorMeter({ goal, solved, bonus, rival, lengths }: FloorMeterProps) {
   return (
     <div className="floor-meter" aria-label={`${solved} of ${goal} floors`}>
       {Array.from({ length: goal }, (_, i) => (
@@ -837,7 +858,7 @@ function FloorMeter({ goal, solved, bonus, rival }: { goal: number; solved: numb
           key={i}
           className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}${rival && i === rival.score - 1 ? ' rival' : ''}`}
           title={rival && i === rival.score - 1 ? `${rival.label} reached here` : undefined}
-          style={{ '--w': TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
+          style={{ '--w': lengths?.[i] ?? TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
         />
       ))}
     </div>

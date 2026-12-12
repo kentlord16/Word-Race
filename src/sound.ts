@@ -62,6 +62,12 @@ export const sfx = {
     play([[110, 0, 0.18, 0.14, 'sine'], [80, 0.02, 0.22, 0.1, 'triangle'], [1568, 0.06, 0.25, 0.06, 'triangle'], [2093, 0.12, 0.3, 0.05, 'triangle']]);
     buzz([10, 30, 50]);
   },
+  /** One star landing on a cleared level; each one rings higher. */
+  star: (n: number) => {
+    const f = [1047, 1319, 1568][n - 1] ?? 1568;
+    play([[f, 0, 0.18, 0.09], [f * 2, 0.05, 0.25, 0.05, 'triangle']]);
+    buzz(25);
+  },
   /** A badge unlocked: a sparkly arpeggio. */
   badge: () => {
     play([1319, 1568, 1976, 2637].map((f, i) => [f, i * 0.07, 0.3, 0.06, 'triangle'] as [number, number, number, number, OscillatorType]));

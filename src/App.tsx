@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   type Challenge,
   DAILY_FLOORS,
+  goalOf,
   DAILY_RACE_MINUTES,
   type Kind,
   type Minutes,
@@ -34,6 +35,8 @@ import {
   openMystery,
   WELCOME_BACK_COINS,
 } from './rewards';
+import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, levelCoins, levelFor, spendLife, starsFor } from './campaign';
+import { City } from './screens/City';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
@@ -48,7 +51,8 @@ import { Done } from './screens/Results';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number }
+  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number }
+  | { name: 'city' }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[] }
   | { name: 'badges' }
   | { name: 'rewards' }
@@ -178,6 +182,18 @@ export function App() {
     setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes: kind === 'tower' ? null : (minutes ?? saved.minutes), challenge: from });
   }
 
+  /** Start a Tower City level: costs a life (refunded if you clear it). */
+  function startLevel(n: number): boolean {
+    const spent = spendLife(saved.city, Date.now());
+    if (!spent) {
+      setScreen({ name: 'city' });
+      return false;
+    }
+    setSaved((s) => ({ ...s, city: { ...s.city, ...spent } }));
+    setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n });
+    return true;
+  }
+
   function startDaily(kind: Kind) {
     setScreen({
       name: 'play',
@@ -204,13 +220,27 @@ export function App() {
     const shieldUsed = dailyTower && score.solved < DAILY_FLOORS && saved.shields > 0 && streakOf(saved.history, today) > 0;
     const [missionsAfter, completed] = addToMissions(missions, result);
     const xp = xpForGame(result, won);
-    const coins = coinsForGame(result, won);
+    const baseCoins = coinsForGame(result, won);
+    // A cleared level: stars, a coin reward for new stars, and the life back.
+    const levelN = result.level;
+    const cleared = !!levelN && score.solved >= goalOf(result);
+    const prevStars = levelN ? (saved.city.stars[levelN] ?? 0) : 0;
+    const levelPay = cleared ? levelCoins(levelN!, result.stars ?? 1, prevStars) : 0;
+    const coins = levelPay
+      ? { total: baseCoins.total + levelPay, parts: [...baseCoins.parts, { label: prevStars ? 'New stars' : 'Level clear', coins: levelPay }] }
+      : baseCoins;
     const next: Saved = {
       ...saved,
+      ...(cleared && {
+        city: {
+          ...addLife(saved.city, Date.now()),
+          stars: { ...saved.city.stars, [levelN!]: Math.max(prevStars, result.stars ?? 1) },
+        },
+      }),
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
       missions: missionsAfter,
-      ...(result.kind === 'tower' && !result.daily && { anytimeTower: null }),
+      ...(result.kind === 'tower' && !result.daily && !result.level && { anytimeTower: null }),
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -238,7 +268,7 @@ export function App() {
     const reached = Array.from({ length: toLevel - fromLevel }, (_, i) => fromLevel + 1 + i);
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
-    if (!(dailyTower && score.solved < DAILY_FLOORS)) sfx.finish();
+    if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
     setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed });
   }
 
@@ -252,7 +282,8 @@ export function App() {
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
-    const anytime = climb && !screen.daily;
+    const anytime = climb && !screen.daily && !screen.level;
+    const lv = screen.level ? levelFor(screen.level) : null;
     const resume = dailyTower
       ? saved.dailyTower?.day === screen.daily
         ? saved.dailyTower
@@ -269,7 +300,11 @@ export function App() {
         kind={screen.kind}
         seed={screen.seed}
         minutes={screen.minutes}
-        goal={climb ? DAILY_FLOORS : undefined}
+        goal={lv ? lv.lengths.length : climb ? DAILY_FLOORS : undefined}
+        lengths={lv?.lengths}
+        guessCap={lv?.guessCap}
+        noPowers={lv?.twist === 'pure'}
+        levelLabel={lv ? `Level ${lv.n}` : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
         resume={fresh ?? undefined}
@@ -282,7 +317,12 @@ export function App() {
               ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
               : undefined
         }
-        onDone={(result) => finish({ ...result, daily: screen.daily }, screen.challenge)}
+        onDone={(result) => {
+          if (!lv) return finish({ ...result, daily: screen.daily }, screen.challenge);
+          const r = { ...result, level: lv.n, floors: lv.lengths };
+          const done = scoreOf(r).solved >= lv.lengths.length;
+          finish({ ...r, stars: done ? starsFor(r.boards, r.powers.length) : 0 }, null);
+        }}
         onQuit={() => setScreen({ name: 'home' })}
         sound={saved.sound}
         onToggleSound={() => update({ sound: !saved.sound })}
@@ -299,7 +339,7 @@ export function App() {
               ? { label: 'Best', score: saved.best[bestKey('race', screen.minutes)].solved, rival: false }
               : undefined
         }
-        hard={saved.hardMode}
+        hard={saved.hardMode || lv?.twist === 'hard'}
         coach={!saved.seenTutorial}
         onCoachDone={() => update({ seenTutorial: true })}
         showPowerTip={!saved.seenPowerTip}
@@ -327,9 +367,18 @@ export function App() {
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
         againLabel={
+          result.level
+            ? scoreOf(result).solved >= goalOf(result)
+              ? `Next level · ❤️`
+              : 'Try again · ❤️'
+            : 
           result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
         }
-        onAgain={() => start(result.kind, againMinutes)}
+        onAgain={() =>
+          result.level
+            ? startLevel(scoreOf(result).solved >= goalOf(result) ? Math.min(LEVEL_COUNT, result.level + 1) : result.level)
+            : start(result.kind, againMinutes)
+        }
         onHome={() => setScreen({ name: 'home' })}
       />
     );
@@ -357,6 +406,21 @@ export function App() {
         lastSpin: today,
       };
     });
+
+  if (screen.name === 'city') {
+    return (
+      <City
+        saved={saved}
+        onPlay={startLevel}
+        onBuyLives={() => {
+          if (saved.coins < LIFE_PRICE) return;
+          sfx.power();
+          setSaved((s) => ({ ...s, coins: s.coins - LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), MAX_LIVES) } }));
+        }}
+        tabs={tabs}
+      />
+    );
+  }
 
   if (screen.name === 'rewards') {
     return <Rewards saved={saved} today={today} missions={missions} onClaim={claimMission} onSpin={onSpin} tabs={tabs} />;
@@ -410,6 +474,7 @@ export function App() {
     <Home
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
+      onCity={() => setScreen({ name: 'city' })}
       onShop={() => setScreen({ name: 'shop' })}
       onWelcome={() => {
         sfx.chest('epic');

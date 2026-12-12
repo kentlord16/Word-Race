@@ -157,7 +157,7 @@ export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceH
       for (const b of solved) d[Math.min(8, b.guesses)]++;
       return d;
     })(),
-    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && score.solved >= DAILY_FLOORS ? 1 : 0),
+    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && !result.level && score.solved >= DAILY_FLOORS ? 1 : 0),
     towerWins: stats.towerWins + (result.kind === 'tower' && challenge && compareScores(score, challenge) > 0 ? 1 : 0),
   };
 }

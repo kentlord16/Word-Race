@@ -1,6 +1,6 @@
 // A picture of a result for sharing: the tower as coloured bricks (no letters,
 // so a friend playing the same words isn't spoiled), or a race's row of squares.
-import { DAILY_FLOORS, type Result, scoreOf } from './game';
+import { type Result, goalOf, scoreOf } from './game';
 
 const W = 1080;
 const H = 1350;
@@ -73,13 +73,14 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     ctx.fill();
     text(ctx, ch, x + tile / 2, 128, 60, '#1d0f52');
   });
-  text(ctx, result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Tower · Race', W / 2, 232, 44, '#ffd84d', 600);
+  text(ctx, result.level ? `Level ${result.level}` : result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Tower · Race', W / 2, 232, 44, '#ffd84d', 600);
 
   // The score.
-  const big = tower ? `${solved}/${DAILY_FLOORS}` : String(solved);
+  const goal = goalOf(result);
+  const big = tower ? `${solved}/${goal}` : String(solved);
   text(ctx, big, W / 2, 340, 150, '#2be0ae');
   const line = tower
-    ? solved >= DAILY_FLOORS
+    ? solved >= goal
       ? result.powers.length === 0
         ? 'Flawless climb!'
         : 'Reached the top!'
@@ -92,7 +93,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     const floorH = 64;
     const baseY = 1130;
     const solvedBoards = result.boards.filter((b) => b.solved);
-    for (let i = 0; i < DAILY_FLOORS; i++) {
+    for (let i = 0; i < goal; i++) {
       const y = baseY - (i + 1) * (floorH + 10);
       const w = 560;
       const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
@@ -120,7 +121,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
         ctx.stroke();
       }
     }
-    if (solved >= DAILY_FLOORS) text(ctx, '🚩', W / 2, baseY - DAILY_FLOORS * (floorH + 10) - 50, 80, '#fff', 400);
+    if (solved >= goal) text(ctx, '🚩', W / 2, baseY - goal * (floorH + 10) - 50, 80, '#fff', 400);
     // Ground.
     ctx.fillStyle = '#146b3d';
     roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);

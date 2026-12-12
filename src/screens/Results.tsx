@@ -2,7 +2,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import {
   type Board,
   type Challenge,
-  DAILY_FLOORS,
+  floorsOf,
+  goalOf,
   type Result,
   type Score,
   TOWER_LENGTHS,
@@ -60,9 +61,11 @@ export function Done(props: DoneProps) {
   const tower = result.kind === 'tower';
   const dailyTower = tower && !!result.daily;
   // Every tower is a climb to the top now: daily or anytime.
-  const top = tower && score.solved >= DAILY_FLOORS;
+  const goal = goalOf(result);
+  const top = tower && score.solved >= goal;
   // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
-  const challengeable = !result.daily;
+  // Levels are the same for everyone too (and a challenge link can't carry their floor lengths).
+  const challengeable = !result.daily && !result.level;
 
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
@@ -72,7 +75,11 @@ export function Done(props: DoneProps) {
       : versus < 0
         ? `${rival} takes it`
         : 'Dead heat!'
-    : tower
+    : result.level
+      ? top
+        ? `Level ${result.level} cleared!`
+        : `Level ${result.level} — the tower fell`
+      : tower
       ? top
         ? result.powers.length === 0
           ? '🏆 Flawless climb!'
@@ -87,6 +94,14 @@ export function Done(props: DoneProps) {
           : result.endedEarly
             ? 'Ended early'
             : "Time's up!";
+
+  // Ring a chime as each star pops in on a cleared level.
+  useEffect(() => {
+    if (!result.level || !top) return;
+    const ts = Array.from({ length: result.stars ?? 0 }, (_, i) => setTimeout(() => sfx.star(i + 1), 650 + (i + 1) * 280));
+    return () => ts.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Enter plays again — but not in the first moments, when a player still
   // typing as the clock hit zero would skip straight past their score.
@@ -167,9 +182,18 @@ export function Done(props: DoneProps) {
       </button>
       {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0) && <Confetti big={top} />}
       <p className="eyebrow">{headline}</p>
+      {result.level && top && (
+        <div className="level-stars" aria-label={`${result.stars} of 3 stars`}>
+          {[1, 2, 3].map((n) => (
+            <i key={n} className={n <= (result.stars ?? 0) ? 'on' : ''} style={{ '--n': n } as CSSProperties}>
+              ★
+            </i>
+          ))}
+        </div>
+      )}
       <div className="big-score">
         {shown}
-        {tower && <small>/{DAILY_FLOORS}</small>}
+        {tower && <small>/{goal}</small>}
       </div>
       <p className="score-line">
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
@@ -219,7 +243,7 @@ export function Done(props: DoneProps) {
         </p>
       )}
 
-      {tower && <TowerView boards={result.boards} goal={DAILY_FLOORS} />}
+      {tower && <TowerView boards={result.boards} goal={goal} lengths={floorsOf(result)} />}
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
@@ -383,14 +407,14 @@ export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', '
  * The tower you built: one floor per solved word, newest on top. A daily tower
  * also shows the floor it fell on and the floors still to climb.
  */
-export function TowerView({ boards, goal }: { boards: Board[]; goal?: number }) {
+export function TowerView({ boards, goal, lengths }: { boards: Board[]; goal?: number; lengths?: readonly number[] }) {
   const floors = boards.filter((b) => b.solved);
   const fellOn = goal ? boards.find((b) => !b.solved) : undefined;
   type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
   const slots: Slot[] = floors.map((b, n) => ({ word: b.word, kind: 'built', n, len: b.word.length }));
   if (goal) {
     if (fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
-    while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: TOWER_LENGTHS[slots.length] });
+    while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: lengths?.[slots.length] ?? TOWER_LENGTHS[slots.length] });
   }
   const shown = goal ? slots : slots.slice(-7);
   // The highest built floor wears the roof; a tower climbed to the top flies a flag.

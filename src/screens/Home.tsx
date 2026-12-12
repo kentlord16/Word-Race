@@ -18,6 +18,8 @@ import { nextStreakTarget } from '../badges';
 import { levelOf } from '../levels';
 import { POWER_PRICE, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
+import { LEVEL_COUNT } from '../campaign';
+import { unlockedLevel } from './City';
 import { KIND_INFO, dateOf, NextTowerIn } from './shared';
 
 export function Logo() {
@@ -46,6 +48,7 @@ export interface HomeProps {
   onStart: (kind: Kind, minutes: Minutes | null, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
+  onCity: () => void;
   onShop: () => void;
   onResumeAnytime: () => void;
   onWelcome: () => void;
@@ -146,6 +149,19 @@ export function Home(props: HomeProps) {
           🎉 <b>Both dailies done!</b> Fresh ones in <NextTowerIn />. Play an anytime tower or a race meanwhile.
         </p>
       )}
+
+      <button className="city-card" onClick={props.onCity}>
+        <span className="city-skyline" aria-hidden="true">
+          🏙️
+        </span>
+        <span className="daily-text">
+          <strong>Tower City · Level {unlockedLevel(saved.city.stars)}</strong>
+          <small>
+            ⭐ {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)} stars · {LEVEL_COUNT} levels to climb
+          </small>
+        </span>
+        <span className="spin-go">PLAY</span>
+      </button>
 
       <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} shields={saved.shields} />
 

@@ -1,0 +1,225 @@
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  DISTRICTS,
+  LEVELS_PER_DISTRICT,
+  LEVEL_COUNT,
+  LIFE_PRICE,
+  MAX_LIVES,
+  TWISTS,
+  districtOf,
+  levelFor,
+  livesNow,
+} from '../campaign';
+import { type Saved } from '../store';
+import { useFocusTrap } from '../useFocusTrap';
+
+/** The highest level you can play: one past the furthest cleared. */
+export const unlockedLevel = (stars: Record<number, number>) => {
+  let n = 1;
+  while (stars[n]) n++;
+  return Math.min(n, LEVEL_COUNT);
+};
+
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** Lives with a live countdown to the next one. */
+export function LivesPill({ saved, now }: { saved: Saved; now: number }) {
+  const { lives, nextAt } = livesNow(saved.city, now);
+  return (
+    <span className="lives-pill" aria-label={`${lives} of ${MAX_LIVES} lives${nextAt ? `, next in ${mmss(nextAt - now)}` : ''}`}>
+      ❤️ <b>{lives}</b>
+      {nextAt ? <small>{mmss(nextAt - now)}</small> : <small>full</small>}
+    </span>
+  );
+}
+
+/** Re-render every second, for countdowns. */
+export function useNow() {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+interface CityProps {
+  saved: Saved;
+  onPlay: (n: number) => void;
+  onBuyLives: () => void;
+  onAdLife?: () => void;
+  tabs: ReactNode;
+}
+
+/** Tower City: the level map, climbing upward, district by district. */
+export function City({ saved, onPlay, onBuyLives, onAdLife, tabs }: CityProps) {
+  const now = useNow();
+  const unlocked = unlockedLevel(saved.city.stars);
+  const last = Math.min(LEVEL_COUNT, unlocked + 12);
+  const totalStars = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
+  const [open, setOpen] = useState<number | null>(null);
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: 'center' });
+  }, []);
+
+  const nodes: ReactNode[] = [];
+  for (let n = 1; n <= last; n++) {
+    if ((n - 1) % LEVELS_PER_DISTRICT === 0) {
+      const d = districtOf(n);
+      nodes.push(
+        <li key={`d${n}`} className="district" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
+          <span aria-hidden="true">{d.icon}</span> {d.name}
+          <small>
+            Levels {n}–{n + LEVELS_PER_DISTRICT - 1}
+          </small>
+        </li>,
+      );
+    }
+    const stars = saved.city.stars[n] ?? 0;
+    const locked = n > unlocked;
+    const boss = n % LEVELS_PER_DISTRICT === 0;
+    const level = levelFor(n);
+    nodes.push(
+      <li key={n} className="node-row" style={{ '--x': `${Math.sin(n * 0.8) * 5.5}rem` } as CSSProperties}>
+        <button
+          ref={n === unlocked ? current : undefined}
+          className={`node${stars ? ' done' : ''}${n === unlocked ? ' current' : ''}${locked ? ' locked' : ''}${boss ? ' boss' : ''}`}
+          onClick={() => !locked && setOpen(n)}
+          disabled={locked}
+          aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} stars` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
+        >
+          {boss && <i className="crown" aria-hidden="true">👑</i>}
+          {locked ? '🔒' : n}
+          {level.twist !== 'none' && !locked && (
+            <i className="twist" aria-hidden="true">
+              {TWISTS[level.twist].icon}
+            </i>
+          )}
+        </button>
+        {!locked && (
+          <span className="node-stars" aria-hidden="true">
+            {[1, 2, 3].map((s) => (
+              <i key={s} className={s <= stars ? 'on' : ''}>
+                ★
+              </i>
+            ))}
+          </span>
+        )}
+      </li>,
+    );
+  }
+
+  return (
+    <main className="screen city-screen">
+      <header className="city-head">
+        <div>
+          <h1>Tower City</h1>
+          <small>
+            ⭐ {totalStars} · level {unlocked} of {LEVEL_COUNT}
+          </small>
+        </div>
+        <LivesPill saved={saved} now={now} />
+      </header>
+      <ol className="city-path">{nodes}</ol>
+      {open !== null && (
+        <LevelSheet
+          n={open}
+          saved={saved}
+          now={now}
+          onPlay={() => {
+            setOpen(null);
+            onPlay(open);
+          }}
+          onBuyLives={onBuyLives}
+          onAdLife={onAdLife}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {tabs}
+    </main>
+  );
+}
+
+interface LevelSheetProps {
+  n: number;
+  saved: Saved;
+  now: number;
+  onPlay: () => void;
+  onBuyLives: () => void;
+  onAdLife?: () => void;
+  onClose: () => void;
+}
+
+/** A level's details, and the Play button (or how to get a life). */
+export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClose }: LevelSheetProps) {
+  const card = useRef<HTMLDivElement>(null);
+  useFocusTrap(card);
+  const level = levelFor(n);
+  const stars = saved.city.stars[n] ?? 0;
+  const { lives, nextAt } = livesNow(saved.city, now);
+  const d = DISTRICTS[level.district % DISTRICTS.length];
+  const twist = TWISTS[level.twist];
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="pause-card level-card-sheet" ref={card}>
+        <p className="eyebrow">
+          {d.icon} {d.name}
+        </p>
+        <h2 id="level-title">Level {n}</h2>
+        <span className="node-stars big" aria-label={`${stars} of 3 stars`}>
+          {[1, 2, 3].map((s) => (
+            <i key={s} className={s <= stars ? 'on' : ''}>
+              ★
+            </i>
+          ))}
+        </span>
+        <div className="level-floors" aria-label={`${level.lengths.length} floors: ${level.lengths.join(', ')} letters`}>
+          {[...level.lengths].reverse().map((len, i) => (
+            <i key={i} style={{ '--w': len } as CSSProperties}>
+              {len}
+            </i>
+          ))}
+        </div>
+        <p className="muted">
+          {level.lengths.length} floors · {Math.min(...level.lengths)}–{Math.max(...level.lengths)} letters
+          {twist.name && (
+            <>
+              <br />
+              <b>
+                {twist.icon} {twist.name}:
+              </b>{' '}
+              {twist.help}
+            </>
+          )}
+        </p>
+        <p className="muted small">3★ averages 3.5 guesses a floor or fewer, with no power-ups.</p>
+        {lives > 0 ? (
+          <button className="btn primary big" onClick={onPlay} autoFocus>
+            Play · ❤️ 1
+          </button>
+        ) : (
+          <>
+            <p className="out-of-lives">
+              Out of lives — next in <b>{mmss(nextAt - now)}</b>
+            </p>
+            {onAdLife && (
+              <button className="btn primary" onClick={onAdLife} autoFocus>
+                ▶ Watch an ad for a life
+              </button>
+            )}
+            <button className="btn secondary" onClick={onBuyLives} disabled={saved.coins < LIFE_PRICE}>
+              Refill lives · 🪙{LIFE_PRICE}
+            </button>
+          </>
+        )}
+        <button className="btn link" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}

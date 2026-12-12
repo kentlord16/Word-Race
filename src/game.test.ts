@@ -215,6 +215,13 @@ describe('runs and sharing', () => {
     expect(text.indexOf('🟨🟨🟨🟨')).toBeLessThan(text.indexOf('🟩🟩🟩'));
   });
 
+  it('shares a level with its stars', () => {
+    const boards = [3, 4, 5].map((n) => board('x'.repeat(n), true));
+    const text = shareText({ kind: 'tower', seed: 'lvl12', minutes: null, level: 12, floors: [3, 4, 5], stars: 2, powers: [], boards });
+    expect(text).toContain('Word Tower · Level 12');
+    expect(text).toContain('⭐⭐☆ Cleared 3/3 floors!');
+  });
+
   it('crowns a daily tower climbed to the top', () => {
     const boards = DAILY_LENGTHS.map((n) => board('x'.repeat(n), true));
     const text = shareText({ kind: 'tower', seed: 'tower3', minutes: null, daily: 3, powers: [], boards });

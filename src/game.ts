@@ -137,8 +137,10 @@ export interface Board {
 }
 
 /** The word the next board asks for: the next unused word of the right length. */
-export function nextWord(kind: Kind, seed: string, boards: Board[]): string {
-  const length = lengthFor(kind, boards.filter((b) => b.solved).length);
+export function nextWord(kind: Kind, seed: string, boards: Board[], lengths?: readonly number[]): string {
+  const solved = boards.filter((b) => b.solved).length;
+  // A level can set its own floor lengths; otherwise the standard climb.
+  const length = lengths ? lengths[Math.min(solved, lengths.length - 1)] : lengthFor(kind, solved);
   const used = boards.filter((b) => b.word.length === length).length;
   const words = wordsForSeed(seed, length);
   return words[used % words.length];
@@ -152,6 +154,12 @@ export interface Result {
   boards: Board[];
   /** Set when this was a daily game. */
   daily?: number;
+  /** Set when this was a Tower City level. */
+  level?: number;
+  /** A tower's floor lengths, when not the standard 3-to-9 climb (levels). */
+  floors?: readonly number[];
+  /** Stars earned on a cleared level. */
+  stars?: number;
   /** The word on screen when the clock ran out, unsolved. */
   unfinished?: string;
   /** Power-ups used. */
@@ -161,6 +169,10 @@ export interface Result {
   /** The player ended a timed game before the clock ran out. */
   endedEarly?: boolean;
 }
+
+/** The floor lengths of a tower result, and how many floors make the top. */
+export const floorsOf = (r: { floors?: readonly number[] }) => r.floors ?? DAILY_LENGTHS;
+export const goalOf = (r: { floors?: readonly number[] }) => floorsOf(r).length;
 
 export interface Score {
   solved: number;
@@ -359,6 +371,14 @@ export function shareText(result: Result, streak = 0): string {
     // The tower itself, top floor first: one brick per letter.
     const art = floors.map((b, i) => BRICKS[i % BRICKS.length].repeat(b.word.length)).slice(-8).reverse();
     if (floors.length > art.length) art.push('⋮');
+    if (result.level) {
+      const goal = goalOf(result);
+      const line =
+        solved >= goal
+          ? `${'⭐'.repeat(result.stars ?? 1)}${'☆'.repeat(3 - (result.stars ?? 1))} Cleared ${goal}/${goal} floors!`
+          : `Fell on floor ${solved + 1} of ${goal}`;
+      return [`🏙️ Word Tower · Level ${result.level}`, line, ...art, extras, 'Can you beat it?'].join('\n');
+    }
     if (result.daily) {
       const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';
       const line =
