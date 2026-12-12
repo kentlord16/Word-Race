@@ -17,6 +17,7 @@ import {
 import { nextStreakTarget } from '../badges';
 import { levelOf } from '../levels';
 import { type Gift, type GiftCheck } from '../gifts';
+import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor } from '../events';
 import { POWER_PRICE, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
@@ -138,11 +139,13 @@ export function Home(props: HomeProps) {
             💌
           </span>
           <div>
-            <strong>{props.gift.name || 'A friend'} sent you a life!</strong>
+            <strong>{props.gift.check === 'own' ? 'This is your own gift link' : `${props.gift.name || 'A friend'} sent you a life!`}</strong>
             <small>
               {props.gift.check === 'ok'
                 ? 'Use it in Tower City. (Lives full? It comes as coins.)'
-                : props.gift.check === 'collected'
+                : props.gift.check === 'own'
+                  ? 'Send it to a friend — they collect the life.'
+                  : props.gift.check === 'collected'
                   ? "You've collected today's gift. Come back tomorrow for more."
                   : 'This gift has expired. Ask for a fresh one!'}
             </small>
@@ -163,7 +166,7 @@ export function Home(props: HomeProps) {
           </p>
           <p className="muted">{challenge.minutes ? 'Same words. Same clock. Your move.' : 'Same words. No clock. Your move.'}</p>
           {(() => {
-            const r = challenge.name && saved.rivals[challenge.name.trim().toLowerCase()];
+            const r = rivalOf(saved.rivals, challenge.name);
             return r ? (
               <p className="rival-line">
                 Your record vs {r.name}: <b>{r.wins}–{r.losses}</b>

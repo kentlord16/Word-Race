@@ -62,7 +62,8 @@ These need accounts in your name; everything in code is ready to switch on.
    for `remove_ads`/`starter_pack`, and set `clubUntil` from the subscription's expiry.
 4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
 5. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
-6. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`).
+6. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
+   until this is done a friend who has the app collects a gifted life in their *browser's* save, not the app's.
    To have them open the installed app instead, move the site to its own domain and set up Universal Links
    (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
    `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.

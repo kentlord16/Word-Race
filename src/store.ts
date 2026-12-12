@@ -70,6 +70,8 @@ export interface Saved {
   haptics: boolean;
   /** Tower City: best stars per level, and lives. */
   city: CityState;
+  /** A random id for this install, put on gift links so you can't collect your own. */
+  installId: string;
   /** Day numbers a gift-a-life link was last sent, and last collected. */
   giftSent: number;
   giftCollected: number;
@@ -146,6 +148,7 @@ const DEFAULTS: Saved = {
   starterPack: false,
   rivals: {},
   giftSent: 0,
+  installId: '',
   giftCollected: 0,
   clubUntil: 0,
   bonusSpinDay: 0,
@@ -186,7 +189,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
@@ -196,31 +199,56 @@ export function save(saved: Saved) {
 
 // --- Moving progress to another device (until accounts exist) ---
 
+// WT1- codes are gzipped; WT0- codes are plain, for older phones without CompressionStream (iOS before 16.4).
 const CODE_PREFIX = 'WT1-';
+const PLAIN_PREFIX = 'WT0-';
+const canZip = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 
 async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
   const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(stream));
   return new Uint8Array(await out.arrayBuffer());
 }
 
-const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function toB64(bytes: Uint8Array): string {
+  // In slices: spreading a big save into one call can pass too many arguments.
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x2000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x2000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 const fromB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 /** A transfer code holding all progress, to paste into Word Tower on another device. */
 export async function exportCode(): Promise<string> {
   const json = localStorage.getItem(KEY) ?? '{}';
-  const packed = await pipe(new TextEncoder().encode(json), new CompressionStream('gzip'));
-  return CODE_PREFIX + toB64(packed);
+  const bytes = new TextEncoder().encode(json);
+  if (!canZip) return PLAIN_PREFIX + toB64(bytes);
+  return CODE_PREFIX + toB64(await pipe(bytes, new CompressionStream('gzip')));
+}
+
+const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A sanity check before a pasted save replaces this one: the parts the game reads at start-up have the right shape. */
+function looksLikeSave(d: unknown): boolean {
+  if (!isObj(d)) return false;
+  const s = d as Record<string, unknown>;
+  const objects = ['best', 'history', 'stats', 'badges', 'city', 'raceHistory', 'rivals'];
+  const numbers = ['coins', 'xp', 'games', 'solved', 'shields'];
+  if (objects.some((k) => k in s && !isObj(s[k]))) return false;
+  if (numbers.some((k) => k in s && typeof s[k] !== 'number')) return false;
+  if (isObj(s.city) && !isObj((s.city as Record<string, unknown>).stars)) return false;
+  return true;
 }
 
 /** Load progress from a transfer code. Returns false if the code isn't valid. */
 export async function importCode(code: string): Promise<boolean> {
   const clean = code.trim().replace(/\s+/g, '');
-  if (!clean.startsWith(CODE_PREFIX)) return false;
+  const zipped = clean.startsWith(CODE_PREFIX);
+  if (!zipped && !clean.startsWith(PLAIN_PREFIX)) return false;
+  if (zipped && !canZip) return false;
   try {
-    const json = new TextDecoder().decode(await pipe(fromB64(clean.slice(CODE_PREFIX.length)), new DecompressionStream('gzip')));
-    const data = JSON.parse(json);
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
+    const bytes = fromB64(clean.slice(4));
+    const json = new TextDecoder().decode(zipped ? await pipe(bytes, new DecompressionStream('gzip')) : bytes);
+    if (!looksLikeSave(JSON.parse(json))) return false;
     localStorage.setItem(KEY, json);
     return true;
   } catch {

@@ -220,7 +220,7 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
 /** Move progress to a new phone: copy a code here, paste it there. */
 export function Transfer() {
   const [code, setCode] = useState('');
-  const [state, setState] = useState<'idle' | 'copied' | 'pasting' | 'bad'>('idle');
+  const [state, setState] = useState<'idle' | 'copied' | 'pasting' | 'bad' | 'failed'>('idle');
   return (
     <section className="transfer" aria-labelledby="transfer-title">
       <h3 id="transfer-title">Move to a new phone</h3>
@@ -248,17 +248,21 @@ export function Transfer() {
           <button
             className="btn secondary"
             onClick={async () => {
-              const c = await exportCode();
+              let c = '';
               try {
+                c = await exportCode();
                 await navigator.clipboard.writeText(c);
                 setState('copied');
               } catch {
-                setCode(c);
-                setState('pasting');
+                // No clipboard: show the code to copy by hand. No code at all: say so.
+                if (c) {
+                  setCode(c);
+                  setState('pasting');
+                } else setState('failed');
               }
             }}
           >
-            {state === 'copied' ? 'Copied!' : 'Copy my code'}
+            {state === 'copied' ? 'Copied!' : state === 'failed' ? "Couldn't make a code" : 'Copy my code'}
           </button>
           <button className="btn link" onClick={() => setState('pasting')}>
             I have a code

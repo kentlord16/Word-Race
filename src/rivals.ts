@@ -17,14 +17,20 @@ export const MAX_RIVALS = 30;
 
 const keyOf = (name: string) => name.trim().toLowerCase();
 
+/** Your record against a friend, if you've played them. (Own keys only: a friend called "constructor" is fine.) */
+export const rivalOf = (rivals: Rivals, name: string | undefined): Rival | undefined => {
+  const key = keyOf(name ?? '');
+  return key && Object.prototype.hasOwnProperty.call(rivals, key) ? rivals[key] : undefined;
+};
+
 /** Record a finished challenge against a named friend (unnamed challenges aren't tracked). */
 export function addRival(rivals: Rivals, challenge: Challenge, score: Score, day: number): Rivals {
   const name = challenge.name?.trim();
   if (!name) return rivals;
   const key = keyOf(name);
-  const cur = rivals[key] ?? { name, wins: 0, losses: 0, ties: 0, last: day };
+  const cur = rivalOf(rivals, name) ?? { name, wins: 0, losses: 0, ties: 0, last: day };
   const c = compareScores(score, challenge);
-  const next = { ...rivals, [key]: { ...cur, name, last: day, wins: cur.wins + (c > 0 ? 1 : 0), losses: cur.losses + (c < 0 ? 1 : 0), ties: cur.ties + (c === 0 ? 1 : 0) } };
+  const next: Rivals = { ...rivals, [key]: { ...cur, name, last: day, wins: cur.wins + (c > 0 ? 1 : 0), losses: cur.losses + (c < 0 ? 1 : 0), ties: cur.ties + (c === 0 ? 1 : 0) } };
   // Keep the most recent rivals only.
   const keys = Object.keys(next);
   if (keys.length <= MAX_RIVALS) return next;

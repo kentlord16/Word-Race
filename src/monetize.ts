@@ -196,8 +196,10 @@ export const clubExpiry = (): Promise<number | null> =>
  */
 export function clubMonthsOwed(clubUntil: number, expiry: number, now: number): number {
   if (expiry <= clubUntil) return 0;
-  const base = clubUntil > now - 12 * CLUB_MONTH ? clubUntil : now;
-  return Math.min(12, Math.max(1, Math.round((expiry - base) / CLUB_MONTH)));
+  // A recent club: whole months past the saved expiry. A few days' difference
+  // (calendar months, billing grace) rounds to nothing.
+  if (clubUntil > now - 12 * CLUB_MONTH) return Math.min(12, Math.round((expiry - clubUntil) / CLUB_MONTH));
+  return 1;
 }
 
 export async function buy(id: ProductId): Promise<boolean> {

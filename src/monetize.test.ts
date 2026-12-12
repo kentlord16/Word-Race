@@ -25,6 +25,8 @@ describe('club renewals', () => {
     expect(clubMonthsOwed(now, now + CLUB_MONTH, now)).toBe(1);
     expect(clubMonthsOwed(now - 2 * CLUB_MONTH, now + CLUB_MONTH, now)).toBe(3);
     expect(clubMonthsOwed(now + CLUB_MONTH, now + CLUB_MONTH, now)).toBe(0);
+    // A calendar month a day longer than 30 days is not another month.
+    expect(clubMonthsOwed(now + CLUB_MONTH, now + CLUB_MONTH + 86_400_000, now)).toBe(0);
   });
   it('owes one month to a save with no recent club', () => {
     expect(clubMonthsOwed(0, now + 20 * 86_400_000, now)).toBe(1);

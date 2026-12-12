@@ -106,7 +106,7 @@ export function App() {
     // Back after three days or more (and not brand new)? A gift to welcome you back.
     const away = s.lastSeen ? day - s.lastSeen : 0;
     const welcomeGift = away >= 3 ? WELCOME_BACK_COINS : s.welcomeGift;
-    return { ...s, history, shields, lastSeen: day, welcomeGift };
+    return { ...s, history, shields, lastSeen: day, welcomeGift, installId: s.installId || newSeed() + newSeed() };
   });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
 
@@ -224,6 +224,7 @@ export function App() {
 
   /** Claim a reached milestone on this week's event track. */
   function claimEvent(i: number) {
+    if (!claimable(currentEvent(saved.event, today)).includes(i)) return;
     setSaved((s) => {
       const e = currentEvent(s.event, today);
       if (!claimable(e).includes(i)) return s;
@@ -247,7 +248,7 @@ export function App() {
   /** Collect a friend's gift-a-life link (once a day); a full set of lives takes it as coins. */
   function collectGift() {
     if (!gift) return;
-    const check = checkGift(gift, today, saved.giftCollected);
+    const check = checkGift(gift, today, saved.giftCollected, saved.installId);
     setGift(null);
     history.replaceState(null, '', location.pathname + location.search);
     if (check !== 'ok') return;
@@ -265,7 +266,7 @@ export function App() {
 
   /** Share a gift-a-life link; the first one each day pays a few coins. */
   async function sendGift() {
-    const url = `${shareBase()}#${encodeGift({ name: saved.name.trim(), day: today })}`;
+    const url = `${shareBase()}#${encodeGift({ name: saved.name.trim(), day: today, from: saved.installId })}`;
     const how = await shareLink({ title: 'Word Tower', text: '💌 I sent you a life in Word Tower! Tap to collect it:', url });
     if (how === 'shared' || how === 'copied') {
       track('gift_send', {});
@@ -672,7 +673,7 @@ export function App() {
       today={today}
       update={update}
       challenge={challenge}
-      gift={gift && { ...gift, check: checkGift(gift, today, saved.giftCollected) }}
+      gift={gift && { ...gift, check: checkGift(gift, today, saved.giftCollected, saved.installId) }}
       onGift={collectGift}
       onDecline={dropChallenge}
       onStart={start}
