@@ -66,6 +66,14 @@ export interface Saved {
   haptics: boolean;
   /** Tower City: best stars per level, and lives. */
   city: CityState;
+  /** Bought "Remove ads" (or a pack that includes it): no between-game ads. */
+  noAds: boolean;
+  /** Tower Club subscription: active until this time (ms); 0 = not a member. */
+  clubUntil: number;
+  /** Day a bonus spin (from watching an ad, or the club) was last used. */
+  bonusSpinDay: number;
+  /** When the last between-game ad was shown (ms). */
+  lastInterstitial: number;
 }
 
 export interface CityState {
@@ -120,6 +128,10 @@ const DEFAULTS: Saved = {
   seenTutorial: false,
   haptics: true,
   city: { stars: {}, lives: 5, nextAt: 0 },
+  noAds: false,
+  clubUntil: 0,
+  bonusSpinDay: 0,
+  lastInterstitial: 0,
 };
 
 export function load(): Saved {
@@ -155,6 +167,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

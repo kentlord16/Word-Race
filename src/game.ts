@@ -134,6 +134,8 @@ export interface Board {
   frenzy?: boolean;
   /** Played in hard mode (+25% XP). */
   hard?: boolean;
+  /** Missed, but forgiven by watching an ad: the climb carried on. */
+  forgiven?: boolean;
 }
 
 /** The word the next board asks for: the next unused word of the right length. */

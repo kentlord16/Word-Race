@@ -90,6 +90,8 @@ interface Props {
   noPowers?: boolean;
   /** A label for the board info line, e.g. "Level 12". */
   levelLabel?: string;
+  /** Offer to carry on after the tower falls (watch an ad); once per climb. Resolves true if earned. */
+  onContinue?: () => Promise<boolean>;
   /** Brand-new player: coach them through the first word. */
   coach?: boolean;
   onCoachDone?: () => void;
@@ -206,7 +208,7 @@ export function Play(props: Props) {
   // A saved climb that is already over (past the top, or with a missed word —
   // left during the fall) goes straight to the results.
   useEffect(() => {
-    if ((goal && solvedCount >= goal && !outcome) || (oneShot && boards.some((b) => !b.solved))) finish();
+    if ((goal && solvedCount >= goal && !outcome) || (oneShot && boards.some((b) => !b.solved && !b.forgiven))) finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -319,9 +321,28 @@ export function Play(props: Props) {
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
 
+  // After a fall, a climb can carry on once by watching an ad: the missed word
+  // is forgiven and a fresh word of the same length comes up.
+  const [revived, setRevived] = useState(false);
+  const canContinue = outcome === 'fell' && !!props.onContinue && !revived && !gaveUp;
+  async function keepClimbing() {
+    if (!props.onContinue || revived) return;
+    const ok = await props.onContinue();
+    if (!ok) return;
+    setRevived(true);
+    setBoards((bs) => bs.map((b, i) => (i === bs.length - 1 ? { ...b, forgiven: true } : b)));
+    setGuesses([]);
+    setBoost(NO_BOOST);
+    setOutcome(null);
+    boardStart.current = Date.now();
+    sfx.power();
+  }
+
   // Hold a finished board on screen for a beat. A reveal can be tapped away sooner.
   useEffect(() => {
     if (!outcome || paused) return;
+    // With a continue on offer, the climb waits for the player's choice.
+    if (outcome === 'fell' && props.onContinue && !revived && !gaveUp) return;
     const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: COLLAPSE_MS + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     const t = setTimeout(() => dealRef.current(), hold);
     return () => clearTimeout(t);
@@ -636,6 +657,15 @@ export function Play(props: Props) {
 
         {outcome === 'fell' && <Collapse floors={boards.filter((b) => b.solved).map((b) => b.word)} missed={answer} />}
 
+        {canContinue && (
+          <div className="continue-offer">
+            <button className="btn primary" onClick={keepClimbing}>
+              ▶ Keep climbing
+            </button>
+            <small>Watch a short ad · once per climb</small>
+          </div>
+        )}
+
         {revealing && (
           <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
@@ -649,7 +679,9 @@ export function Play(props: Props) {
             </span>
             {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">So close! One letter off</span>}
             {lostCombo && <span className="combo-lost">🔥 Combo lost</span>}
-            <span className="reveal-hint">{outcome === 'fell' ? 'Tap to see your tower' : 'Tap to keep going'}</span>
+            <span className="reveal-hint">
+              {outcome === 'fell' ? (canContinue ? 'Or tap to end the climb' : 'Tap to see your tower') : 'Tap to keep going'}
+            </span>
           </button>
         )}
 

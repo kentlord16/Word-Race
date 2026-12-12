@@ -4559,3 +4559,159 @@ button.coin-pill {
     transform: scale(2.6) rotate(-30deg);
   }
 }
+
+/* ---------- Ads ---------- */
+
+.double-coins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.5rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem;
+  background: linear-gradient(100deg, #fff3b0, var(--sun));
+  color: var(--ink);
+  font-size: 0.95rem;
+  box-shadow: 0 3px 0 #d9a900;
+}
+
+.double-coins small {
+  width: 100%;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.double-coins:disabled {
+  opacity: 0.6;
+}
+
+.doubled {
+  color: var(--sun);
+  font-weight: 650;
+}
+
+.continue-offer {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  width: min(90%, 20rem);
+  transform: translateX(-50%);
+  animation: fade-in 0.35s 2.3s ease-out backwards;
+}
+
+.continue-offer .btn {
+  font-size: 1.15rem;
+  animation: pulse 1.4s 2.6s ease-in-out infinite;
+}
+
+.continue-offer small {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.test-ad {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(8, 4, 30, 0.92);
+}
+
+.test-ad-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(100%, 22rem);
+  padding: 1.8rem 1.4rem 1.2rem;
+  border-radius: 1.4rem;
+  background: repeating-linear-gradient(45deg, #2a1d63, #2a1d63 14px, #33247a 14px, #33247a 28px);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2);
+  text-align: center;
+}
+
+.test-ad-card small {
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.test-ad-card strong {
+  font-size: 1.6rem;
+}
+
+.test-ad-card p {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.test-ad-count {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+/* ---------- Premium (real-money) items ---------- */
+
+.premium {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.premium-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 1.1rem;
+  background: var(--glass);
+  text-align: left;
+}
+
+.premium-item.starter {
+  background: linear-gradient(110deg, rgba(255, 95, 162, 0.3), rgba(255, 216, 77, 0.25));
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.55);
+}
+
+.premium-item.club {
+  background: linear-gradient(110deg, rgba(255, 216, 77, 0.32), rgba(185, 156, 255, 0.3));
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+
+.premium-icon {
+  flex: none;
+  font-size: 1.8rem;
+}
+
+.premium-item .theme-btn {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  white-space: nowrap;
+}
+
+.odds {
+  opacity: 0.75;
+  font-size: 0.72rem !important;
+}

@@ -68,6 +68,15 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 
 When a word beats you, the tower falls: your floors, stacked with their words and the missed word cracked on top, get knocked and tumble into a heap before the word is revealed. The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
 
+## Ads, purchases and analytics
+
+Everything goes through `src/monetize.ts`, so the game never knows the provider. On the web build ads are clearly labelled **test ads** and purchases say they open in the store apps; the native app swaps in AdMob and store billing (see `NEXT_STEPS.md`).
+
+- **Rewarded ads (always optional):** keep climbing after a fall (levels and anytime towers, once per climb; the forgiven word costs a star), double a game's coins, a bonus daily spin, a life when you're out.
+- **Between-game ads:** only after quick play (never the dailies or levels), not in a player's first 5 games, at most one every 5 minutes, and never for players who removed ads or are in the Tower Club.
+- **Premium (real money):** Starter pack, Remove ads, three coin packs, and the Tower Club subscription (no ads, a monthly shield and 500 coins, a daily bonus spin). The mystery chest shows its odds.
+- **Analytics:** game, level, ad, purchase, spin, mission, share and shop events, kept locally (last 200) until an analytics service is connected.
+
 ## Playing friends
 
 - **Challenge links:** after an anytime tower or a race, "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words (and, for a race, the same clock) and sees who won. Ties go to whoever needed fewer guesses.
@@ -102,6 +111,7 @@ src/screens/       one file per screen: Home, Rewards, Profile, Shop, Results; s
 src/shareCard.ts   the picture attached when sharing
 src/store.ts       what's saved on the device
 src/badges.ts      achievements: definitions, the stats behind them, streak targets (tested)
+src/monetize.ts    ads, purchases and analytics behind small interfaces (tested)
 src/campaign.ts    Tower City: level generation, stars, lives (tested)
 src/levels.ts      XP and levels (tested)
 src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)

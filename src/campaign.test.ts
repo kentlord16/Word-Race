@@ -36,6 +36,7 @@ describe('stars and coins', () => {
     expect(starsFor([b('cat', 6), b('word', 6), b('crane', 5)], 0)).toBe(1);
     expect(starsFor([b('cat', 2), b('word', 3), b('crane', 4)], 1)).toBe(2);
     expect(starsFor([b('cat', 6), b('word', 6), b('crane', 5)], 2)).toBe(1);
+    expect(starsFor([b('cat', 2), { ...b('dog', 6, false), forgiven: true }, b('word', 3), b('crane', 4)], 0)).toBe(2);
   });
 
   it('pay a first-clear bonus and only for new stars', () => {

@@ -38,6 +38,8 @@ export interface DoneProps {
   name: string;
   onName: (name: string) => void;
   onShared: () => Badge[];
+  /** Watch an ad to double this game's coins; resolves true when granted. */
+  onDouble?: () => Promise<boolean>;
   streak: number;
   bestStreak: number;
   /** A shield saved the streak when this daily tower fell. */
@@ -247,6 +249,7 @@ export function Done(props: DoneProps) {
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
+      {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
       {badges.length > 0 && <NewBadges badges={badges} />}
       {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
@@ -473,5 +476,25 @@ export function Recap({ boards }: { boards: Board[] }) {
         </span>
       ))}
     </section>
+  );
+}
+
+/** The optional reward ad on results: double this game's coins, once. */
+function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Promise<boolean> }) {
+  const [state, setState] = useState<'offer' | 'busy' | 'done'>('offer');
+  if (state === 'done') return <p className="doubled">🪙 Doubled! +{amount} more</p>;
+  return (
+    <button
+      className="double-coins"
+      disabled={state === 'busy'}
+      onClick={async () => {
+        setState('busy');
+        const ok = await onDouble();
+        setState(ok ? 'done' : 'offer');
+        if (ok) sfx.chest('epic');
+      }}
+    >
+      ▶ <b>Double your coins</b> · +{amount} 🪙 <small>watch a short ad</small>
+    </button>
   );
 }

@@ -37,6 +37,7 @@ import {
 } from './rewards';
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
+import { type Product, buy, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
@@ -57,6 +58,21 @@ type Screen =
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
+
+/** What a real-money purchase gives. The Tower Club lasts a month at a time; the store renews it. */
+function grantProduct(s: Saved, p: Product): Saved {
+  const club = p.subscription ? { clubUntil: Math.max(Date.now(), s.clubUntil) + 30 * 86_400_000 } : {};
+  return {
+    ...s,
+    ...club,
+    coins: s.coins + (p.coins ?? 0) + (p.subscription ? 500 : 0),
+    shields: Math.min(MAX_SHIELDS, s.shields + (p.shields ?? 0) + (p.subscription ? 1 : 0)),
+    noAds: s.noAds || (!!p.removesAds && !p.subscription),
+  };
+}
+
+/** Ads between games are off for anyone who bought them away or is in the Tower Club. */
+const hasNoAds = (s: Saved) => s.noAds || s.clubUntil > Date.now();
 
 /** Record any badges the player has now earned; returns the saved data and what's new. */
 function award(s: Saved, today: number): [Saved, Badge[]] {
@@ -163,6 +179,7 @@ export function App() {
       return { ...s, coins: s.coins + missionsFor(today)[i].reward, missions: { ...m, claimed } };
     });
     sfx.chest(i === -1 ? 'epic' : 'rare');
+    track('mission_claim', { mission: i === -1 ? 'bonus' : missionsFor(today)[i].id });
   }
 
   function dropChallenge() {
@@ -180,6 +197,7 @@ export function App() {
     if (challenge) dropChallenge();
     // Towers have no clock; races always do.
     setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes: kind === 'tower' ? null : (minutes ?? saved.minutes), challenge: from });
+    track('game_start', { kind, challenge: !!from });
   }
 
   /** Start a Tower City level: costs a life (refunded if you clear it). */
@@ -190,11 +208,13 @@ export function App() {
       return false;
     }
     setSaved((s) => ({ ...s, city: { ...s.city, ...spent } }));
+    track('level_start', { level: n });
     setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n });
     return true;
   }
 
   function startDaily(kind: Kind) {
+    track('game_start', { kind, daily: true });
     setScreen({
       name: 'play',
       kind,
@@ -207,6 +227,14 @@ export function App() {
 
   function finish(result: Result, from: Challenge | null) {
     const score = scoreOf(result);
+    track(result.level ? (score.solved >= goalOf(result) ? 'level_clear' : 'level_fail') : 'game_end', {
+      kind: result.kind,
+      daily: !!result.daily,
+      level: result.level,
+      solved: score.solved,
+      stars: result.stars,
+      powers: result.powers.length,
+    });
     const key = result.minutes && !result.daily ? bestKey(result.kind, result.minutes) : null;
     const best = key ? saved.best[key] : undefined;
     const newBest = !!key && score.solved > 0 && (!best || compareScores(score, best) > 0);
@@ -272,8 +300,21 @@ export function App() {
     setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed });
   }
 
+  /**
+   * Leaving a quick-play result: now and then (never for new players, the
+   * dailies, levels or ad-free players) a between-games ad comes first.
+   */
+  function betweenGames(result: Result, go: () => void) {
+    const quickPlay = !result.daily && !result.level;
+    const now = Date.now();
+    if (!interstitialDue({ games: saved.games, lastAt: saved.lastInterstitial, now, noAds: hasNoAds(saved), quickPlay })) return go();
+    setSaved((s) => ({ ...s, lastInterstitial: now }));
+    void showInterstitial().then(go);
+  }
+
   /** Count a share; returns any badge it earned. */
   function shared(): Badge[] {
+    track('share', { screen: 'results' });
     const [next, badges] = award({ ...saved, stats: { ...saved.stats, shares: saved.stats.shares + 1 } }, today);
     setSaved({ ...next, coins: next.coins + badges.length * BADGE_COINS });
     return badges;
@@ -305,6 +346,7 @@ export function App() {
         guessCap={lv?.guessCap}
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
+        onContinue={climb && !dailyTower ? () => showRewarded('continue') : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
         resume={fresh ?? undefined}
@@ -375,11 +417,18 @@ export function App() {
           result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
         }
         onAgain={() =>
-          result.level
-            ? startLevel(scoreOf(result).solved >= goalOf(result) ? Math.min(LEVEL_COUNT, result.level + 1) : result.level)
-            : start(result.kind, againMinutes)
+          betweenGames(result, () =>
+            result.level
+              ? void startLevel(scoreOf(result).solved >= goalOf(result) ? Math.min(LEVEL_COUNT, result.level + 1) : result.level)
+              : start(result.kind, againMinutes),
+          )
         }
-        onHome={() => setScreen({ name: 'home' })}
+        onHome={() => betweenGames(result, () => setScreen({ name: 'home' }))}
+        onDouble={async () => {
+          if (!(await showRewarded('double-coins'))) return false;
+          setSaved((s) => ({ ...s, coins: s.coins + screen.coins.total }));
+          return true;
+        }}
       />
     );
   }
@@ -390,9 +439,11 @@ export function App() {
   const tabs = (
     <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => setScreen({ name } as Screen)} />
   );
-  const onSpin = (coins: number, xp: number) =>
+  const onSpin = (coins: number, xp: number, bonus = false) =>
     setSaved((s) => {
-      if (s.lastSpin === today) return s;
+      // The free spin once a day; a bonus spin (ad or club) once more.
+      if (bonus ? s.bonusSpinDay === today : s.lastSpin === today) return s;
+      track('spin', { coins, xp, bonus });
       // XP from the wheel can level you up, which pays like any other level-up.
       const from = levelOf(s.xp).level;
       const to = levelOf(s.xp + xp).level;
@@ -402,8 +453,9 @@ export function App() {
         ...s,
         coins: s.coins + coins + levelCoins,
         xp: s.xp + xp,
-        spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1,
-        lastSpin: today,
+        ...(bonus
+          ? { bonusSpinDay: today }
+          : { spinStreak: s.lastSpin === today - 1 ? s.spinStreak + 1 : 1, lastSpin: today }),
       };
     });
 
@@ -412,6 +464,11 @@ export function App() {
       <City
         saved={saved}
         onPlay={startLevel}
+        onAdLife={async () => {
+          if (!(await showRewarded('life'))) return;
+          sfx.power();
+          setSaved((s) => ({ ...s, city: { ...s.city, ...addLife(s.city, Date.now()) } }));
+        }}
         onBuyLives={() => {
           if (saved.coins < LIFE_PRICE) return;
           sfx.power();
@@ -423,7 +480,18 @@ export function App() {
   }
 
   if (screen.name === 'rewards') {
-    return <Rewards saved={saved} today={today} missions={missions} onClaim={claimMission} onSpin={onSpin} tabs={tabs} />;
+    return (
+      <Rewards
+        saved={saved}
+        today={today}
+        missions={missions}
+        onClaim={claimMission}
+        onSpin={onSpin}
+        club={saved.clubUntil > Date.now()}
+        onEarnBonusSpin={() => (saved.clubUntil > Date.now() ? Promise.resolve(true) : showRewarded('bonus-spin'))}
+        tabs={tabs}
+      />
+    );
   }
 
   if (screen.name === 'shop') {
@@ -432,12 +500,20 @@ export function App() {
         saved={saved}
         onBuy={(t) => {
           if (saved.coins < t.price || saved.owned.includes(t.id)) return;
+          track('shop_buy', { item: `theme:${t.id}`, coins: t.price });
           sfx.chest('epic');
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
         }}
         onEquip={(t) => update({ theme: t.id })}
+        onPurchase={async (p) => {
+          if (!(await buy(p.id))) return false;
+          sfx.chest('jackpot');
+          setSaved((s) => grantProduct(s, p));
+          return true;
+        }}
         onMystery={() => {
           if (saved.coins < MYSTERY_PRICE) return null;
+          track('shop_buy', { item: 'mystery', coins: MYSTERY_PRICE });
           const prize = openMystery(Math.random, {
             shieldsFull: saved.shields >= MAX_SHIELDS,
             unownedThemes: THEMES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
@@ -452,6 +528,7 @@ export function App() {
         }}
         onShield={() => {
           if (saved.coins < SHIELD_PRICE || saved.shields >= MAX_SHIELDS) return;
+          track('shop_buy', { item: 'shield', coins: SHIELD_PRICE });
           sfx.power();
           setSaved((s) => ({ ...s, coins: s.coins - SHIELD_PRICE, shields: s.shields + 1 }));
         }}

@@ -3,8 +3,18 @@ import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
 import { THEMES, type Theme } from '../themes';
 import { type Saved } from '../store';
 import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
+import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
 import { useFocusTrap } from '../useFocusTrap';
 import { sfx } from '../sound';
+
+const PRODUCT_ICONS: Record<ProductId, string> = {
+  starter_pack: '🚀',
+  remove_ads: '🚫',
+  coins_small: '💰',
+  coins_medium: '🧰',
+  coins_large: '🏦',
+  tower_club: '👑',
+};
 
 /** Spend coins on tile themes. */
 export interface ShopProps {
@@ -14,10 +24,24 @@ export interface ShopProps {
   onShield: () => void;
   /** Pay for and open a mystery chest; returns what was inside, or null if it couldn't be bought. */
   onMystery: () => MysteryPrize | null;
+  /** Buy a real-money product through the app store; resolves true once granted. */
+  onPurchase: (p: Product) => Promise<boolean>;
   tabs: ReactNode;
 }
 
-export function Shop({ saved, onBuy, onEquip, onShield, onMystery, tabs }: ShopProps) {
+export function Shop({ saved, onBuy, onEquip, onShield, onMystery, onPurchase, tabs }: ShopProps) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  async function purchase(p: Product) {
+    if (!storeAvailable()) {
+      setNote('Purchases open in the App Store and Google Play versions of Word Tower.');
+      return;
+    }
+    setBusy(p.id);
+    const ok = await onPurchase(p);
+    setBusy(null);
+    setNote(ok ? `Thanks! ${p.name} is yours.` : null);
+  }
   const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
   // The prize is paid the moment the chest is bought; the shake is just for show,
   // so leaving mid-animation can't lose anything.
@@ -47,6 +71,7 @@ export function Shop({ saved, onBuy, onEquip, onShield, onMystery, tabs }: ShopP
         <div>
           <strong>Mystery chest</strong>
           <small>Coins (up to 400), a streak shield, or a tile theme you don't own yet.</small>
+          <small className="odds">Odds: coins 70% (40–120: 55%, 200–400: 15%) · shield 18% · theme 12%</small>
         </div>
         <button className="btn primary theme-btn" onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
           🪙{MYSTERY_PRICE}
@@ -71,6 +96,27 @@ export function Shop({ saved, onBuy, onEquip, onShield, onMystery, tabs }: ShopP
           {saved.shields >= MAX_SHIELDS ? 'Full' : `🪙${SHIELD_PRICE}`}
         </button>
       </section>
+      <h2 className="section-title">Premium</h2>
+      <ul className="premium">
+        {PRODUCTS.map((p) => {
+          const owned = (p.id === 'remove_ads' && saved.noAds) || (p.subscription && saved.clubUntil > Date.now());
+          return (
+            <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}${p.id === 'starter_pack' ? ' starter' : ''}`}>
+              <span className="premium-icon" aria-hidden="true">
+                {PRODUCT_ICONS[p.id]}
+              </span>
+              <span className="daily-text">
+                <strong>{p.name}</strong>
+                <small>{p.blurb}</small>
+              </span>
+              <button className="btn primary theme-btn" disabled={!!owned || busy === p.id} onClick={() => purchase(p)}>
+                {owned ? '✓' : p.price}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {note && <p className="muted shop-note">{note}</p>}
       <h2 className="section-title">Tile themes</h2>
       <p className="muted shop-note">Recolour your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
       <ul className="theme-grid">

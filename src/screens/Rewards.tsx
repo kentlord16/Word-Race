@@ -146,16 +146,22 @@ export interface RewardsProps {
   today: number;
   missions: MissionState;
   onClaim: (i: number) => void;
-  onSpin: (coins: number, xp: number) => void;
+  onSpin: (coins: number, xp: number, bonus?: boolean) => void;
+  /** Tower Club members get the bonus spin without an ad. */
+  club: boolean;
+  /** Earn the bonus spin (watch an ad, or free for the club); resolves true when earned. */
+  onEarnBonusSpin: () => Promise<boolean>;
   tabs: ReactNode;
 }
 
 /** The daily spin and missions: everything there is to collect today. */
-export function Rewards({ saved, today, missions, onClaim, onSpin, tabs }: RewardsProps) {
+export function Rewards({ saved, today, missions, onClaim, onSpin, club, onEarnBonusSpin, tabs }: RewardsProps) {
   // Kept here, not in the card: the card changes once today's spin is banked,
   // and the wheel has to stay up until the prize has been seen.
   const [wheelOpen, setWheelOpen] = useState(false);
+  const [bonusWheel, setBonusWheel] = useState(false);
   const spun = saved.lastSpin === today;
+  const bonusLeft = spun && saved.bonusSpinDay !== today;
   return (
     <main className="screen badges-screen rewards-screen">
       <header className="badges-head">
@@ -171,9 +177,28 @@ export function Rewards({ saved, today, missions, onClaim, onSpin, tabs }: Rewar
           onClaim={onSpin}
         />
       ) : (
-        <p className="spin-done">
-          🎡 Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
-        </p>
+        <>
+          <p className="spin-done">
+            🎡 Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
+          </p>
+          {bonusLeft && (
+            <button
+              className="double-coins"
+              onClick={async () => {
+                if (await onEarnBonusSpin()) setBonusWheel(true);
+              }}
+            >
+              ▶ <b>Bonus spin</b> <small>{club ? 'Tower Club perk · once a day' : 'Watch a short ad · once a day'}</small>
+            </button>
+          )}
+        </>
+      )}
+      {bonusWheel && (
+        <Wheel
+          streak={1}
+          onDone={(coins, xp) => onSpin(coins, xp, true)}
+          onClose={() => setBonusWheel(false)}
+        />
       )}
       <Missions state={missions} onClaim={onClaim} />
       {tabs}

@@ -1,0 +1,184 @@
+// Ads, purchases and analytics behind small interfaces, so the game code never
+// knows which provider is underneath. On the web (and until real accounts are
+// set up) ads are clearly labelled test ads and purchases are unavailable; the
+// native app swaps in AdMob and the store's billing (see NEXT_STEPS.md).
+
+// --- Analytics ---
+
+export type Event =
+  | 'game_start'
+  | 'game_end'
+  | 'level_start'
+  | 'level_clear'
+  | 'level_fail'
+  | 'ad_offer'
+  | 'ad_reward'
+  | 'ad_interstitial'
+  | 'purchase_attempt'
+  | 'purchase_done'
+  | 'spin'
+  | 'mission_claim'
+  | 'share'
+  | 'shop_buy';
+
+type Props = Record<string, string | number | boolean | undefined>;
+type Sink = (event: Event, props: Props) => void;
+
+const sinks: Sink[] = [];
+const LOG_KEY = 'word-race-events';
+
+/** Send events somewhere else as well (e.g. Firebase in the native app). */
+export function addAnalyticsSink(sink: Sink) {
+  sinks.push(sink);
+}
+
+/** Record an event. Kept locally (last 200) until a real analytics service is connected. */
+export function track(event: Event, props: Props = {}) {
+  try {
+    const log = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as unknown[];
+    log.push([Date.now(), event, props]);
+    localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(-200)));
+  } catch {
+    // Storage full or blocked: analytics is never worth breaking the game for.
+  }
+  for (const sink of sinks) {
+    try {
+      sink(event, props);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+// --- Ads ---
+
+export type RewardedPlacement = 'continue' | 'double-coins' | 'bonus-spin' | 'life';
+
+export interface AdProvider {
+  /** Show a rewarded ad; resolves true if the player watched to the end. */
+  rewarded(placement: RewardedPlacement): Promise<boolean>;
+  /** Show a between-games ad. */
+  interstitial(): Promise<void>;
+}
+
+let provider: AdProvider = testAds();
+
+export function setAdProvider(p: AdProvider) {
+  provider = p;
+}
+
+export async function showRewarded(placement: RewardedPlacement): Promise<boolean> {
+  track('ad_offer', { placement });
+  const ok = await provider.rewarded(placement).catch(() => false);
+  if (ok) track('ad_reward', { placement });
+  return ok;
+}
+
+export async function showInterstitial(): Promise<void> {
+  track('ad_interstitial');
+  await provider.interstitial().catch(() => {});
+}
+
+/** Rules for between-games ads: gentle, and never for new players or ad-free players. */
+export const INTERSTITIAL = { minGames: 5, gapMs: 5 * 60_000 };
+
+export function interstitialDue(opts: { games: number; lastAt: number; now: number; noAds: boolean; quickPlay: boolean }): boolean {
+  return opts.quickPlay && !opts.noAds && opts.games >= INTERSTITIAL.minGames && opts.now - opts.lastAt >= INTERSTITIAL.gapMs;
+}
+
+/**
+ * Stand-in ads for the web build: a full-screen card clearly marked as a test,
+ * with a short countdown. Rewarded ones can be skipped (no reward).
+ */
+function testAds(): AdProvider {
+  const show = (seconds: number, rewarded: boolean, label: string) =>
+    new Promise<boolean>((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'test-ad';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', 'Advertisement');
+      el.innerHTML = `
+        <div class="test-ad-card">
+          <small>TEST AD · ${label}</small>
+          <strong>Your ad here</strong>
+          <p>Real ads appear in the app-store version.</p>
+          <span class="test-ad-count"></span>
+          <button class="btn secondary test-ad-skip">${rewarded ? 'Skip (no reward)' : 'Close'}</button>
+        </div>`;
+      document.body.appendChild(el);
+      const count = el.querySelector('.test-ad-count')!;
+      const skip = el.querySelector<HTMLButtonElement>('.test-ad-skip')!;
+      let left = seconds;
+      const done = (ok: boolean) => {
+        clearInterval(t);
+        el.remove();
+        resolve(ok);
+      };
+      const tick = () => {
+        count.textContent = left > 0 ? `${left}` : '✓';
+        if (left <= 0) done(true);
+        left--;
+      };
+      const t = setInterval(tick, 1000);
+      tick();
+      if (!rewarded) skip.hidden = true;
+      skip.onclick = () => done(false);
+    });
+  return {
+    rewarded: (p) => show(5, true, `reward: ${p}`),
+    interstitial: () => show(3, false, 'between games').then(() => undefined),
+  };
+}
+
+// --- Purchases ---
+
+export type ProductId = 'remove_ads' | 'coins_small' | 'coins_medium' | 'coins_large' | 'starter_pack' | 'tower_club';
+
+export interface Product {
+  id: ProductId;
+  name: string;
+  blurb: string;
+  /** Shown until the store reports the real, localised price. */
+  price: string;
+  coins?: number;
+  shields?: number;
+  removesAds?: boolean;
+  subscription?: boolean;
+}
+
+export const PRODUCTS: Product[] = [
+  { id: 'starter_pack', name: 'Starter pack', blurb: '1,000 coins, 2 shields and no ads between games', price: '$2.99', coins: 1000, shields: 2, removesAds: true },
+  { id: 'remove_ads', name: 'Remove ads', blurb: 'No ads between games, ever. Optional reward ads stay', price: '$3.99', removesAds: true },
+  { id: 'coins_small', name: 'Bag of coins', blurb: '800 coins', price: '$0.99', coins: 800 },
+  { id: 'coins_medium', name: 'Chest of coins', blurb: '2,500 coins', price: '$2.99', coins: 2500 },
+  { id: 'coins_large', name: 'Vault of coins', blurb: '7,000 coins', price: '$6.99', coins: 7000 },
+  {
+    id: 'tower_club',
+    name: 'Tower Club',
+    blurb: 'No ads, a shield and 500 coins every month, a bonus spin every day',
+    price: '$2.99/mo',
+    subscription: true,
+    removesAds: true,
+  },
+];
+
+export interface Store {
+  available(): boolean;
+  /** Resolves true once the purchase has gone through. */
+  buy(id: ProductId): Promise<boolean>;
+}
+
+let store: Store = { available: () => false, buy: async () => false };
+
+export function setStore(s: Store) {
+  store = s;
+}
+
+export const storeAvailable = () => store.available();
+
+export async function buy(id: ProductId): Promise<boolean> {
+  track('purchase_attempt', { id });
+  const ok = await store.buy(id).catch(() => false);
+  if (ok) track('purchase_done', { id });
+  return ok;
+}
