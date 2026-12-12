@@ -4715,3 +4715,44 @@ button.coin-pill {
   opacity: 0.75;
   font-size: 0.72rem !important;
 }
+
+/* ---------- Transfer progress ---------- */
+
+.transfer {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 1.2rem;
+  background: var(--glass);
+}
+
+.transfer h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.transfer textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: rgba(20, 6, 70, 0.5);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.transfer-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legal a {
+  color: var(--soft);
+  font-size: 0.85rem;
+}

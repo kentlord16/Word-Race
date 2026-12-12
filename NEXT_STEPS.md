@@ -44,11 +44,34 @@ challenges, share picture, hard mode, month calendar, guess chart, welcome-back 
 toward your best, known-letter hints, screen-reader announcements, App.tsx split into screens, word-list cleanup with
 a version stamp. Each landed after a code review pass; see `git log` for details.
 
+## Launch checklist — needs the owner
+
+These need accounts in your name; everything in code is ready to switch on.
+
+1. **Apple Developer Program** ($99/yr) and **Google Play Console** ($25 once). Then:
+   - Pick the real app id (now `app.wordtower` in `capacitor.config.ts`; must match both stores and the native
+     projects: Xcode bundle id, `android/app/build.gradle` applicationId).
+   - Build and run on devices: `npm run ios` (Mac + Xcode) / `npm run android` (Android Studio). These native builds
+     have **not** been compiled yet (no Xcode/Android SDK in the cloud session) — expect small fixes on first build.
+2. **AdMob account:** create the two apps and four ad units (rewarded + interstitial, iOS + Android). Put the ids in
+   `src/config.ts` (set `testing: false`), the app ids in `android/app/src/main/AndroidManifest.xml` and
+   `ios/App/App/Info.plist`, and fill AdMob's privacy & messaging (consent form) settings.
+3. **In-app purchases:** create the products listed in `docs/store-listing.md` in both stores. Recommended: RevenueCat
+   (`@revenuecat/purchases-capacitor`) — implement `setStore(...)` in `src/native.ts` (the `Store` interface in
+   `src/monetize.ts`), and keep `grantProduct` in `App.tsx` as the single place rewards are granted. Restore purchases
+   for `remove_ads`/`starter_pack`, and set `clubUntil` from the subscription's expiry.
+4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
+5. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
+6. **Optional services:** Firebase (Analytics via `addAnalyticsSink`, Crashlytics), and later Auth + Firestore for
+   accounts/leaderboards.
+
 ## Backlog (highest value first)
 
-1. **Accounts / backend (big):** real friends lists, live head-to-head, leaderboards, cross-device streaks, verified
-   scores, and a server-side daily spin. Everything is device-local today and scores in links are on the honour system.
-2. **Native apps:** wrap with Capacitor (the sibling Randomizer repo shows how); use native share and haptics.
+0. **Accounts, cloud save, leaderboards (big):** Sign in with Apple / Google (Firebase Auth or Supabase), store the
+   `Saved` blob per user (merge rules: max of stars/xp/coins history), daily-tower and friends leaderboards, real
+   friend lists and gifting lives. Until then, Profile → "Move to a new phone" transfer codes cover device moves.
+1. **Server-side checks:** verified scores, a server-side daily spin and anti-tamper for coins once accounts exist.
+2. **Weekly events and a season pass:** limited-time towers with their own rewards.
 3. **Balance check after a week of play:** coin income vs shop prices (Gold is 2,500), chest odds (`rewards.ts`),
    XP curve (`levels.ts`), daily tower difficulty (answer lists in `scripts/`).
 4. **More coin sinks:** (mystery chest and shields exist) keyboard skins, board backgrounds, confetti styles, tower

@@ -177,3 +177,37 @@ export function save(saved: Saved) {
     // Private mode or full storage: play on without saving.
   }
 }
+
+// --- Moving progress to another device (until accounts exist) ---
+
+const CODE_PREFIX = 'WT1-';
+
+async function pipe(data: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(stream));
+  return new Uint8Array(await out.arrayBuffer());
+}
+
+const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+/** A transfer code holding all progress, to paste into Word Tower on another device. */
+export async function exportCode(): Promise<string> {
+  const json = localStorage.getItem(KEY) ?? '{}';
+  const packed = await pipe(new TextEncoder().encode(json), new CompressionStream('gzip'));
+  return CODE_PREFIX + toB64(packed);
+}
+
+/** Load progress from a transfer code. Returns false if the code isn't valid. */
+export async function importCode(code: string): Promise<boolean> {
+  const clean = code.trim().replace(/\s+/g, '');
+  if (!clean.startsWith(CODE_PREFIX)) return false;
+  try {
+    const json = new TextDecoder().decode(await pipe(fromB64(clean.slice(CODE_PREFIX.length)), new DecompressionStream('gzip')));
+    const data = JSON.parse(json);
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return false;
+    localStorage.setItem(KEY, json);
+    return true;
+  } catch {
+    return false;
+  }
+}

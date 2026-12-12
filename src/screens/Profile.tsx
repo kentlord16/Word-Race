@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
-import { type Saved } from '../store';
+import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
@@ -113,6 +113,12 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
           <i className={saved.haptics ? 'on' : ''} aria-hidden="true" />
         </button>
       </section>
+      <Transfer />
+      <p className="legal">
+        <a href="./privacy.html" target="_blank" rel="noreferrer">
+          Privacy policy
+        </a>
+      </p>
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
@@ -205,6 +211,58 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/** Move progress to a new phone: copy a code here, paste it there. */
+export function Transfer() {
+  const [code, setCode] = useState('');
+  const [state, setState] = useState<'idle' | 'copied' | 'pasting' | 'bad'>('idle');
+  return (
+    <section className="transfer" aria-labelledby="transfer-title">
+      <h3 id="transfer-title">Move to a new phone</h3>
+      <p className="muted small">Copy a transfer code here, then paste it into Word Tower on the other phone. Your coins, stars, streak and badges come along.</p>
+      {state === 'pasting' || state === 'bad' ? (
+        <>
+          <textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste a WT1-… code" rows={3} aria-label="Transfer code" />
+          {state === 'bad' && <p className="out-of-lives">That code doesn't look right. Copy it again and paste the whole thing.</p>}
+          <button
+            className="btn primary"
+            onClick={async () => {
+              if (!window.confirm('Replace the progress on this phone with the progress in the code?')) return;
+              if (await importCode(code)) location.reload();
+              else setState('bad');
+            }}
+          >
+            Load progress
+          </button>
+          <button className="btn link" onClick={() => setState('idle')}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <div className="transfer-row">
+          <button
+            className="btn secondary"
+            onClick={async () => {
+              const c = await exportCode();
+              try {
+                await navigator.clipboard.writeText(c);
+                setState('copied');
+              } catch {
+                setCode(c);
+                setState('pasting');
+              }
+            }}
+          >
+            {state === 'copied' ? 'Copied!' : 'Copy my code'}
+          </button>
+          <button className="btn link" onClick={() => setState('pasting')}>
+            I have a code
+          </button>
+        </div>
+      )}
     </section>
   );
 }

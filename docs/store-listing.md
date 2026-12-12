@@ -1,0 +1,56 @@
+# Store listing (draft)
+
+Copy for App Store Connect and Google Play Console. Fill the [brackets].
+
+## Name and subtitle
+- **Name:** Word Tower
+- **Subtitle (App Store, 30 chars):** Climb a tower of words daily
+- **Short description (Play, 80 chars):** Guess words from 3 to 9 letters and climb the tower. A new tower every day!
+
+## Description
+Build a tower, one word at a time.
+
+Each floor is a hidden word. Guess it in six tries: tiles turn mint for the right letter in the right spot, orange for the right letter in the wrong spot. Solve it and a new floor goes up, one letter longer than the last. Miss, and the whole tower comes tumbling down.
+
+🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak.
+🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level.
+⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
+🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
+🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
+💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
+🏅 BADGES & LEVELS — Over 25 badges, ranks from Rookie to Mythic.
+🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colour-blind players.
+
+No account needed. Play offline.
+
+## Keywords (App Store, 100 chars)
+word,puzzle,daily,tower,guess,letters,brain,vocabulary,streak,challenge,spelling,word game
+
+## Category
+Primary: Games → Word. Secondary: Games → Puzzle.
+
+## Age rating
+Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads and in-app purchases. The mystery chest is bought with earned coins only (if coins become purchasable with real money, it counts as a loot box: odds are shown in the shop).
+
+## Privacy
+- Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename).
+- App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
+- Google Play Data safety: similar; declare AdMob's advertising ID use.
+
+## Screenshots to capture (6.7" iPhone, 6.5", Android phone)
+1. Daily tower mid-climb at sunset sky ("A new tower every day")
+2. The tower falling ("Miss a word and it all comes down")
+3. Tower City map ("500 levels to climb")
+4. Results with stars and coins ("Earn stars, coins and badges")
+5. Daily spin wheel ("Spin every day")
+6. Challenge a friend card ("Same words. Who climbs higher?")
+
+## In-app products (create in both stores; ids must match src/monetize.ts)
+| Product id | Type | Price |
+|---|---|---|
+| starter_pack | Non-consumable (one-time) | $2.99 |
+| remove_ads | Non-consumable | $3.99 |
+| coins_small | Consumable | $0.99 |
+| coins_medium | Consumable | $2.99 |
+| coins_large | Consumable | $6.99 |
+| tower_club | Auto-renewing subscription (1 month) | $2.99 |
