@@ -1,0 +1,225 @@
+// Store screenshots: plays the app in a browser and saves framed, captioned
+// shots at App Store and Google Play sizes into docs/screenshots/.
+//
+//   npx vite --port 5199 --strictPort   (in another terminal)
+//   node scripts/screenshots.cjs [http://localhost:5199/]
+//
+// Uses the Playwright that ships with the browser image; install `playwright`
+// as a dev dependency if it isn't found.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const URL = process.argv[2] ?? 'http://localhost:5199/';
+const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
+
+// Each platform: the phone viewport the app is drawn at, and the final image size.
+const PLATFORMS = {
+  // 6.9"/6.7" iPhone slot: 1290 × 2796.
+  ios: { viewport: { width: 430, height: 932 }, scale: 3, out: { width: 1290, height: 2796 } },
+  // Google Play phone: 1080 × 2160 (Play allows at most 2:1).
+  android: { viewport: { width: 360, height: 720 }, scale: 3, out: { width: 1080, height: 2160 } },
+};
+
+const CAPTIONS = {
+  home: ['A new tower', 'every day'],
+  climb: ['Climb from', '3 letters to 9'],
+  fall: ['One miss and', 'it all comes down'],
+  top: ['Top the tower.', 'Brag about it.'],
+  city: ['500 levels in', 'Tower City'],
+  race: ['Race the clock', 'in 3 or 5 minutes'],
+  rewards: ['Spin, collect,', 'climb again'],
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** A save that looks like someone who's been playing a couple of weeks. */
+function livedIn(today, { spun = true } = {}) {
+  const history = {};
+  for (let d = today - 12; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
+  const stars = {};
+  for (let n = 1; n <= 17; n++) stars[n] = n % 4 === 0 ? 2 : 3;
+  return {
+    name: 'Sam',
+    seenPowerTip: true,
+    seenTutorial: true,
+    games: 48,
+    solved: 260,
+    xp: 14200,
+    coins: 1840,
+    shields: 1,
+    history,
+    lastSpin: spun ? today : today - 1,
+    spinStreak: 6,
+    lastSeen: today,
+    best: { 'race-3': { solved: 9, guesses: 31 }, 'race-5': { solved: 14, guesses: 52 } },
+    badges: { first: today - 12, streak7: today - 5, top: today - 12, combo3: today - 3 },
+    city: { stars, lives: 5, nextAt: 0 },
+    event: { week: Math.floor((today - 1) / 7), points: 186, claimed: [0, 1, 2] },
+    kind: 'tower',
+    minutes: 3,
+  };
+}
+
+async function capture(platform) {
+  const { viewport, scale } = PLATFORMS[platform];
+  const dir = path.join(OUT, platform);
+  fs.mkdirSync(dir, { recursive: true });
+  const browser = await chromium.launch();
+  const shots = {};
+
+  /** A fresh phone with a lived-in save; returns the page and helpers. */
+  async function phone(saveOpts, { stubRandom = false } = {}) {
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
+    if (stubRandom) await ctx.addInitScript(() => { window.__random = Math.random; Math.random = () => 0.123456; });
+    const page = await ctx.newPage();
+    await page.goto(URL);
+    const g = (code, ...a) => page.evaluate(async ([c, a]) => { const g = await import('/src/game.ts'); return new Function('g', 'a', c)(g, a); }, [code, a]);
+    const today = await g('return g.dailyNumber()');
+    await page.evaluate((s) => localStorage.setItem('word-race', JSON.stringify(s)), livedIn(today, saveOpts));
+    await page.reload();
+    await sleep(900);
+    const type = async (w) => { await page.keyboard.type(w, { delay: 25 }); await page.keyboard.press('Enter'); };
+    const shot = async (name) => { shots[name] = await page.screenshot({ type: 'png' }); };
+    return { ctx, page, g, today, type, shot };
+  }
+
+  // Home.
+  {
+    const { ctx, shot } = await phone();
+    await sleep(600);
+    await shot('home');
+    await ctx.close();
+  }
+
+  // The daily tower: mid-climb, then the fall.
+  {
+    const { ctx, page, g, today, type, shot } = await phone();
+    const seed = await g('return g.dailySeed("tower", a[0])', today);
+    await page.getByText('Start climbing').click();
+    await sleep(800);
+    const boards = [];
+    for (let f = 0; f < 4; f++) {
+      const w = await g('return g.nextWord("tower", a[0], a[1])', seed, boards);
+      await type(w);
+      boards.push({ word: w, solved: true, guesses: 1 });
+      await sleep(1900);
+    }
+    const w = await g('return g.nextWord("tower", a[0], a[1])', seed, boards);
+    const pool = await g('return g.wordsForSeed(a[0], a[1])', seed, w.length);
+    // Near misses look best: words sharing letters with the answer.
+    const score = (x) => [...x].filter((c, i) => w.includes(c) + (w[i] === c)).length;
+    const wrong = pool.filter((x) => x !== w).sort((a, b) => score(b) - score(a)).slice(0, 6);
+    for (let i = 0; i < 3; i++) { await type(wrong[i]); await sleep(1200); }
+    await page.keyboard.type(w.slice(0, 2), { delay: 40 });
+    await sleep(300);
+    await shot('climb');
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace');
+    for (let i = 3; i < 6; i++) { await type(wrong[i]); await sleep(i < 5 ? 1200 : 0); }
+    await sleep(1500);
+    await shot('fall');
+    await ctx.close();
+  }
+
+  // An anytime tower climbed to the top.
+  {
+    const { ctx, page, g, type, shot } = await phone(undefined, { stubRandom: true });
+    const seed = await g('return g.newSeed()');
+    await page.getByText('Start an anytime tower').click();
+    await page.evaluate(() => { Math.random = window.__random; });
+    await sleep(800);
+    const boards = [];
+    for (let f = 0; f < 7; f++) {
+      const w = await g('return g.nextWord("tower", a[0], a[1])', seed, boards);
+      await type(w);
+      boards.push({ word: w, solved: true, guesses: 1 });
+      await sleep(f === 6 ? 3400 : 1900);
+    }
+    await sleep(800);
+    await shot('top');
+    await ctx.close();
+  }
+
+  // Tower City.
+  {
+    const { ctx, page, shot } = await phone();
+    await page.locator('.tabbar').getByText('City').click();
+    await sleep(1200);
+    await shot('city');
+    await ctx.close();
+  }
+
+  // A race in progress.
+  {
+    const { ctx, page, g, type, shot } = await phone(undefined, { stubRandom: true });
+    const seed = await g('return g.newSeed()');
+    await page.getByRole('tab', { name: /Race/ }).click();
+    await page.getByText(/Start 3-min race/).click();
+    await page.evaluate(() => { Math.random = window.__random; });
+    await sleep(3600);
+    const boards = [];
+    for (let i = 0; i < 4; i++) {
+      const w = await g('return g.nextWord("race", a[0], a[1])', seed, boards);
+      await type(w);
+      boards.push({ word: w, solved: true, guesses: 1 });
+      await sleep(1300);
+    }
+    const w = await g('return g.nextWord("race", a[0], a[1])', seed, boards);
+    const pool = await g('return g.wordsForSeed(a[0], 5)', seed);
+    const near = pool.filter((x) => x !== w && [...x].some((c, i) => w[i] === c)).slice(0, 2);
+    for (const x of near) { await type(x); await sleep(900); }
+    await shot('race');
+    await ctx.close();
+  }
+
+  // Rewards with the spin waiting.
+  {
+    const { ctx, page, shot } = await phone({ spun: false });
+    await page.locator('.tabbar').getByText('Rewards').click();
+    await sleep(900);
+    await shot('rewards');
+    await ctx.close();
+  }
+
+  await browser.close();
+  return shots;
+}
+
+/** Put each shot in a phone frame under a big caption, at the store's size. */
+async function frame(platform, shots) {
+  const { out } = PLATFORMS[platform];
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: out.width / 2, height: out.height / 2 }, deviceScaleFactor: 2 });
+  const order = ['home', 'climb', 'fall', 'top', 'city', 'race', 'rewards'];
+  for (const [i, name] of order.entries()) {
+    if (!shots[name]) continue;
+    const src = `data:image/png;base64,${shots[name].toString('base64')}`;
+    const [a, b] = CAPTIONS[name];
+    await page.setContent(`<!doctype html><html><head><style>
+      @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
+      html,body{margin:0;height:100%}
+      body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4%;padding-top:7%;box-sizing:border-box;
+        background:radial-gradient(120% 80% at 50% 0%,#8a4dff 0%,#5a2bd8 45%,#3a1d8f 100%);font-family:Fredoka,system-ui,sans-serif;color:#fff;overflow:hidden}
+      h1{margin:0;font-size:${platform === 'ios' ? 44 : 38}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+      h1 span{color:#ffd84d}
+      .phone{width:78%;border-radius:44px;padding:10px;background:#1b0d4a;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
+      .phone img{display:block;width:100%;border-radius:34px}
+    </style></head><body><h1>${a}<br><span>${b}</span></h1><div class="phone"><img src="${src}"></div></body></html>`);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await sleep(300);
+    const file = path.join(OUT, platform, `${i + 1}-${name}.jpg`);
+    await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
+    console.log('wrote', path.relative(process.cwd(), file));
+  }
+  await browser.close();
+}
+
+(async () => {
+  for (const platform of process.argv[3] ? [process.argv[3]] : Object.keys(PLATFORMS)) {
+    const shots = await capture(platform);
+    await frame(platform, shots);
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

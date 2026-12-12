@@ -37,13 +37,15 @@ Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads an
 - App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
 - Google Play Data safety: similar; declare AdMob's advertising ID use.
 
-## Screenshots to capture (6.7" iPhone, 6.5", Android phone)
-1. Daily tower mid-climb at sunset sky ("A new tower every day")
-2. The tower falling ("Miss a word and it all comes down")
-3. Tower City map ("500 levels to climb")
-4. Results with stars and coins ("Earn stars, coins and badges")
-5. Daily spin wheel ("Spin every day")
-6. Challenge a friend card ("Same words. Who climbs higher?")
+## Screenshots
+Ready to upload in `docs/screenshots/`:
+- `ios/` — 1290 × 2796, the 6.9"/6.7" iPhone slot (App Store Connect scales these for smaller iPhones).
+- `android/` — 1080 × 2160 phone screenshots for Google Play.
+
+Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards. Regenerate after UI changes with
+`npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script).
+If the iOS app ships with iPad support (Capacitor's default), App Store Connect also asks for 13" iPad shots
+(2064 × 2752); add an `ipad` entry to `PLATFORMS` in the script, or turn iPad off in Xcode (Targeting: iPhone).
 
 ## In-app products (create in both stores; ids must match src/monetize.ts)
 | Product id | Type | Price |

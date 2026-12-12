@@ -16,6 +16,7 @@ import {
 } from '../game';
 import { nextStreakTarget } from '../badges';
 import { levelOf } from '../levels';
+import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor } from '../events';
 import { POWER_PRICE, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
@@ -49,6 +50,7 @@ export interface HomeProps {
   onDaily: (kind: Kind) => void;
   onBadges: () => void;
   onCity: () => void;
+  onRewards: () => void;
   onShop: () => void;
   onResumeAnytime: () => void;
   onWelcome: () => void;
@@ -183,6 +185,8 @@ export function Home(props: HomeProps) {
           </svg>
         )}
       </button>
+
+      <EventChip saved={saved} today={today} onOpen={props.onRewards} />
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">
@@ -441,5 +445,25 @@ export function Week({ today, history }: { today: number; history: Record<number
         );
       })}
     </ol>
+  );
+}
+
+/** This week's event at a glance; opens the full track on Rewards. */
+function EventChip({ saved, today, onOpen }: { saved: Saved; today: number; onOpen: () => void }) {
+  const ev = currentEvent(saved.event, today);
+  const theme = themeFor(ev.week);
+  const ready = claimable(ev).length;
+  const left = daysLeft(today);
+  return (
+    <button className={`event-chip${ready ? ' ready' : ''}`} onClick={onOpen}>
+      <span aria-hidden="true">{theme.icon}</span>
+      <span className="event-chip-text">
+        <strong>{theme.name}</strong>
+        <small>
+          {ready ? `🎁 ${ready === 1 ? 'A prize is' : `${ready} prizes are`} waiting` : `${ev.points}/${EVENT_TOP} pts`} · {left === 1 ? 'last day' : `${left} days left`}
+        </small>
+      </span>
+      <i style={{ width: `${Math.min(100, (ev.points / EVENT_TOP) * 100)}%` }} aria-hidden="true" />
+    </button>
   );
 }

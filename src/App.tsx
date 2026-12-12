@@ -616,6 +616,7 @@ export function App() {
       saved={saved}
       onBadges={() => setScreen({ name: 'badges' })}
       onCity={() => setScreen({ name: 'city' })}
+      onRewards={() => setScreen({ name: 'rewards' })}
       onShop={() => setScreen({ name: 'shop' })}
       onWelcome={() => {
         sfx.chest('epic');

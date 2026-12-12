@@ -4845,3 +4845,40 @@ button.coin-pill {
 .event-track.compact {
   gap: 0.35rem;
 }
+
+.event-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.9rem 0.75rem;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: linear-gradient(110deg, rgba(255, 95, 162, 0.28), rgba(255, 171, 46, 0.22));
+  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.35);
+  font-size: 1.4rem;
+  text-align: left;
+}
+
+.event-chip-text {
+  display: grid;
+  font-size: 1rem;
+}
+
+.event-chip-text small {
+  color: var(--soft);
+  font-size: 0.82rem;
+}
+
+.event-chip > i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 0.3rem;
+  background: linear-gradient(90deg, var(--sun), #ff8a3d);
+}
+
+.event-chip.ready {
+  box-shadow: inset 0 0 0 2px var(--sun), 0 0 14px rgba(255, 216, 77, 0.45);
+}
