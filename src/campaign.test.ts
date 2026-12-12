@@ -20,12 +20,33 @@ describe('levels', () => {
     }
   });
 
-  it('end each district with a seven-floor boss and add twists every fifth level', () => {
-    expect(levelFor(25).lengths.length).toBe(7);
-    expect(levelFor(50).lengths.length).toBe(7);
+  it('end each district with a boss (the first one gentler) and add twists from level 10', () => {
+    expect(levelFor(25).lengths).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(levelFor(50).lengths).toEqual([3, 4, 5, 6, 7, 8, 9]);
+    expect(levelFor(50).twist).toBe('none');
     expect(levelFor(3).twist).toBe('none');
     expect(['tight', 'pure', 'hard']).toContain(levelFor(10).twist);
     expect(levelFor(5).twist).toBe('none'); // too early for twists
+  });
+});
+
+describe('difficulty curve', () => {
+  it('has short breathers with no twist every fifth level after 40', () => {
+    for (const n of [43, 48, 103, 248, 498]) {
+      const l = levelFor(n);
+      expect(l.lengths.length).toBeLessThanOrEqual(4);
+      expect(Math.max(...l.lengths)).toBeLessThanOrEqual(7);
+      expect(l.twist).toBe('none');
+    }
+  });
+
+  it('keeps words to 8 letters until level 75, and reaches 8+ late on', () => {
+    for (let n = 41; n <= 75; n++) expect(Math.max(...levelFor(n).lengths)).toBeLessThanOrEqual(n === 50 || n === 75 ? 9 : 8);
+    for (let n = 151; n <= 500; n++) {
+      const l = levelFor(n);
+      if (n % 5 !== 3 && n % 25 !== 0) expect(Math.max(...l.lengths)).toBeGreaterThanOrEqual(8);
+      expect(Math.min(...l.lengths)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

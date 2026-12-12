@@ -50,24 +50,35 @@ export const districtOf = (n: number) => DISTRICTS[Math.floor((n - 1) / LEVELS_P
 
 /**
  * Level n. The first 40 levels teach: floors grow from 3 to 6, climbing one
- * letter at a time. After that, levels vary in shape (4–7 floors, weighted to
- * longer words), order (up, down or zig-zag) and twists, which come more often
- * district by district. Every 25th level is a seven-floor boss.
+ * letter at a time. After that, levels vary in shape (4–7 floors), order (up,
+ * down or zig-zag) and twists, which come more often district by district. The
+ * longest word grows with the city: up to 8 letters until level 75, then 9, and
+ * past level 150 every climb reaches 8 or 9. Every fifth level is a breather
+ * (3–4 short floors, no twist), and every 25th is a boss: the full climb, no twist.
  */
 export function levelFor(n: number): Level {
   const district = Math.floor((n - 1) / LEVELS_PER_DISTRICT);
   const boss = n % LEVELS_PER_DISTRICT === 0;
+  const breather = n > 40 && !boss && n % 5 === 3;
   let lengths: number[];
   if (boss) {
-    lengths = [3, 4, 5, 6, 7, 8, 9];
+    // The first boss stops at 8 letters; the rest are the daily tower's 3 to 9.
+    lengths = n === LEVELS_PER_DISTRICT ? [3, 4, 5, 6, 7, 8] : [3, 4, 5, 6, 7, 8, 9];
   } else if (n <= 40) {
     const floors = Math.min(DAILY_FLOORS, 3 + Math.floor((n - 1) / 10));
     const wobble = n <= 10 ? 0 : [0, 1, 0, 0, 1, 0, 1, 0][n % 8];
     const start = Math.min(9 - floors + 1, 3 + wobble);
     lengths = Array.from({ length: floors }, (_, i) => start + i);
+  } else if (breather) {
+    const floors = 3 + (mix(n, 1) % 2);
+    const start = 3 + (mix(n, 2) % 2);
+    lengths = Array.from({ length: floors }, (_, i) => start + i);
   } else {
-    const floors = 4 + (mix(n, 1) % 4); // 4..7
-    const top = Math.max(floors + 2, 8 + (mix(n, 2) % 2)); // ends at 8 or 9, never below 3 at the bottom
+    const minTop = district < 6 ? 7 : 8;
+    const maxTop = district < 3 ? 8 : 9;
+    const floors = 4 + (mix(n, 1) % (maxTop - 5)); // 4 floors up to (longest word − 2)
+    // Never below 3 letters at the bottom.
+    const top = Math.min(9, Math.max(floors + 2, minTop + (mix(n, 2) % (maxTop - minTop + 1))));
     const up = Array.from({ length: floors }, (_, i) => top - floors + 1 + i);
     const shape = mix(n, 3) % 4; // 0 and 3: up, 1: down, 2: zig-zag
     lengths =
@@ -77,10 +88,10 @@ export function levelFor(n: number): Level {
           ? up.map((_, i) => (i % 2 ? up[up.length - 1 - Math.floor(i / 2)] : up[Math.floor(i / 2)]))
           : up;
   }
-  // Twists start at level 10 and come more often further into the city.
+  // Twists start at level 10 and come more often further into the city; never on bosses or breathers.
   const every = Math.max(2, 5 - Math.floor(district / 2));
   let twist: Twist = 'none';
-  if (n >= 10 && n % every === 0) twist = (['tight', 'pure', 'hard'] as const)[Math.floor(n / every) % 3];
+  if (n >= 10 && !boss && !breather && n % every === 0) twist = (['tight', 'pure', 'hard'] as const)[Math.floor(n / every) % 3];
   return { n, lengths, twist, guessCap: twist === 'tight' ? 5 : undefined, district };
 }
 
