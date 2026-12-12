@@ -111,7 +111,7 @@ export function Home(props: HomeProps) {
 
         <button className="level-pill" onClick={onBadges} aria-label={`Level ${levelOf(saved.xp).level}. Open your profile`}>
           <i aria-hidden="true">{levelOf(saved.xp).level}</i>
-          {levelOf(saved.xp).title}
+          <span>{levelOf(saved.xp).title}</span>
         </button>
       </div>
 
@@ -182,9 +182,9 @@ export function Home(props: HomeProps) {
           🏙️
         </span>
         <span className="daily-text">
-          <strong>Tower City · Level {unlockedLevel(saved.city.stars)}</strong>
+          <strong>Tower City</strong>
           <small>
-            ⭐ {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)} stars · {LEVEL_COUNT} levels to climb
+            Level {unlockedLevel(saved.city.stars)} of {LEVEL_COUNT} · ⭐ {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)}
           </small>
         </span>
         <span className="spin-go">PLAY</span>

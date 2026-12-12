@@ -4916,3 +4916,17 @@ button.coin-pill {
   font-size: 0.78rem;
   line-height: 1.25;
 }
+
+/* Small phones: the level pill keeps its number and trims a long title. */
+@media (max-width: 380px) {
+  .level-pill {
+    max-width: 7.8rem;
+    white-space: nowrap;
+  }
+
+  .level-pill span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
