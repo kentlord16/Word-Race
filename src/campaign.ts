@@ -49,7 +49,7 @@ function mix(n: number, salt: number): number {
 export const districtOf = (n: number) => DISTRICTS[Math.floor((n - 1) / LEVELS_PER_DISTRICT) % DISTRICTS.length];
 
 /**
- * Level n. The first 40 levels teach: floors grow from 3 to 7, climbing one
+ * Level n. The first 40 levels teach: floors grow from 3 to 6, climbing one
  * letter at a time. After that, levels vary in shape (4–7 floors, weighted to
  * longer words), order (up, down or zig-zag) and twists, which come more often
  * district by district. Every 25th level is a seven-floor boss.

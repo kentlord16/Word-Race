@@ -423,7 +423,7 @@ export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', '
  */
 export function TowerView({ boards, goal, lengths }: { boards: Board[]; goal?: number; lengths?: readonly number[] }) {
   const floors = boards.filter((b) => b.solved);
-  const fellOn = goal ? boards.find((b) => !b.solved) : undefined;
+  const fellOn = goal ? boards.find((b) => !b.solved && !b.forgiven) : undefined;
   type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
   const slots: Slot[] = floors.map((b, n) => ({ word: b.word, kind: 'built', n, len: b.word.length }));
   if (goal) {

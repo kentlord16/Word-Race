@@ -1,6 +1,6 @@
 // Local reminders for the native app: no server needed. Planned fresh from the
 // saved state whenever it changes, then handed to the phone's scheduler.
-import { MAX_LIVES, livesNow } from './campaign';
+import { LIFE_REFILL_MS, MAX_LIVES, livesNow } from './campaign';
 import { dailyNumber, streakOf } from './game';
 import type { Saved } from './store';
 
@@ -42,7 +42,7 @@ export function planReminders(saved: Saved, now: number): Reminder[] {
 
   const { lives, nextAt } = livesNow(saved.city, now);
   if (lives < MAX_LIVES && nextAt) {
-    const full = nextAt + (MAX_LIVES - lives - 1) * 20 * 60_000;
+    const full = nextAt + (MAX_LIVES - lives - 1) * LIFE_REFILL_MS;
     out.push({ id: 3, at: full, title: 'Your lives are full ❤️', body: 'Tower City is waiting. Your next level is ready.' });
   }
   return out;

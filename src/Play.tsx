@@ -323,13 +323,16 @@ export function Play(props: Props) {
 
   // After a fall, a climb can carry on once by watching an ad: the missed word
   // is forgiven and a fresh word of the same length comes up.
-  const [revived, setRevived] = useState(false);
+  // Worked out from the boards, so a saved and resumed climb can't continue twice.
+  const revived = boards.some((b) => b.forgiven);
+  // While the ad plays, the fallen board can't be tapped away or the ad started twice.
+  const [adBusy, setAdBusy] = useState(false);
   const canContinue = outcome === 'fell' && !!props.onContinue && !revived && !gaveUp;
   async function keepClimbing() {
-    if (!props.onContinue || revived) return;
-    const ok = await props.onContinue();
+    if (!props.onContinue || revived || adBusy) return;
+    setAdBusy(true);
+    const ok = await props.onContinue().finally(() => setAdBusy(false));
     if (!ok) return;
-    setRevived(true);
     setBoards((bs) => bs.map((b, i) => (i === bs.length - 1 ? { ...b, forgiven: true } : b)));
     setGuesses([]);
     setBoost(NO_BOOST);
@@ -659,7 +662,7 @@ export function Play(props: Props) {
 
         {canContinue && (
           <div className="continue-offer">
-            <button className="btn primary" onClick={keepClimbing}>
+            <button className="btn primary" onClick={keepClimbing} disabled={adBusy}>
               ▶ Keep climbing
             </button>
             <small>Watch a short ad · once per climb</small>
@@ -667,7 +670,7 @@ export function Play(props: Props) {
         )}
 
         {revealing && (
-          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
+          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} disabled={adBusy} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
             <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
             <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>

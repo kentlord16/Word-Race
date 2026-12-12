@@ -2,7 +2,7 @@
 // this loads; each piece is imported on demand so the web bundle stays small.
 import { Capacitor } from '@capacitor/core';
 import { ADMOB } from './config';
-import { type RewardedPlacement, setAdProvider, track } from './monetize';
+import { setAdProvider } from './monetize';
 import type { Reminder } from './reminders';
 import { setBuzzImpl } from './sound';
 
@@ -36,19 +36,22 @@ async function initAds() {
   const ids = Capacitor.getPlatform() === 'ios' ? ADMOB.ios : ADMOB.android;
 
   setAdProvider({
-    async rewarded(placement: RewardedPlacement) {
+    async rewarded() {
       await AdMob.prepareRewardVideoAd({ adId: ids.rewarded, isTesting: ADMOB.testing });
       // Granted only when the SDK says the reward was earned, not just on close.
       return new Promise<boolean>((resolve) => {
         let earned = false;
+        let settled = false;
         const subs = [
           AdMob.addListener(RewardAdPluginEvents.Rewarded, () => (earned = true)),
           AdMob.addListener(RewardAdPluginEvents.Dismissed, () => finish()),
           AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => finish()),
         ];
+        // Dismissed and FailedToShow can both fire (and the show call can fail too): settle once.
         const finish = () => {
+          if (settled) return;
+          settled = true;
           subs.forEach((s) => s.then((h) => h.remove()));
-          track('ad_offer', { placement, native: true, earned });
           resolve(earned);
         };
         AdMob.showRewardVideoAd().catch(() => finish());

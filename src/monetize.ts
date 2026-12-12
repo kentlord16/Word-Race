@@ -167,6 +167,8 @@ export interface Store {
   available(): boolean;
   /** Resolves true once the purchase has gone through. */
   buy(id: ProductId): Promise<boolean>;
+  /** When the Tower Club subscription runs out, per the store (null if not subscribed). Checked at startup to pick up renewals. */
+  clubExpiry?(): Promise<number | null>;
 }
 
 let store: Store = { available: () => false, buy: async () => false };
@@ -176,6 +178,23 @@ export function setStore(s: Store) {
 }
 
 export const storeAvailable = () => store.available();
+
+export const CLUB_MONTH = 30 * 86_400_000;
+
+/** The store's club expiry, if it can say. */
+export const clubExpiry = (): Promise<number | null> =>
+  store.available() && store.clubExpiry ? store.clubExpiry().catch(() => null) : Promise.resolve(null);
+
+/**
+ * Months of club perks owed when the store reports a later expiry than the one
+ * saved (a renewal, or several while the app wasn't opened). A save with no
+ * recent club (a new phone, a restore) is owed one month, not a backlog.
+ */
+export function clubMonthsOwed(clubUntil: number, expiry: number, now: number): number {
+  if (expiry <= clubUntil) return 0;
+  const base = clubUntil > now - 12 * CLUB_MONTH ? clubUntil : now;
+  return Math.min(12, Math.max(1, Math.round((expiry - base) / CLUB_MONTH)));
+}
 
 export async function buy(id: ProductId): Promise<boolean> {
   track('purchase_attempt', { id });

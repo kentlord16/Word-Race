@@ -40,7 +40,7 @@ import { City } from './screens/City';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { isNative, scheduleReminders } from './native';
 import { planReminders } from './reminders';
-import { type Product, buy, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
+import { type Product, CLUB_MONTH, buy, clubExpiry, clubMonthsOwed, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
@@ -64,13 +64,23 @@ type Screen =
 
 /** What a real-money purchase gives. The Tower Club lasts a month at a time; the store renews it. */
 function grantProduct(s: Saved, p: Product): Saved {
-  const club = p.subscription ? { clubUntil: Math.max(Date.now(), s.clubUntil) + 30 * 86_400_000 } : {};
+  if (p.subscription) return grantClub(s, 1, Math.max(Date.now(), s.clubUntil) + CLUB_MONTH);
   return {
     ...s,
-    ...club,
-    coins: s.coins + (p.coins ?? 0) + (p.subscription ? 500 : 0),
-    shields: Math.min(MAX_SHIELDS, s.shields + (p.shields ?? 0) + (p.subscription ? 1 : 0)),
-    noAds: s.noAds || (!!p.removesAds && !p.subscription),
+    coins: s.coins + (p.coins ?? 0),
+    shields: Math.min(MAX_SHIELDS, s.shields + (p.shields ?? 0)),
+    noAds: s.noAds || !!p.removesAds,
+    starterPack: s.starterPack || p.id === 'starter_pack',
+  };
+}
+
+/** Tower Club months: 500 coins and a shield each, and membership until `until`. */
+function grantClub(s: Saved, months: number, until: number): Saved {
+  return {
+    ...s,
+    clubUntil: until,
+    coins: s.coins + 500 * months,
+    shields: Math.min(MAX_SHIELDS, s.shields + months),
   };
 }
 
@@ -97,6 +107,17 @@ export function App() {
     return { ...s, history, shields, lastSeen: day, welcomeGift };
   });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+
+  // Pick up Tower Club renewals the store has charged for since the last visit.
+  useEffect(() => {
+    void clubExpiry().then((expiry) => {
+      if (!expiry) return;
+      setSaved((s) => {
+        const months = clubMonthsOwed(s.clubUntil, expiry, Date.now());
+        return months ? grantClub(s, months, expiry) : s;
+      });
+    });
+  }, []);
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
 
   useEffect(() => {
@@ -207,7 +228,8 @@ export function App() {
         const lives = livesNow(s.city, Date.now()).lives;
         const room = Math.max(0, MAX_LIVES - lives);
         const extra = Math.max(0, prize.lives - room);
-        return { ...next, coins: s.coins + extra * LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), prize.lives) } };
+        // LIFE_PRICE refills all five lives, so one spare life is worth a fifth of it.
+        return { ...next, coins: s.coins + Math.ceil((extra * LIFE_PRICE) / MAX_LIVES), city: { ...s.city, ...addLife(s.city, Date.now(), prize.lives) } };
       }
       return s.shields >= MAX_SHIELDS ? { ...next, coins: s.coins + SHIELD_PRICE } : { ...next, shields: s.shields + 1 };
     });
@@ -382,7 +404,7 @@ export function App() {
         guessCap={lv?.guessCap}
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
-        onContinue={climb && !dailyTower ? () => showRewarded('continue') : undefined}
+        onContinue={climb && !dailyTower && !screen.challenge ? () => showRewarded('continue') : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
         resume={fresh ?? undefined}

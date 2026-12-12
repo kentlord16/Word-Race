@@ -99,7 +99,7 @@ export function Shop({ saved, onBuy, onEquip, onShield, onMystery, onPurchase, t
       <h2 className="section-title">Premium</h2>
       <ul className="premium">
         {PRODUCTS.map((p) => {
-          const owned = (p.id === 'remove_ads' && saved.noAds) || (p.subscription && saved.clubUntil > Date.now());
+          const owned = (p.id === 'remove_ads' && saved.noAds) || (p.id === 'starter_pack' && saved.starterPack) || (p.subscription && saved.clubUntil > Date.now());
           return (
             <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}${p.id === 'starter_pack' ? ' starter' : ''}`}>
               <span className="premium-icon" aria-hidden="true">

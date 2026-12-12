@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERSTITIAL, PRODUCTS, interstitialDue } from './monetize';
+import { CLUB_MONTH, INTERSTITIAL, PRODUCTS, clubMonthsOwed, interstitialDue } from './monetize';
 
 describe('between-games ads', () => {
   const base = { games: 10, lastAt: 0, now: INTERSTITIAL.gapMs, noAds: false, quickPlay: true };
@@ -16,5 +16,17 @@ describe('products', () => {
   it('have unique ids and say what they give', () => {
     expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(PRODUCTS.length);
     for (const p of PRODUCTS) expect(p.coins || p.removesAds || p.subscription).toBeTruthy();
+  });
+});
+
+describe('club renewals', () => {
+  const now = 100 * CLUB_MONTH;
+  it('owes a month per renewal since the saved expiry', () => {
+    expect(clubMonthsOwed(now, now + CLUB_MONTH, now)).toBe(1);
+    expect(clubMonthsOwed(now - 2 * CLUB_MONTH, now + CLUB_MONTH, now)).toBe(3);
+    expect(clubMonthsOwed(now + CLUB_MONTH, now + CLUB_MONTH, now)).toBe(0);
+  });
+  it('owes one month to a save with no recent club', () => {
+    expect(clubMonthsOwed(0, now + 20 * 86_400_000, now)).toBe(1);
   });
 });
