@@ -131,7 +131,7 @@ export function Done(props: DoneProps) {
       if (navigator.share) {
         // Attach the picture where the device can share files.
         const file = card && new File([card], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
-        const data = { title: tower ? 'Word Tower' : 'Word Race', text: `${text}\n${url}` };
+        const data = { title: tower ? 'Word Tower' : 'Word Tower · Race', text: `${text}\n${url}` };
         if (file && navigator.canShare?.({ ...data, files: [file] })) {
           try {
             return await navigator.share({ ...data, files: [file] });

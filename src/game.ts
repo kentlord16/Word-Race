@@ -368,7 +368,7 @@ export function shareText(result: Result, streak = 0): string {
     const line = solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
     return [`🏗️ Word Tower`, line, ...art, extras, 'Same words. Can you climb higher?'].join('\n');
   }
-  const title = result.daily ? `Word Race Daily #${result.daily}` : 'Word Race';
+  const title = result.daily ? `Word Tower · Daily Race #${result.daily}` : 'Word Tower · Race';
   const shown = result.boards.slice(0, 24);
   const bar = shown.map((b) => (b.solved ? '🟩' : '⬛')).join('') + (result.boards.length > shown.length ? '…' : '');
   return [`⚡ ${title}`, `I solved ${unit('race', solved)} ${when}!`, ...(bar ? [bar] : []), extras, 'Same words, same clock. Beat me:'].join(

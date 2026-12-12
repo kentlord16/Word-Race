@@ -22,7 +22,7 @@ import { KIND_INFO, dateOf, NextTowerIn } from './shared';
 
 export function Logo() {
   return (
-    <h1 className="logo" aria-label="Word Race">
+    <h1 className="logo" aria-label="Word Tower">
       <span className="logo-tiles" aria-hidden="true">
         {[...'WORD'].map((letter, i) => (
           <b key={letter} style={{ '--i': i } as CSSProperties}>
@@ -31,7 +31,7 @@ export function Logo() {
         ))}
       </span>
       <span className="logo-race" aria-hidden="true">
-        RACE
+        TOWER
       </span>
     </h1>
   );

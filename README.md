@@ -1,6 +1,6 @@
-# ⚡ Word Race
+# 🏗️ Word Tower
 
-**Play it:** https://kentlord16.github.io/Word-Race/
+**Play it:** https://kentlord16.github.io/Word-Race/ (the repository and link keep their original name)
 
 Two word-guessing games, built for speed and bragging rights.
 
@@ -59,7 +59,7 @@ Three small goals a day, the same for everyone (solve N words, hit a ×3 combo, 
 - **Frenzy:** the last 30 seconds of a race pay double coins.
 - **Race track:** a race shows your car moving toward a 🏁 at your personal best (or your friend's score in a challenge), with a cheer when you pass it. Tower challenges mark your friend's floor on the meter.
 
-The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
+When a word beats you, the tower falls: your floors, stacked with their words and the missed word cracked on top, get knocked and tumble into a heap before the word is revealed. The sky behind a tower changes as you climb: day at the bottom, sunset halfway, stars near the top. The results tower is drawn as a building, with a roof — and a flag when you reach the top.
 
 ## Playing friends
 

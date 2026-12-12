@@ -73,7 +73,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     ctx.fill();
     text(ctx, ch, x + tile / 2, 128, 60, '#1d0f52');
   });
-  text(ctx, result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Race', W / 2, 232, 44, '#ffd84d', 600);
+  text(ctx, result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Tower · Race', W / 2, 232, 44, '#ffd84d', 600);
 
   // The score.
   const big = tower ? `${solved}/${DAILY_FLOORS}` : String(solved);

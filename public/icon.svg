@@ -2,18 +2,30 @@
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#8f5bff"/>
-      <stop offset="1" stop-color="#4420b8"/>
+      <stop offset="1" stop-color="#3b1aa3"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="96" y="150" width="150" height="150" rx="34" fill="#12a57b"/>
-  <rect x="96" y="134" width="150" height="150" rx="34" fill="#2be0ae"/>
-  <rect x="266" y="150" width="150" height="150" rx="34" fill="#d97f00"/>
-  <rect x="266" y="134" width="150" height="150" rx="34" fill="#ffab2e"/>
-  <text x="171" y="246" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="104" text-anchor="middle" fill="#1d0f52">W</text>
-  <text x="341" y="246" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="104" text-anchor="middle" fill="#1d0f52">R</text>
-  <g stroke="#fff" stroke-width="22" stroke-linecap="round">
-    <path d="M150 362h266"/>
-    <path d="M96 410h200" opacity=".55"/>
+  <!-- ground -->
+  <rect x="96" y="420" width="320" height="26" rx="13" fill="#146b3d"/>
+  <rect x="96" y="410" width="320" height="26" rx="13" fill="#3ddc84"/>
+  <!-- floors, widest at the bottom -->
+  <rect x="118" y="342" width="276" height="62" rx="16" fill="#12a57b"/>
+  <rect x="118" y="332" width="276" height="62" rx="16" fill="#2be0ae"/>
+  <rect x="146" y="268" width="220" height="60" rx="16" fill="#d97f00"/>
+  <rect x="146" y="258" width="220" height="60" rx="16" fill="#ffab2e"/>
+  <rect x="176" y="196" width="160" height="58" rx="16" fill="#c42f74"/>
+  <rect x="176" y="186" width="160" height="58" rx="16" fill="#ff5fa2"/>
+  <rect x="206" y="126" width="100" height="56" rx="16" fill="#d9a900"/>
+  <rect x="206" y="116" width="100" height="56" rx="16" fill="#ffd84d"/>
+  <!-- windows -->
+  <g fill="#fff" opacity="0.9">
+    <rect x="146" y="347" width="34" height="32" rx="7"/><rect x="192" y="347" width="34" height="32" rx="7"/><rect x="238" y="347" width="34" height="32" rx="7"/><rect x="284" y="347" width="34" height="32" rx="7"/><rect x="330" y="347" width="34" height="32" rx="7"/>
+    <rect x="172" y="272" width="34" height="32" rx="7"/><rect x="218" y="272" width="34" height="32" rx="7"/><rect x="264" y="272" width="34" height="32" rx="7"/><rect x="310" y="272" width="34" height="32" rx="7"/>
+    <rect x="202" y="199" width="32" height="32" rx="7"/><rect x="240" y="199" width="32" height="32" rx="7"/><rect x="278" y="199" width="32" height="32" rx="7"/>
   </g>
+  <text x="256" y="160" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="44" text-anchor="middle" fill="#1d0f52">W</text>
+  <!-- flag -->
+  <rect x="252" y="58" width="7" height="60" rx="3" fill="#fff"/>
+  <path d="M259 60 L304 74 L259 90 Z" fill="#ff5fa2"/>
 </svg>

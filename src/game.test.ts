@@ -192,7 +192,7 @@ describe('runs and sharing', () => {
       powers: [],
       boards: [board('crane', true), board('moist', false)],
     });
-    expect(text).toContain('Word Race Daily #3');
+    expect(text).toContain('Word Tower · Daily Race #3');
     expect(text).toContain('I solved 1 word in 3 minutes!');
     expect(text).toContain('🟩⬛');
   });

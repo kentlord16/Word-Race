@@ -35,6 +35,8 @@ const TOP_PAUSE = 1800;
 const MISSED_PAUSE = 2600;
 const SKIPPED_PAUSE = 2000;
 const GO_FLASH = 650;
+/** How long the falling tower plays before the missed word is revealed. */
+const COLLAPSE_MS = 2300;
 /** When a bonus row lands, measured from when it starts rising. */
 const BONUS_LAND_MS = 870;
 
@@ -314,7 +316,7 @@ export function Play(props: Props) {
   // Hold a finished board on screen for a beat. A reveal can be tapped away sooner.
   useEffect(() => {
     if (!outcome || paused) return;
-    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
+    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: COLLAPSE_MS + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     const t = setTimeout(() => dealRef.current(), hold);
     return () => clearTimeout(t);
   }, [outcome, paused]);
@@ -619,6 +621,8 @@ export function Play(props: Props) {
           {(outcome === 'solved' || outcome === 'top') && <Burst big={outcome === 'top'} />}
         </div>
 
+        {outcome === 'fell' && <Collapse floors={boards.filter((b) => b.solved).map((b) => b.word)} missed={answer} />}
+
         {revealing && (
           <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
@@ -852,6 +856,59 @@ function RaceTrack({ solved, target }: { solved: number; target: { label: string
       <span className="track-car" style={{ left: `${(solved / length) * 100}%` }} aria-hidden="true">
         🏎️
       </span>
+    </div>
+  );
+}
+
+const COLLAPSE_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', 'mint', 'sun'];
+
+/**
+ * The tower falls: the floors you built, stacked with their words and the word
+ * that beat you on top, get knocked, wobble, and tumble down in a heap.
+ */
+function Collapse({ floors, missed }: { floors: string[]; missed: string }) {
+  const stack = [...floors, missed];
+  useEffect(() => {
+    // The crash lands as the floors hit the ground.
+    const t = setTimeout(() => sfx.crash(), 1100);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="collapse" aria-hidden="true">
+      <div className="collapse-stack">
+        {stack
+          .map((word, i) => {
+            const top = i === stack.length - 1;
+            // Higher floors fall first and further, alternating sides.
+            const side = i % 2 ? 1 : -1;
+            // Floors count from the ground: the higher up, the further it falls.
+            const height = i + 1;
+            return (
+              <div
+                key={i}
+                className={`cfloor ${top ? 'missed' : COLLAPSE_COLORS[i % COLLAPSE_COLORS.length]}`}
+                style={
+                  {
+                    // Land in a heap: each floor drops to the ground, skewed to one side.
+                    '--dx': `${side * (12 + height * 16)}px`,
+                    '--fall': `calc(${height - 1} * (var(--cf-h) + 0.2rem) - ${Math.min(height - 1, 3) * 0.35}rem)`,
+                    '--rot': `${side * Math.min(80, 8 + height * 11)}deg`,
+                    '--delay': `${0.75 + (stack.length - 1 - i) * 0.07}s`,
+                  } as CSSProperties
+                }
+              >
+                {[...word].map((letter, j) => (
+                  <i key={j} style={{ '--j': j, '--s': j % 2 ? 1 : -1 } as CSSProperties}>
+                    {letter}
+                  </i>
+                ))}
+              </div>
+            );
+          })
+          .reverse()}
+      </div>
+      <span className="collapse-ground" />
+      <span className="collapse-dust" />
     </div>
   );
 }

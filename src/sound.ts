@@ -97,6 +97,20 @@ export const sfx = {
     play([[392, 0, 0.2, 0.09, 'triangle'], [330, 0.18, 0.2, 0.09, 'triangle'], [262, 0.36, 0.2, 0.09, 'triangle'], [196, 0.54, 0.5, 0.09, 'triangle']]);
     buzz([60, 40, 120]);
   },
+  /** The tower hitting the ground: low thuds and a rattle of falling tiles. */
+  crash: () => {
+    play([
+      [90, 0, 0.35, 0.16, 'sine'],
+      [70, 0.05, 0.4, 0.12, 'triangle'],
+      [140, 0.12, 0.15, 0.06, 'square'],
+      [620, 0.18, 0.05, 0.04, 'square'],
+      [880, 0.24, 0.05, 0.035, 'square'],
+      [520, 0.31, 0.05, 0.03, 'square'],
+      [760, 0.38, 0.05, 0.025, 'square'],
+      [60, 0.3, 0.45, 0.1, 'sine'],
+    ]);
+    buzz([80, 40, 60, 30, 40]);
+  },
   missed: () => play([[330, 0, 0.18, 0.08, 'triangle'], [247, 0.16, 0.3, 0.08, 'triangle']]),
   count: () => play([[440, 0, 0.12, 0.08]]),
   go: () => play([[880, 0, 0.3, 0.1]]),

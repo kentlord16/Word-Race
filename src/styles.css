@@ -4028,3 +4028,253 @@ button.coin-pill {
 .daily-tag b {
   color: var(--ink);
 }
+
+/* The logo's last tile flies the tower's flag. */
+.logo-tiles b:last-child::after {
+  content: '🚩';
+  position: absolute;
+  top: -1.35rem;
+  right: -0.3rem;
+  font-size: 1.3rem;
+  transform: rotate(12deg);
+  animation: flag-wave 1.6s ease-in-out infinite;
+}
+
+.logo-tiles b {
+  position: relative;
+}
+
+/* ---------- The tower falls ---------- */
+
+.collapse {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 1.2rem;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(24, 6, 70, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation:
+    fade-in 0.2s ease-out,
+    collapse-out 0.4s 2s ease-in forwards;
+}
+
+.collapse-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  transform-origin: 50% 100%;
+  /* Rises into view, then gets knocked: a hard shove and a sway. */
+  animation:
+    stack-in 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both,
+    knock 0.55s 0.25s ease-in-out both;
+}
+
+.cfloor {
+  --c: var(--mint);
+  --lip: var(--mint-lip);
+  --cf-h: calc(min(1.9rem, 7.8vw) + 0.64rem);
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.32rem 0.5rem;
+  border-radius: 0.55rem;
+  background: var(--c);
+  box-shadow: 0 3px 0 var(--lip);
+  animation: tumble 0.75s var(--delay) cubic-bezier(0.55, 0, 0.8, 0.45) forwards;
+}
+
+.cfloor i {
+  display: grid;
+  place-items: center;
+  width: min(1.75rem, 7.2vw);
+  height: min(1.9rem, 7.8vw);
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: min(1.05rem, 4.4vw);
+  font-style: normal;
+  font-weight: 700;
+  text-transform: uppercase;
+  /* Letters shake loose as the floor falls. */
+  animation: letter-loose 0.9s calc(var(--delay) + 0.15s + var(--j) * 0.03s) ease-in forwards;
+}
+
+.cfloor.sun {
+  --c: var(--sun);
+  --lip: #d9a900;
+}
+
+.cfloor.orange {
+  --c: var(--orange);
+  --lip: var(--orange-lip);
+}
+
+.cfloor.pink {
+  --c: #ff8fc0;
+  --lip: var(--pink-lip);
+}
+
+.cfloor.violet {
+  --c: #b99cff;
+  --lip: #7d5ae0;
+}
+
+.cfloor.sky {
+  --c: #7fd4ff;
+  --lip: #3a9bd0;
+}
+
+/* The word that beat you: cracked and red, on top. */
+.cfloor.missed {
+  --c: #ff4d6d;
+  --lip: #a81e3c;
+  position: relative;
+  box-shadow:
+    0 3px 0 var(--lip),
+    0 0 18px 4px rgba(255, 77, 109, 0.55);
+}
+
+.cfloor.missed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 46%, rgba(30, 0, 20, 0.75) 47%, rgba(30, 0, 20, 0.75) 50%, transparent 51%),
+    linear-gradient(70deg, transparent 60%, rgba(30, 0, 20, 0.6) 61%, rgba(30, 0, 20, 0.6) 63%, transparent 64%);
+}
+
+.collapse-ground {
+  width: 88%;
+  height: 0.9rem;
+  margin-top: 0.2rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #3ddc84, #1f9d5a);
+  box-shadow: 0 3px 0 #146b3d;
+  animation: ground-shake 0.4s 1.05s ease-out;
+}
+
+.collapse-dust {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 50%;
+  width: 70%;
+  height: 4rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+  opacity: 0;
+  transform: translateX(-50%) scale(0.4);
+  animation: dust 1s 1.05s ease-out forwards;
+}
+
+@keyframes stack-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+
+@keyframes knock {
+  0% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: translateX(10px) rotate(4deg);
+  }
+  50% {
+    transform: translateX(-8px) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(9deg);
+  }
+  100% {
+    transform: translateX(14px) rotate(14deg);
+  }
+}
+
+@keyframes tumble {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  82% {
+    transform: translate(var(--dx), var(--fall)) rotate(var(--rot));
+  }
+  91% {
+    transform: translate(var(--dx), calc(var(--fall) - 0.5rem)) rotate(var(--rot));
+  }
+  100% {
+    transform: translate(var(--dx), var(--fall)) rotate(var(--rot));
+  }
+}
+
+@keyframes letter-loose {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  100% {
+    transform: translate(calc(var(--s) * 26px), -18px) rotate(calc(var(--s) * 140deg));
+    opacity: 0.4;
+  }
+}
+
+@keyframes ground-shake {
+  25% {
+    transform: translateY(3px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes dust {
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.6, 1.2) translateY(-1.5rem);
+  }
+}
+
+@keyframes collapse-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* After the fall, the reveal card arrives. */
+.reveal.fell {
+  animation: fade-in 0.35s 2.2s ease-out backwards;
+}
+
+/* Results: the word that beat you, cracked and tipping off the top. */
+.tower-view .floor.fell {
+  --c: #ff4d6d;
+  --lip: #a81e3c;
+  position: relative;
+  rotate: -8deg;
+  translate: 1.4rem 0.35rem;
+  box-shadow:
+    0 4px 0 var(--lip),
+    0 0 16px 3px rgba(255, 77, 109, 0.45);
+}
+
+.tower-view .floor.fell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 44%, rgba(30, 0, 20, 0.7) 45%, rgba(30, 0, 20, 0.7) 47.5%, transparent 48.5%),
+    linear-gradient(65deg, transparent 64%, rgba(30, 0, 20, 0.55) 65%, rgba(30, 0, 20, 0.55) 66.5%, transparent 67.5%);
+}

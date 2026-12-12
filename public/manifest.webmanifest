@@ -1,6 +1,6 @@
 {
-  "name": "Word Race",
-  "short_name": "Word Race",
+  "name": "Word Tower",
+  "short_name": "Word Tower",
   "description": "Climb the daily word tower, race the clock, and challenge friends.",
   "start_url": "./",
   "display": "standalone",
