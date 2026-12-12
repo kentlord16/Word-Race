@@ -4,8 +4,8 @@ import { type Result, goalOf, scoreOf } from './game';
 
 const W = 1080;
 const H = 1350;
-const BRICKS = ['#2be0ae', '#ffd84d', '#ffab2e', '#ff5fa2', '#b99cff', '#7fd4ff', '#2be0ae', '#ffd84d'];
-const LIPS = ['#12a57b', '#d9a900', '#d97f00', '#c42f74', '#7d5ae0', '#3a9bd0', '#12a57b', '#d9a900'];
+const DEFAULT_BRICKS = ['#2be0ae', '#ffd84d', '#ffab2e', '#ff5fa2', '#b99cff', '#7fd4ff'];
+const DEFAULT_LIPS = ['#12a57b', '#d9a900', '#d97f00', '#c42f74', '#7d5ae0', '#3a9bd0'];
 const FONT = '"Fredoka Variable", ui-rounded, system-ui, sans-serif';
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -27,7 +27,9 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, si
 }
 
 /** Draw the card; resolves to a PNG blob, or null if the browser can't. */
-export async function shareCard(result: Result, opts: { streak?: number; name?: string } = {}): Promise<Blob | null> {
+export async function shareCard(result: Result, opts: { streak?: number; name?: string; palette?: { bricks: string[]; lips: string[] } } = {}): Promise<Blob | null> {
+  const BRICKS = opts.palette?.bricks ?? DEFAULT_BRICKS;
+  const LIPS = opts.palette?.lips ?? DEFAULT_LIPS;
   try {
     await document.fonts?.load(`700 64px ${FONT}`);
   } catch {
@@ -98,10 +100,10 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
       const w = 560;
       const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
       if (i < solvedBoards.length) {
-        ctx.fillStyle = LIPS[i];
+        ctx.fillStyle = LIPS[i % LIPS.length];
         roundRect(ctx, x, y + 8, w, floorH, 16);
         ctx.fill();
-        ctx.fillStyle = BRICKS[i];
+        ctx.fillStyle = BRICKS[i % BRICKS.length];
         roundRect(ctx, x, y, w, floorH, 16);
         ctx.fill();
         // Windows: one per letter, blank so the word stays a secret.

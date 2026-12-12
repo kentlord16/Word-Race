@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
 import { THEMES, type Theme } from '../themes';
+import { TOWER_STYLES, type TowerStyle } from '../towerStyles';
 import { type Saved } from '../store';
 import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
 import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
@@ -21,6 +22,8 @@ export interface ShopProps {
   saved: Saved;
   onBuy: (t: Theme) => void;
   onEquip: (t: Theme) => void;
+  onBuyStyle: (t: TowerStyle) => void;
+  onEquipStyle: (t: TowerStyle) => void;
   onShield: () => void;
   /** Pay for and open a mystery chest; returns what was inside, or null if it couldn't be bought. */
   onMystery: () => MysteryPrize | null;
@@ -29,7 +32,7 @@ export interface ShopProps {
   tabs: ReactNode;
 }
 
-export function Shop({ saved, onBuy, onEquip, onShield, onMystery, onPurchase, tabs }: ShopProps) {
+export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield, onMystery, onPurchase, tabs }: ShopProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   async function purchase(p: Product) {
@@ -141,6 +144,37 @@ export function Shop({ saved, onBuy, onEquip, onShield, onMystery, onPurchase, t
                 </button>
               ) : (
                 <button className="btn primary theme-btn" onClick={() => onBuy(t)} disabled={short > 0}>
+                  {short > 0 ? `🪙${t.price} · need ${short}` : `Buy · 🪙${t.price}`}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <h2 className="section-title">Tower styles</h2>
+      <p className="muted shop-note">Build your tower in new colours, on results and on the picture you share.</p>
+      <ul className="theme-grid">
+        {TOWER_STYLES.map((t) => {
+          const owned = t.price === 0 || saved.owned.includes(t.id);
+          const equipped = saved.towerStyle === t.id;
+          const short = t.price - saved.coins;
+          return (
+            <li key={t.id} className={`theme-card style-card${equipped ? ' equipped' : ''}`}>
+              <span className="style-stack" aria-hidden="true">
+                {t.bricks.slice(0, 4).map((c, i) => (
+                  <i key={i} style={{ '--c': c, '--lip': t.lips[i], '--i': i } as CSSProperties} />
+                ))}
+              </span>
+              <strong>{t.name}</strong>
+              <small>{t.blurb}</small>
+              {equipped ? (
+                <span className="theme-state">✓ In use</span>
+              ) : owned ? (
+                <button className="btn secondary theme-btn" onClick={() => onEquipStyle(t)}>
+                  Use
+                </button>
+              ) : (
+                <button className="btn primary theme-btn" onClick={() => onBuyStyle(t)} disabled={short > 0}>
                   {short > 0 ? `🪙${t.price} · need ${short}` : `Buy · 🪙${t.price}`}
                 </button>
               )}

@@ -17,6 +17,7 @@ import { type Badge } from '../badges';
 import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
+import { type TowerStyle } from '../towerStyles';
 import { isNative, nativeShare, shareBase } from '../native';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
@@ -33,6 +34,8 @@ export interface DoneProps {
   xpBefore: number;
   coins: CoinGain;
   completed: number[];
+  /** Colours to build the tower in. */
+  towerStyle?: TowerStyle;
   event: { before: number; points: number; bonus: number };
   eventState: EventState;
   onClaimEvent: (i: number) => void;
@@ -130,7 +133,7 @@ export function Done(props: DoneProps) {
   const [card, setCard] = useState<Blob | null>(null);
   useEffect(() => {
     let live = true;
-    shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim() })
+    shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim(), palette: props.towerStyle })
       .then((b) => live && setCard(b))
       .catch(() => {});
     return () => {
@@ -255,7 +258,7 @@ export function Done(props: DoneProps) {
         </p>
       )}
 
-      {tower && <TowerView boards={result.boards} goal={goal} lengths={floorsOf(result)} />}
+      {tower && <TowerView boards={result.boards} goal={goal} lengths={floorsOf(result)} palette={props.towerStyle} />}
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
@@ -421,7 +424,7 @@ export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', '
  * The tower you built: one floor per solved word, newest on top. A daily tower
  * also shows the floor it fell on and the floors still to climb.
  */
-export function TowerView({ boards, goal, lengths }: { boards: Board[]; goal?: number; lengths?: readonly number[] }) {
+export function TowerView({ boards, goal, lengths, palette }: { boards: Board[]; goal?: number; lengths?: readonly number[]; palette?: TowerStyle }) {
   const floors = boards.filter((b) => b.solved);
   const fellOn = goal ? boards.find((b) => !b.solved && !b.forgiven) : undefined;
   type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
@@ -443,7 +446,13 @@ export function TowerView({ boards, goal, lengths }: { boards: Board[]; goal?: n
             className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}${
               i === roofAt && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
             }`}
-            style={{ '--n': i, '--len': slot.len } as CSSProperties}
+            style={
+              {
+                '--n': i,
+                '--len': slot.len,
+                ...(palette && slot.kind === 'built' && { '--c': palette.bricks[slot.n % palette.bricks.length], '--lip': palette.lips[slot.n % palette.lips.length] }),
+              } as CSSProperties
+            }
           >
             {slot.word ? [...slot.word].map((letter, j) => <i key={j}>{letter}</i>) : <i>{slot.len} letters</i>}
           </div>

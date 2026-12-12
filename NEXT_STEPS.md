@@ -85,8 +85,8 @@ These need accounts in your name; everything in code is ready to switch on.
    spin ~50, missions ~265 with the all-done bonus, plus level and event prizes). That makes the $0.99 bag
    (800 coins) about one day of play: if coin packs don't sell in soft launch, make the packs bigger or missions
    smaller before touching anything else, and add coin sinks (item 4).
-4. **More coin sinks:** (mystery chest and shields exist) keyboard skins, board backgrounds, confetti styles, tower
-   building styles on results.
+4. **More coin sinks:** (mystery chest, shields and tower styles exist) keyboard skins, board backgrounds, confetti
+   styles; tower styles in the mystery chest.
 5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers and
    could use a pass to remove dull or awkward answers (`scripts/blocked.txt`).
 6. **Accessibility:** guess results are announced, reduced motion stops loops, dialogs trap focus; still to do: a check

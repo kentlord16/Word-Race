@@ -5012,3 +5012,23 @@ button.coin-pill {
 .rival-line b {
   color: #fff;
 }
+
+/* Tower style preview: a little stack of floors. */
+.style-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.2rem;
+  height: 3.6rem;
+  justify-content: flex-start;
+}
+
+.style-stack i {
+  display: block;
+  width: calc(4.2rem - var(--i) * 0.5rem);
+  height: 0.65rem;
+  border-radius: 0.25rem;
+  background: var(--c);
+  box-shadow: 0 2px 0 var(--lip);
+  translate: calc((var(--i) - 1.5) * 0.15rem) 0;
+}

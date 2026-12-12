@@ -38,6 +38,7 @@ import {
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
+import { styleOf } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { isNative, scheduleReminders, shareBase, shareLink } from './native';
@@ -505,6 +506,7 @@ export function App() {
         onClaim={claimMission}
         today={today}
         eventState={event}
+        towerStyle={styleOf(saved.towerStyle)}
         onClaimEvent={claimEvent}
         nextBadge={nextBadge}
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
@@ -612,6 +614,13 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], theme: t.id }));
         }}
         onEquip={(t) => update({ theme: t.id })}
+        onBuyStyle={(t) => {
+          if (saved.coins < t.price || saved.owned.includes(t.id)) return;
+          track('shop_buy', { item: t.id, coins: t.price });
+          sfx.chest('epic');
+          setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], towerStyle: t.id }));
+        }}
+        onEquipStyle={(t) => update({ towerStyle: t.id })}
         onPurchase={async (p) => {
           if (!(await buy(p.id))) return false;
           sfx.chest('jackpot');

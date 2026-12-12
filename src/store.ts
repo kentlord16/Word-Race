@@ -52,6 +52,8 @@ export interface Saved {
   missions: MissionState | null;
   /** This week's event track; replaced when the week changes. */
   event: EventState | null;
+  /** Tower style in use (see towerStyles.ts); bought ones go in `owned`. */
+  towerStyle: string;
   /** Tile theme in use, and the ones bought. */
   theme: string;
   owned: string[];
@@ -135,6 +137,7 @@ const DEFAULTS: Saved = {
   missions: null,
   event: null,
   theme: 'classic',
+  towerStyle: 'tower-candy',
   owned: ['classic', 'contrast'],
   shields: 0,
   anytimeTower: null,
@@ -189,7 +192,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
