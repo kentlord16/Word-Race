@@ -10,6 +10,8 @@ import {
   levelFor,
   livesNow,
 } from '../campaign';
+import { dailyNumber } from '../game';
+import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
 
@@ -51,11 +53,13 @@ interface CityProps {
   onPlay: (n: number) => void;
   onBuyLives: () => void;
   onAdLife?: () => void;
+  /** Share a gift-a-life link; resolves to how it went. */
+  onGift: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   tabs: ReactNode;
 }
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, onPlay, onBuyLives, onAdLife, tabs }: CityProps) {
+export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
@@ -123,6 +127,7 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, tabs }: CityProps) {
           </small>
         </div>
         <LivesPill saved={saved} now={now} />
+        <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
       </header>
       <ol className="city-path">{nodes}</ol>
       {open !== null && (
@@ -220,6 +225,30 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           Close
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Send a friend a life: a link they tap to collect it. Pays a few coins once a day. */
+function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityProps['onGift'] }) {
+  const [note, setNote] = useState('');
+  return (
+    <div className="gift-row">
+      <button
+        className="gift-btn"
+        onClick={async () => {
+          const how = await onGift();
+          if (how === 'cancelled') return;
+          setNote(
+            how === 'failed'
+              ? "Couldn't share the link — try again"
+              : `${how === 'copied' ? 'Link copied! Send it to a friend.' : 'Sent!'}${sentToday ? '' : ` +${GIFT_SEND_COINS} 🪙`}`,
+          );
+        }}
+      >
+        💌 Send a friend a life
+      </button>
+      <small aria-live="polite">{note || (sentToday ? 'Sent today · send more, the coins are once a day' : `+${GIFT_SEND_COINS} 🪙 for your first gift each day`)}</small>
     </div>
   );
 }

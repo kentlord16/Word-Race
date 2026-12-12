@@ -51,6 +51,10 @@ Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon a
 
 Buy a 🛡️ shield in the shop (🪙300, hold up to 2). It's used automatically to save your daily streak when the tower falls or you miss a day; a shielded day keeps the streak alive without adding to it.
 
+## Gift a life
+
+Tower City has a **💌 Send a friend a life** button. It shares a link; whoever opens it collects a life (or coins if their lives are full). One gift collected per day, links last three days, and the first gift sent each day pays the sender 10 coins. Links from the native app point at the public site (`SITE_URL` in `src/config.ts`).
+
 ## Weekly event
 
 A free points track that runs Monday to Sunday. Every solved letter scores a point, and each week has a theme that doubles one kind of word (long words, quick solves, races, Tower City levels, combos, the daily tower). Six milestones pay coins, lives and a streak shield; a prize that wouldn't fit (lives or shields already full) pays its shop price in coins instead.
@@ -121,6 +125,7 @@ src/levels.ts      XP and levels (tested)
 src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/missions.ts    daily missions (tested)
 src/events.ts      weekly event track (tested)
+src/gifts.ts       gift-a-life links (tested)
 src/themes.ts      tile themes sold in the shop
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects

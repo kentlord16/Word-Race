@@ -4882,3 +4882,37 @@ button.coin-pill {
 .event-chip.ready {
   box-shadow: inset 0 0 0 2px var(--sun), 0 0 14px rgba(255, 216, 77, 0.45);
 }
+
+.city-head {
+  flex-wrap: wrap;
+}
+
+.gift-row {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.55rem;
+}
+
+.gift-btn {
+  flex: none;
+  padding: 0.5rem 0.85rem;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #ff8fc0, #ff5fa2);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #c93d7c;
+}
+
+.gift-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c93d7c;
+}
+
+.gift-row small {
+  color: var(--soft);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}

@@ -17,7 +17,7 @@ import { type Badge } from '../badges';
 import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
-import { isNative, nativeShare } from '../native';
+import { isNative, nativeShare, shareBase } from '../native';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
 import { EventTrack, Missions, NextTowerIn, useCountUp, Confetti } from './shared';
@@ -140,7 +140,7 @@ export function Done(props: DoneProps) {
   }, [result]);
 
   async function share() {
-    const base = `${location.origin}${location.pathname}`;
+    const base = shareBase();
     const url = challengeable
       ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score })}`
       : base;

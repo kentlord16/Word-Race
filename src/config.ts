@@ -14,3 +14,10 @@ export const ADMOB = {
     interstitial: 'ca-app-pub-3940256099942544/4411468910',
   },
 };
+
+/**
+ * The public web address. Links shared from the native app (challenges, gifts)
+ * point here, since the app's own address (capacitor://localhost) means nothing
+ * to a friend. Change it if the game moves to its own domain.
+ */
+export const SITE_URL = 'https://kentlord16.github.io/Word-Race/';

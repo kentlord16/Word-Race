@@ -37,8 +37,9 @@ import {
 } from './rewards';
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
+import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
-import { isNative, scheduleReminders } from './native';
+import { isNative, scheduleReminders, shareBase, shareLink } from './native';
 import { planReminders } from './reminders';
 import { type Product, CLUB_MONTH, buy, clubExpiry, clubMonthsOwed, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
 import { THEMES } from './themes';
@@ -119,6 +120,7 @@ export function App() {
     });
   }, []);
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
+  const [gift, setGift] = useState(() => decodeGift(location.hash));
 
   useEffect(() => {
     save(saved);
@@ -165,7 +167,10 @@ export function App() {
 
   // A challenge link opened while the app is already on screen.
   useEffect(() => {
-    const onHash = () => setChallenge(decodeChallenge(location.hash));
+    const onHash = () => {
+      setChallenge(decodeChallenge(location.hash));
+      setGift(decodeGift(location.hash));
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -235,6 +240,36 @@ export function App() {
     });
     sfx.chest(i === MILESTONES.length - 1 ? 'jackpot' : 'epic');
     track('event_claim', { milestone: i, prize: prizeText(MILESTONES[i].prize) });
+  }
+
+  /** Collect a friend's gift-a-life link (once a day); a full set of lives takes it as coins. */
+  function collectGift() {
+    if (!gift) return;
+    const check = checkGift(gift, today, saved.giftCollected);
+    setGift(null);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (check !== 'ok') return;
+    sfx.chest('rare');
+    track('gift_collect', {});
+    setSaved((s) => {
+      const full = livesNow(s.city, Date.now()).lives >= MAX_LIVES;
+      return {
+        ...s,
+        giftCollected: today,
+        ...(full ? { coins: s.coins + Math.ceil(LIFE_PRICE / MAX_LIVES) } : { city: { ...s.city, ...addLife(s.city, Date.now()) } }),
+      };
+    });
+  }
+
+  /** Share a gift-a-life link; the first one each day pays a few coins. */
+  async function sendGift() {
+    const url = `${shareBase()}#${encodeGift({ name: saved.name.trim(), day: today })}`;
+    const how = await shareLink({ title: 'Word Tower', text: '💌 I sent you a life in Word Tower! Tap to collect it:', url });
+    if (how === 'shared' || how === 'copied') {
+      track('gift_send', {});
+      setSaved((s) => (s.giftSent === today ? s : { ...s, giftSent: today, coins: s.coins + GIFT_SEND_COINS }));
+    }
+    return how;
   }
 
   function dropChallenge() {
@@ -526,6 +561,7 @@ export function App() {
       <City
         saved={saved}
         onPlay={startLevel}
+        onGift={sendGift}
         onAdLife={async () => {
           if (!(await showRewarded('life'))) return;
           sfx.power();
@@ -630,6 +666,8 @@ export function App() {
       today={today}
       update={update}
       challenge={challenge}
+      gift={gift && { ...gift, check: checkGift(gift, today, saved.giftCollected) }}
+      onGift={collectGift}
       onDecline={dropChallenge}
       onStart={start}
       onDaily={startDaily}

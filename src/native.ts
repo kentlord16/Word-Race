@@ -1,12 +1,15 @@
 // Everything that only exists inside the iOS/Android app. On the web none of
 // this loads; each piece is imported on demand so the web bundle stays small.
 import { Capacitor } from '@capacitor/core';
-import { ADMOB } from './config';
+import { ADMOB, SITE_URL } from './config';
 import { setAdProvider } from './monetize';
 import type { Reminder } from './reminders';
 import { setBuzzImpl } from './sound';
 
 export const isNative = () => Capacitor.isNativePlatform();
+
+/** Where shared links point: this page on the web, or the public site from the app. */
+export const shareBase = () => (isNative() ? SITE_URL : `${location.origin}${location.pathname}`);
 
 /** Set up native services. Safe to call on the web (does nothing). */
 export async function initNative() {
@@ -141,5 +144,24 @@ export async function scheduleReminders(reminders: Reminder[], enabled: boolean)
     });
   } catch {
     // Notifications are a nice-to-have; never let them break the game.
+  }
+}
+
+/** Share a link however the device can: the share sheet, else the clipboard. */
+export async function shareLink(opts: { title: string; text: string; url: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  try {
+    if (isNative()) {
+      await nativeShare(opts);
+      return 'shared';
+    }
+    if (navigator.share) {
+      await navigator.share(opts);
+      return 'shared';
+    }
+    await navigator.clipboard.writeText(`${opts.text}\n${opts.url}`);
+    return 'copied';
+  } catch (e) {
+    // The share sheet was closed (web: AbortError; native: a "canceled" error).
+    return (e as Error).name === 'AbortError' || /cancel/i.test(String((e as Error).message)) ? 'cancelled' : 'failed';
   }
 }

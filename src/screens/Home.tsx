@@ -16,6 +16,7 @@ import {
 } from '../game';
 import { nextStreakTarget } from '../badges';
 import { levelOf } from '../levels';
+import { type Gift, type GiftCheck } from '../gifts';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor } from '../events';
 import { POWER_PRICE, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
@@ -51,6 +52,9 @@ export interface HomeProps {
   onBadges: () => void;
   onCity: () => void;
   onRewards: () => void;
+  /** A gift-a-life link this visit came from, and whether it can be collected. */
+  gift: (Gift & { check: GiftCheck }) | null;
+  onGift: () => void;
   onShop: () => void;
   onResumeAnytime: () => void;
   onWelcome: () => void;
@@ -124,6 +128,27 @@ export function Home(props: HomeProps) {
           </div>
           <button className="claim" onClick={props.onWelcome}>
             +{saved.welcomeGift} 🪙
+          </button>
+        </section>
+      )}
+
+      {props.gift && (
+        <section className="welcome card gift-card">
+          <span className="welcome-gift" aria-hidden="true">
+            💌
+          </span>
+          <div>
+            <strong>{props.gift.name || 'A friend'} sent you a life!</strong>
+            <small>
+              {props.gift.check === 'ok'
+                ? 'Use it in Tower City. (Lives full? It comes as coins.)'
+                : props.gift.check === 'collected'
+                  ? "You've collected today's gift. Come back tomorrow for more."
+                  : 'This gift has expired. Ask for a fresh one!'}
+            </small>
+          </div>
+          <button className={props.gift.check === 'ok' ? 'claim' : 'btn link'} onClick={props.onGift}>
+            {props.gift.check === 'ok' ? 'Collect ❤️' : 'OK'}
           </button>
         </section>
       )}

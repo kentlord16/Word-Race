@@ -19,6 +19,8 @@ export type Event =
   | 'spin'
   | 'mission_claim'
   | 'event_claim'
+  | 'gift_send'
+  | 'gift_collect'
   | 'share'
   | 'shop_buy';
 
