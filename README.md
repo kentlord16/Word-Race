@@ -51,6 +51,10 @@ Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon a
 
 Buy a 🛡️ shield in the shop (🪙300, hold up to 2). It's used automatically to save your daily streak when the tower falls or you miss a day; a shielded day keeps the streak alive without adding to it.
 
+## Rivals
+
+Every named challenge you answer adds that friend to **Rivals** on your profile, with your win–loss record; the challenge card shows it too ("Your record vs Sam: 2–1 👑"). Kept on the phone, most recent 30.
+
 ## Gift a life
 
 Tower City has a **💌 Send a friend a life** button. It shares a link; whoever opens it collects a life (or coins if their lives are full). One gift collected per day, links last three days, and the first gift sent each day pays the sender 10 coins. Links from the native app point at the public site (`SITE_URL` in `src/config.ts`).
@@ -126,6 +130,7 @@ src/rewards.ts     coins, combos, lucky chests, the daily spin (tested)
 src/missions.ts    daily missions (tested)
 src/events.ts      weekly event track (tested)
 src/gifts.ts       gift-a-life links (tested)
+src/rivals.ts      win-loss record per friend (tested)
 src/themes.ts      tile themes sold in the shop
 src/dictionary.ts  fetches the guess dictionary one word length at a time
 src/sound.ts       synthesized sound effects

@@ -4,6 +4,7 @@ import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
 import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
+import { type Rivals, rivalList } from '../rivals';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
   const lv = levelOf(saved.xp);
@@ -47,6 +48,7 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
       </dl>
       <MonthCalendar history={saved.history} />
       <GuessChart dist={saved.stats.dist ?? []} />
+      <RivalsList rivals={saved.rivals} />
     </section>
   );
 }
@@ -263,6 +265,40 @@ export function Transfer() {
           </button>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Friends you've answered challenges from, and how you stand against each. */
+function RivalsList({ rivals }: { rivals: Rivals }) {
+  const list = rivalList(rivals);
+  if (!list.length) return null;
+  return (
+    <section className="rivals" aria-labelledby="rivals-title">
+      <h2 id="rivals-title" className="section-title">
+        Rivals
+      </h2>
+      <ul>
+        {list.slice(0, 8).map((r) => {
+          const lead = r.wins > r.losses ? 'ahead' : r.wins < r.losses ? 'behind' : 'level';
+          return (
+            <li key={r.name} className={lead}>
+              <span className="rival-avatar" aria-hidden="true">
+                {[...r.name][0]?.toUpperCase()}
+              </span>
+              <span className="rival-name">
+                <b>{r.name}</b>
+                <small>Last played {dateOf(r.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>
+              </span>
+              <span className="rival-record" aria-label={`${r.wins} wins, ${r.losses} losses${r.ties ? `, ${r.ties} ties` : ''}`}>
+                {lead === 'ahead' && '👑 '}
+                {r.wins}–{r.losses}
+                {r.ties > 0 && <small>–{r.ties}</small>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

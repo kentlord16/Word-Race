@@ -4930,3 +4930,84 @@ button.coin-pill {
     text-overflow: ellipsis;
   }
 }
+
+/* ---------- Rivals ---------- */
+
+.rivals {
+  display: grid;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.rivals ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rivals li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.rival-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #b99cff, #7a4dff);
+  font-weight: 700;
+}
+
+.rival-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.rival-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rival-name small {
+  color: var(--soft);
+  font-size: 0.78rem;
+}
+
+.rival-record {
+  flex: none;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.rival-record small {
+  opacity: 0.7;
+}
+
+.rivals li.ahead .rival-record {
+  color: var(--mint);
+}
+
+.rivals li.behind .rival-record {
+  color: var(--pink);
+}
+
+.rival-line {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+
+.rival-line b {
+  color: #fff;
+}

@@ -162,6 +162,15 @@ export function Home(props: HomeProps) {
             {challenge.minutes ? ` in ${challenge.minutes} minutes` : ' of 7'}
           </p>
           <p className="muted">{challenge.minutes ? 'Same words. Same clock. Your move.' : 'Same words. No clock. Your move.'}</p>
+          {(() => {
+            const r = challenge.name && saved.rivals[challenge.name.trim().toLowerCase()];
+            return r ? (
+              <p className="rival-line">
+                Your record vs {r.name}: <b>{r.wins}–{r.losses}</b>
+                {r.wins > r.losses ? ' 👑' : r.wins < r.losses ? ' · time for revenge' : ''}
+              </p>
+            ) : null;
+          })()}
           <button className="btn primary" onClick={() => onStart(challenge.kind, challenge.minutes, challenge)}>
             Accept the challenge
           </button>

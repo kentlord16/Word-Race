@@ -37,6 +37,7 @@ import {
 } from './rewards';
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
+import { addRival } from './rivals';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { isNative, scheduleReminders, shareBase, shareLink } from './native';
@@ -360,6 +361,7 @@ export function App() {
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
       missions: missionsAfter,
+      ...(from && { rivals: addRival(saved.rivals, from, score, today) }),
       event: { ...ev, points: ev.points + evGain.points },
       ...(result.kind === 'tower' && !result.daily && !result.level && { anytimeTower: null }),
       games: saved.games + 1,

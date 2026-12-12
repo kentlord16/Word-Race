@@ -1,6 +1,7 @@
 import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
 import type { EventState } from './events';
+import type { Rivals } from './rivals';
 import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
@@ -72,6 +73,8 @@ export interface Saved {
   /** Day numbers a gift-a-life link was last sent, and last collected. */
   giftSent: number;
   giftCollected: number;
+  /** Friends whose challenges you've answered, with your record against each. */
+  rivals: Rivals;
   /** Bought the one-time starter pack. */
   starterPack: boolean;
   /** Bought "Remove ads" (or a pack that includes it): no between-game ads. */
@@ -141,6 +144,7 @@ const DEFAULTS: Saved = {
   city: { stars: {}, lives: 5, nextAt: 0 },
   noAds: false,
   starterPack: false,
+  rivals: {},
   giftSent: 0,
   giftCollected: 0,
   clubUntil: 0,
@@ -182,7 +186,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
