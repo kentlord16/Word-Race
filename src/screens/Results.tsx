@@ -337,11 +337,17 @@ export function NextMission({ state }: { state: MissionState }) {
   const def = defOf(open.m.id);
   return (
     <p className="next-mission">
-      <Icon name={def.art} /> {def.text(open.m.goal)} · {state.progress[open.i]}/{open.m.goal} →{' '}
-      <b>
-        <Icon name="coin" />
-        {open.m.reward}
-      </b>
+      <Icon name={def.art} /> {def.text(open.m.goal)}{' '}
+      <span className="nowrap">
+        <em className="mission-count">
+          {state.progress[open.i]}/{open.m.goal}
+        </em>{' '}
+        →{' '}
+        <b>
+          <Icon name="coin" />
+          {open.m.reward}
+        </b>
+      </span>
     </p>
   );
 }

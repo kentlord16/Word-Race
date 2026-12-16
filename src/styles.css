@@ -6156,3 +6156,16 @@ button.coin-pill {
   color: #fff;
   text-decoration: underline;
 }
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.next-mission .mission-count {
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.14);
+  font-style: normal;
+  font-size: 0.85em;
+  font-weight: 650;
+}
