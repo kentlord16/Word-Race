@@ -255,12 +255,16 @@ export function Done(props: DoneProps) {
       {challenge && (
         <div className="versus">
           <div className={versus >= 0 ? 'lead' : ''}>
+            {versus > 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
             <Avatar name={name.trim() || 'You'} />
             <small>You</small>
             <b>{score.solved}</b>
           </div>
-          <span>vs</span>
+          <span className="vs-mark small" aria-label="versus">
+            VS
+          </span>
           <div className={versus <= 0 ? 'lead' : ''}>
+            {versus < 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
             <Avatar name={challenge.name || '?'} />
             <small>{rival}</small>
             <b>{challenge.solved}</b>
