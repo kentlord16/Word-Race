@@ -90,10 +90,13 @@ async function initHaptics() {
 
 async function initBackButton() {
   const { App } = await import('@capacitor/app');
-  // Android's back button: leave a game or screen like the browser's back would,
-  // and close the app from the home screen.
+  // Android's back button: close an open dialog, or pause a game in progress
+  // (both answer Escape), then leave a screen like the browser's back would, and
+  // close the app from the home screen.
   await App.addListener('backButton', ({ canGoBack }) => {
-    if (canGoBack) history.back();
+    if (document.querySelector('[aria-modal="true"], main.play')) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    } else if (canGoBack) history.back();
     else void App.exitApp();
   });
 }
