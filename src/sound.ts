@@ -93,9 +93,10 @@ export const sfx = {
     buzz(rarity === 'jackpot' ? [30, 40, 30, 40, 30, 40, 120] : [15, 30, 15]);
   },
   /** Coins counting up: a quick bright tick. */
-  coin: () => {
+  /** A coin chime; `feel` adds a light tap (left off for fast roll-ups). */
+  coin: (feel = true) => {
     play([[1760, 0, 0.05, 0.04, 'square'], [2349, 0.04, 0.06, 0.04, 'square']]);
-    buzz(4);
+    if (feel) buzz(4);
   },
   /** The wheel clicking past a peg. */
   spin: () => play([[600, 0, 0.03, 0.03, 'square']]),

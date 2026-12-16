@@ -346,8 +346,10 @@ export function CoinRow({ gain }: { gain: CoinGain }) {
     const step = Math.max(1, Math.ceil(gain.total / 24));
     const t = setTimeout(
       () => {
-        setShown(Math.min(gain.total, shown + step));
-        sfx.coin();
+        const next = Math.min(gain.total, shown + step);
+        setShown(next);
+        // Chime every step; a tap only when the total lands.
+        sfx.coin(next === gain.total);
       },
       shown === 0 ? 900 : 45,
     );
