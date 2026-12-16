@@ -164,7 +164,7 @@ export function Done(props: DoneProps) {
     const url = challengeable
       ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score })}`
       : base;
-    const text = shareText(result, dailyTower ? streak : 0);
+    const text = shareText(result, dailyTower ? streak : 0, props.hot?.streak ?? 0);
     const earned = props.onShared();
     if (earned.length) {
       setBadges([...badges, ...earned]);

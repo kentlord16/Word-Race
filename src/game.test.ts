@@ -220,6 +220,9 @@ describe('runs and sharing', () => {
     const text = shareText({ kind: 'tower', seed: 'lvl12', minutes: null, level: 12, floors: [3, 4, 5], stars: 2, powers: [], boards });
     expect(text).toContain('Word Tower · Level 12');
     expect(text).toContain('⭐⭐☆ Cleared 3/3 floors!');
+    expect(text).not.toContain('in a row');
+    const hot = shareText({ kind: 'tower', seed: 'lvl12', minutes: null, level: 12, floors: [3, 4, 5], stars: 2, powers: [], boards }, 0, 4);
+    expect(hot).toContain('No power-ups · 🔥 4 levels in a row');
   });
 
   it('crowns a daily tower climbed to the top', () => {

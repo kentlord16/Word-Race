@@ -361,7 +361,8 @@ export function praiseFor(guesses: number, length: number): string {
 
 const BRICKS = ['🟩', '🟨', '🟧', '🟥', '🟪', '🟦', '🟫', '⬜'];
 
-export function shareText(result: Result, streak = 0): string {
+/** The brag text for a finished game. `streak` is a daily streak; `hot` a Tower City hot streak. */
+export function shareText(result: Result, streak = 0, hot = 0): string {
   const { solved } = scoreOf(result);
   const when = result.minutes ? `in ${result.minutes} minutes` : 'today';
   const extras = [
@@ -379,7 +380,8 @@ export function shareText(result: Result, streak = 0): string {
         solved >= goal
           ? `${'⭐'.repeat(result.stars ?? 1)}${'☆'.repeat(3 - (result.stars ?? 1))} Cleared ${goal}/${goal} floors!`
           : `Fell on floor ${solved + 1} of ${goal}`;
-      return [`🏙️ Word Tower · Level ${result.level}`, line, ...art, extras, 'Can you beat it?'].join('\n');
+      const hotLine = hot > 1 && solved >= goal ? ` · 🔥 ${hot} levels in a row` : '';
+      return [`🏙️ Word Tower · Level ${result.level}`, line, ...art, extras + hotLine, 'Can you beat it?'].join('\n');
     }
     if (result.daily) {
       const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';
