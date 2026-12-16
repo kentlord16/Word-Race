@@ -1,6 +1,6 @@
 // Everything that only exists inside the iOS/Android app. On the web none of
 // this loads; each piece is imported on demand so the web bundle stays small.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { ADMOB, SITE_URL } from './config';
 import { setAdProvider } from './monetize';
 import type { Reminder } from './reminders';
@@ -14,6 +14,8 @@ export const shareBase = () => (isNative() ? SITE_URL : `${location.origin}${loc
 /** Set up native services. Safe to call on the web (does nothing). */
 export async function initNative() {
   if (!isNative()) return;
+  // Light status-bar text over the dark purple (iOS reads its launch style from Info.plist).
+  void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
   await Promise.all([initAds(), initHaptics(), initBackButton()]).catch(() => {});
 }
 

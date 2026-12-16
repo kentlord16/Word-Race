@@ -9,6 +9,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#4a22c4',
   plugins: {
+    // Light status-bar text and icons over the game's dark purple, edge to edge.
+    SystemBars: {
+      style: 'DARK',
+      initialViewportFitValueHint: 'cover',
+    },
     LocalNotifications: {
       smallIcon: 'ic_stat_icon',
       iconColor: '#6a3df0',

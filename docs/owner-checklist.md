@@ -36,4 +36,7 @@ These need accounts in your name; everything in code is ready to switch on.
 - **Repo rename:** GitHub → Settings → Repository name → `Word-Tower` (the API can't do it from here). Then update
   `SITE_URL` in `src/config.ts`; GitHub redirects the old Pages address for a while, not forever.
 - **Native builds:** never compiled in the cloud sessions (no Xcode or Android SDK). First builds on a Mac / Android
-  Studio will likely need small fixes (signing, AdMob app ids).
+  Studio will likely need small fixes (signing, AdMob app ids). Phones are locked to portrait (iPad keeps every
+  orientation, as Apple expects of iPad apps; the layout is a centred column, so it works sideways). Status-bar
+  text is light on both platforms. If you'd rather ship iPhone-only at first, set Targeted Device Families to
+  iPhone in Xcode — then no iPad screenshots are needed.
