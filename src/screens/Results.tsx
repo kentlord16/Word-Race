@@ -619,6 +619,12 @@ function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Pro
 /** A cleared level heats up the hot streak; a fallen one puts it out. */
 function HotLine({ streak, lost }: { streak: number; lost: number }) {
   const text = hotStreakText(streak);
+  // It heats up with a whoosh as it lands (after the stars).
+  useEffect(() => {
+    if (lost > 0) return;
+    const t = setTimeout(() => sfx.hot(), 1700);
+    return () => clearTimeout(t);
+  }, [lost]);
   return lost > 0 ? (
     <p className="hot-line out">
       <HotFlames streak={0} />

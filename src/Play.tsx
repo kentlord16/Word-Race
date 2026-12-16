@@ -156,8 +156,12 @@ export function Play(props: Props) {
   const [hotToast, setHotToast] = useState(!!props.headStart && !resume);
   useEffect(() => {
     if (!hotToast) return;
+    const whoosh = setTimeout(() => sfx.hot(), 500);
     const t = setTimeout(() => setHotToast(false), 2600);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(whoosh);
+      clearTimeout(t);
+    };
   }, [hotToast]);
   const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards, props.lengths);
   // A level can cap guesses ('tight'); the Extra power-up still adds one.

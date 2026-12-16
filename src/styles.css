@@ -6694,12 +6694,14 @@ button.coin-pill {
   background: linear-gradient(110deg, rgba(255, 150, 50, 0.32), rgba(255, 80, 120, 0.24));
   box-shadow: inset 0 0 0 2px rgba(255, 170, 70, 0.55);
   text-align: left;
-  animation: toast-pop 0.45s 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  /* Lands once the stars have. */
+  animation: toast-pop 0.45s 1.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
 .hot-line.out {
   background: var(--glass);
   box-shadow: none;
+  animation-delay: 0.9s;
 }
 
 .hot-tag {

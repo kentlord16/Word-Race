@@ -105,6 +105,15 @@ export const sfx = {
   },
   /** The wheel clicking past a peg. */
   spin: () => play([[600, 0, 0.03, 0.03, 'square']]),
+  /** A hot streak catching: a quick rising whoosh and a crackle on top. */
+  hot: () => {
+    play([
+      ...[196, 262, 349, 466, 622].map((f, i) => [f, i * 0.035, 0.12, 0.05, 'sawtooth'] as [number, number, number, number, OscillatorType]),
+      [1245, 0.2, 0.18, 0.05, 'triangle'],
+      [1661, 0.26, 0.26, 0.045, 'triangle'],
+    ]);
+    buzz([10, 20, 30]);
+  },
   power: () => {
     play([[600, 0, 0.08, 0.07, 'triangle'], [900, 0.06, 0.08, 0.07, 'triangle'], [1350, 0.12, 0.16, 0.07, 'triangle']]);
     buzz(15);
