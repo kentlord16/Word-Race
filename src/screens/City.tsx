@@ -106,6 +106,8 @@ export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tab
   // Decided once, so the animation plays through after it's marked as shown.
   const [fresh] = useState(() => unlocked > 1 && unlocked > (saved.city.shown ?? unlocked) && !!saved.city.stars[unlocked - 1]);
   useEffect(() => {
+    // Saves from before the map remembered this start counting from here.
+    if (saved.city.shown === undefined) onShown(unlocked);
     if (!fresh) return;
     onShown(unlocked);
     const t = setTimeout(() => sfx.unlock(), 750);
