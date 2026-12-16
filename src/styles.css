@@ -2684,21 +2684,109 @@ button {
 }
 
 .wheel-wrap {
+  --wr: min(68vw, 16rem);
   position: relative;
-  width: min(72vw, 17rem);
+  width: var(--wr);
   aspect-ratio: 1;
-  margin: 0.4rem 0 0.6rem;
+  margin: 1.4rem 0 1.3rem;
 }
 
 .wheel {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow:
-    0 0 0 6px #fff,
-    0 0 0 10px var(--sun),
-    0 14px 30px -8px rgba(10, 0, 40, 0.8);
+  box-shadow: inset 0 0 0 1px rgba(30, 10, 100, 0.15);
   transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.18, 1);
+}
+
+/* The gold rim with its ring of bulbs sits behind the wheel and doesn't turn. */
+.wheel-lights {
+  position: absolute;
+  inset: -1.05rem;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, #ffe680, #ffb52e 25%, #ffe680 50%, #ffb52e 75%, #ffe680);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.55),
+    inset 0 -6px 10px rgba(160, 80, 0, 0.35),
+    0 0 0 3px #fff,
+    0 16px 34px -10px rgba(10, 0, 40, 0.85);
+}
+
+.wheel-lights i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem;
+  border-radius: 50%;
+  background: #fff6cf;
+  box-shadow: inset 0 -1px 0 rgba(180, 100, 0, 0.35);
+  transform: rotate(calc(var(--k) * 22.5deg + 11.25deg)) translateY(calc(var(--wr) / -2 - 0.53rem));
+  animation: bulb 1.3s steps(1) infinite;
+}
+
+.wheel-lights i:nth-child(odd) {
+  animation-delay: -0.65s;
+}
+
+/* Spinning: a light chases round the rim. */
+.wheel-wrap.spinning .wheel-lights i {
+  animation-duration: 0.64s;
+  animation-delay: calc(var(--k) * 0.04s - 0.64s);
+}
+
+/* Landed: every bulb flashes together. */
+.wheel-wrap.landed .wheel-lights i {
+  animation: bulb 0.36s steps(1) 6 both;
+}
+
+@keyframes bulb {
+  0% {
+    background: #fff;
+    box-shadow:
+      0 0 0.3rem 0.12rem rgba(255, 255, 255, 0.95),
+      0 0 0.8rem 0.25rem rgba(255, 216, 77, 0.85);
+  }
+  50% {
+    background: #fff6cf;
+    box-shadow: inset 0 -1px 0 rgba(180, 100, 0, 0.35);
+  }
+}
+
+/* Landed: the winning slice stays lit, the rest dim. */
+.wheel .shade {
+  fill: var(--ink);
+  opacity: 0;
+  transition: opacity 0.4s 0.15s;
+}
+
+.wheel-wrap.landed .wheel .slice:not(.win) .shade {
+  opacity: 0.42;
+}
+
+.wheel-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 19%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff, #fff 55%, #eadfff);
+  box-shadow:
+    0 0 0 3px var(--sun),
+    0 4px 8px rgba(30, 10, 100, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.wheel-hub .icon {
+  width: 72%;
+  height: 72%;
 }
 
 .wheel-label {
@@ -2715,16 +2803,25 @@ button {
 
 .wheel-pointer {
   position: absolute;
-  top: -0.9rem;
+  top: -2rem;
   left: 50%;
-  z-index: 2;
-  width: 0;
-  height: 0;
-  border-left: 0.8rem solid transparent;
-  border-right: 0.8rem solid transparent;
-  border-top: 1.5rem solid #fff;
-  filter: drop-shadow(0 3px 0 var(--pink-lip));
+  z-index: 3;
+  width: 2.1rem;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(30, 10, 100, 0.4));
   transform: translateX(-50%);
+  transform-origin: 50% 30%;
+}
+
+.wheel-wrap.spinning .wheel-pointer {
+  animation: pointer-tick 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes pointer-tick {
+  to {
+    transform: translateX(-50%) rotate(-12deg);
+  }
 }
 
 .wheel-prize {

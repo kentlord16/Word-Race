@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, useState } from 'react';
+import { useRef, type CSSProperties, type ReactNode, useState } from 'react';
 import { type MissionState } from '../missions';
 import { WHEEL, spinBonusFor, spinWheel } from '../rewards';
 import { sfx } from '../sound';
@@ -87,22 +87,36 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
       <div className="pause-card wheel-card" ref={card}>
         <h2 id="wheel-title">Daily spin</h2>
         {bonus > 1 && <p className="muted">Day {streak} in a row: prizes ×{bonus}</p>}
-        <div className="wheel-wrap">
-          <span className="wheel-pointer" aria-hidden="true" />
+        <div className={`wheel-wrap${spinning ? ' spinning' : won ? ' landed' : ''}`}>
+          <span className="wheel-lights" aria-hidden="true">
+            {Array.from({ length: 16 }, (_, k) => (
+              <i key={k} style={{ '--k': k } as CSSProperties} />
+            ))}
+          </span>
+          <svg className="wheel-pointer" viewBox="0 0 40 52" aria-hidden="true">
+            <path d="M20 50 L5 22 A16 16 0 1 1 35 22 Z" fill="var(--pink-lip)" transform="translate(0 2)" />
+            <path d="M20 48 L5 20 A16 16 0 1 1 35 20 Z" fill="var(--pink)" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+            <circle cx="20" cy="16" r="5.5" fill="#fff" />
+          </svg>
+          <span className="wheel-hub" aria-hidden="true">
+            <Icon name="star" />
+          </span>
           <svg
             className="wheel"
             viewBox="-100 -100 200 200"
             style={{ transform: `rotate(${turn}deg)` }}
             aria-label={won ? `Landed on ${won.label}` : 'Prize wheel'}
           >
+            <circle r="100" fill="#fff" />
             {WHEEL.map((s, i) => {
               const a0 = ((i * SLICE - 90) * Math.PI) / 180;
               const a1 = (((i + 1) * SLICE - 90) * Math.PI) / 180;
               const mid = ((i + 0.5) * SLICE - 90) * (Math.PI / 180);
+              const d = `M0 0 L${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)} Z`;
               return (
-                <g key={i}>
+                <g key={i} className={prize === i ? 'slice win' : 'slice'}>
                   <path
-                    d={`M0 0 L${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)} Z`}
+                    d={d}
                     fill={s.color}
                     stroke="#fff"
                     strokeWidth="2"
@@ -118,11 +132,10 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
                       </text>
                     )}
                   </g>
+                  <path className="shade" d={d} />
                 </g>
               );
             })}
-            <circle r="16" fill="#fff" />
-            <circle r="10" fill="#ffd84d" />
           </svg>
         </div>
         {won ? (
