@@ -636,6 +636,7 @@ export function Play(props: Props) {
           ref={boardRef}
           key={boardNumber}
           style={{ '--len': answer.length, '--rows': rows } as CSSProperties}
+          role="group"
           aria-label={`Word ${boardNumber}, ${answer.length} letters`}
         >
           {Array.from({ length: rows }, (_, r) => {

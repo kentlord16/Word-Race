@@ -209,7 +209,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           <Icon name={d.art} /> {d.name}
         </p>
         <h2 id="level-title">Level {n}</h2>
-        <span className="node-stars big" aria-label={`${stars} of 3 stars`}>
+        <span className="node-stars big" role="img" aria-label={`${stars} of 3 stars`}>
           {[1, 2, 3].map((s) => (
             <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />
           ))}
@@ -238,7 +238,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           )}
         </p>
         <p className="muted small star-rule">
-          <span aria-label="Three stars:">
+          <span role="img" aria-label="Three stars:">
             <Icon name="star" />
             <Icon name="star" />
             <Icon name="star" />
@@ -246,11 +246,12 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           Average 3.5 guesses a floor or fewer, no power-ups
         </p>
         {lives > 0 ? (
-          <button className="btn primary big" onClick={onPlay} autoFocus aria-label="Play, uses 1 life">
+          <button className="btn primary big" onClick={onPlay} autoFocus>
             Play
-            <span className="cost-chip">
+            <span className="cost-chip" aria-hidden="true">
               <Icon name="heart" />1
             </span>
+            <span className="sr-only">, uses 1 life</span>
           </button>
         ) : (
           <>

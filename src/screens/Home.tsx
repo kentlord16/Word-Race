@@ -118,7 +118,7 @@ export function Home(props: HomeProps) {
       </button>
 
       <div className="home-top">
-        <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
+        <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins.toLocaleString()} coins, open the shop`}>
           <Icon name="coin" className="pill-icon" /> <b>
             <CoinCount value={saved.coins} />
           </b>

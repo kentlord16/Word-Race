@@ -6158,7 +6158,7 @@ button.coin-pill {
 .rival-record small {
   font-size: 0.8rem;
   font-weight: 600;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .rivals li.ahead .rival-record {
@@ -6166,7 +6166,8 @@ button.coin-pill {
 }
 
 .rivals li.behind .rival-record {
-  color: var(--pink);
+  /* A light pink: the brand pink is too dark to read on violet. */
+  color: #ffb3d4;
 }
 
 .rival-line {
