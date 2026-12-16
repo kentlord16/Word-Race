@@ -4079,6 +4079,12 @@ button.coin-pill {
   vertical-align: 0;
 }
 
+.mystery-box .style-stack.big {
+  height: 7.5rem;
+  justify-content: center;
+  scale: 1.8;
+}
+
 .mystery-box.shaking {
   animation: mystery-shake 0.35s ease-in-out infinite;
 }

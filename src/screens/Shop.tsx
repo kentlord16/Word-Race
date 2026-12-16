@@ -110,7 +110,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
     sfx.spin();
     revealTimer.current = window.setTimeout(() => {
       setOpening(prize);
-      sfx.chest(prize.kind === 'theme' ? 'jackpot' : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
+      sfx.chest(prize.kind === 'theme' || prize.kind === 'style' ? 'jackpot' : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
     }, 1300);
   }
   return (
@@ -127,8 +127,8 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
         </span>
         <div>
           <strong>Mystery chest</strong>
-          <small>Coins (up to 400), a streak shield, or a tile theme you don't own yet.</small>
-          <small className="odds">Odds: coins 70% (40–120: 55%, 200–400: 15%) · shield 18% · theme 12%</small>
+          <small>Coins (up to 400), a streak shield, or a tile theme or tower style you don't own yet.</small>
+          <small className="odds">Odds: coins 70% (40–120: 55%, 200–400: 15%) · shield 18% · theme or style 12%</small>
         </div>
         <button className="btn primary theme-btn" onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
           <Price n={MYSTERY_PRICE} />
@@ -306,14 +306,23 @@ function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; on
   const shaking = prize === 'shaking';
   useFocusTrap(card, true, shaking ? undefined : onClose);
   const theme = !shaking && prize.kind === 'theme' ? THEMES.find((t) => t.id === prize.id) : undefined;
+  const style = !shaking && prize.kind === 'style' ? styleOf(prize.id) : undefined;
   return (
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="mystery-title">
       <div className="pause-card mystery-reveal" ref={card}>
         <span className={`mystery-box${shaking ? ' shaking' : ' open'}`} aria-hidden="true">
-          <Icon name={shaking ? 'chest-epic' : prize.kind === 'coins' ? (prize.amount >= 200 ? 'coins-pile' : 'coins-stack') : prize.kind === 'shield' ? 'shield' : 'palette'} />
+          {style ? (
+            <span className="style-stack big">
+              {style.bricks.slice(0, 4).map((c, i) => (
+                <i key={i} style={{ '--c': c, '--lip': style.lips[i], '--i': i } as CSSProperties} />
+              ))}
+            </span>
+          ) : (
+            <Icon name={shaking ? 'chest-epic' : prize.kind === 'coins' ? (prize.amount >= 200 ? 'coins-pile' : 'coins-stack') : prize.kind === 'shield' ? 'shield' : 'palette'} />
+          )}
         </span>
         <h2 id="mystery-title">
-          {shaking ? 'Opening…' : prize.kind === 'coins' ? `+${prize.amount} coins` : prize.kind === 'shield' ? 'Streak shield!' : `${theme?.name} theme!`}
+          {shaking ? 'Opening…' : prize.kind === 'coins' ? `+${prize.amount} coins` : prize.kind === 'shield' ? 'Streak shield!' : style ? `${style.name} tower!` : `${theme?.name} theme!`}
         </h2>
         {!shaking && (
           <>

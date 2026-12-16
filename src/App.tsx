@@ -40,7 +40,7 @@ import {
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
-import { styleOf } from './towerStyles';
+import { styleOf, TOWER_STYLES } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { type NotifPermission, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
@@ -753,12 +753,14 @@ export function App() {
           const prize = openMystery(Math.random, {
             shieldsFull: saved.shields >= MAX_SHIELDS,
             unownedThemes: THEMES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
+            unownedStyles: TOWER_STYLES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
           });
           setSaved((s) => ({
             ...s,
             coins: s.coins - MYSTERY_PRICE + (prize.kind === 'coins' ? prize.amount : 0),
             shields: s.shields + (prize.kind === 'shield' ? 1 : 0),
             ...(prize.kind === 'theme' && { owned: [...s.owned, prize.id], theme: prize.id }),
+            ...(prize.kind === 'style' && { owned: [...s.owned, prize.id], towerStyle: prize.id }),
           }));
           return prize;
         }}

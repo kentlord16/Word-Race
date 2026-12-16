@@ -87,6 +87,13 @@ describe('mystery chest', () => {
     expect(openMystery(seq(0.95, 0.9), opts)).toEqual({ kind: 'theme', id: 'gold' });
     expect(openMystery(seq(0.95), { ...opts, unownedThemes: [] })).toEqual({ kind: 'coins', amount: 300 });
   });
+  it('can give a tower style too', () => {
+    const both = { ...opts, unownedStyles: ['tower-brick'] };
+    expect(openMystery(seq(0.95, 0.9), both)).toEqual({ kind: 'style', id: 'tower-brick' });
+    expect(openMystery(seq(0.95, 0.1), both)).toEqual({ kind: 'theme', id: 'candy' });
+    expect(openMystery(seq(0.95, 0.5), { ...both, unownedThemes: [] })).toEqual({ kind: 'style', id: 'tower-brick' });
+    expect(openMystery(seq(0.95), { ...both, unownedThemes: [], unownedStyles: [] })).toEqual({ kind: 'coins', amount: 300 });
+  });
 });
 
 describe('saving a fallen streak', () => {
