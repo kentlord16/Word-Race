@@ -94,6 +94,8 @@ export interface Saved {
   /** Store-review prompts: how many have been asked, and when the last was (ms). */
   reviewAsks: number;
   reviewAskedAt: number;
+  /** Day a fallen streak was last saved by watching an ad. */
+  streakAdDay: number;
 }
 
 export interface CityState {
@@ -162,6 +164,7 @@ const DEFAULTS: Saved = {
   reminders: true,
   reviewAsks: 0,
   reviewAskedAt: 0,
+  streakAdDay: 0,
 };
 
 export function load(): Saved {
@@ -197,7 +200,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {

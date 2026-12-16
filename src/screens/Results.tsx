@@ -49,6 +49,9 @@ export interface DoneProps {
   onName: (name: string) => void;
   /** The daily streak this fallen tower ended (0 if there wasn't one). */
   lostStreak: number;
+  /** How the lost streak can be saved right now, if it can. */
+  streakSave?: { via: 'coins'; cost: number } | { via: 'ad' } | null;
+  onSaveStreak?: () => Promise<boolean>;
   onShared: () => Badge[];
   /** Watch an ad to double this game's coins; resolves true when granted. */
   onDouble?: () => Promise<boolean>;
@@ -74,6 +77,7 @@ export function Done(props: DoneProps) {
   const score = scoreOf(result);
   const shown = useCountUp(score.solved);
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
+  const [saving, setSaving] = useState<'busy' | 'saved' | null>(null);
   const tower = result.kind === 'tower';
   const dailyTower = tower && !!result.daily;
   // Every tower is a climb to the top now: daily or anytime.
@@ -215,7 +219,7 @@ export function Done(props: DoneProps) {
       )}
 
       {dailyTower && (
-        <p className={`streak-line${top || props.shielded ? ' hot' : ''}`}>
+        <p className={`streak-line${top || props.shielded ? ' hot' : ''}${saving === 'saved' ? ' saved' : ''}`} aria-live="polite">
           {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
           {top
             ? streak > 1
@@ -224,9 +228,41 @@ export function Done(props: DoneProps) {
             : props.shielded
               ? `Shield used — your ${streak}-day streak is safe!`
               : props.lostStreak > 0
-                ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
+                ? props.streakSave
+                  ? `This fall ends your ${props.lostStreak}-day streak — unless you save it.`
+                  : `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
                 : 'Reach the top tomorrow to start a streak.'}
         </p>
+      )}
+      {dailyTower && props.streakSave && !props.shielded && (
+        <div className="streak-save">
+          <span className="streak-save-icon" aria-hidden="true">
+            <Icon name="shield" />
+          </span>
+          <div>
+            <strong>Save your {props.lostStreak}-day streak?</strong>
+            <small>A shield covers today's fall.</small>
+          </div>
+          <button
+            className="claim"
+            disabled={saving === 'busy'}
+            onClick={async () => {
+              setSaving('busy');
+              const ok = await props.onSaveStreak?.();
+              setSaving(ok ? 'saved' : null);
+              if (ok) sfx.badge();
+            }}
+            aria-label={props.streakSave.via === 'coins' ? `Save it for ${props.streakSave.cost} coins` : 'Save it by watching an ad'}
+          >
+            {props.streakSave.via === 'coins' ? (
+              <>
+                {props.streakSave.cost} <Icon name="coin" />
+              </>
+            ) : (
+              <>▶ Watch ad</>
+            )}
+          </button>
+        </div>
       )}
 
       {challenge && (

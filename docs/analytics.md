@@ -20,6 +20,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `app_open` | The app starts | `games`, `streak`, `native` |
 | `app_crash` | A screen threw and the crash screen showed | `message` (first 120 characters) |
 | `review_prompt` | The store's rating card was requested after a big win (native only; the OS may not show it) | `games` |
+| `streak_saved` | A fallen daily tower's streak was saved on the results screen | `via` (coins/ad), `streak` |
 | `tutorial_done` | The first-word coaching finishes | — |
 | `game_start` | A tower or race starts | `kind`, `daily` or `challenge` |
 | `game_end` | A tower or race ends | `kind`, `daily`, `solved`, `powers` |

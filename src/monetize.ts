@@ -25,6 +25,7 @@ export type Event =
   | 'app_open'
   | 'app_crash'
   | 'review_prompt'
+  | 'streak_saved'
   | 'tutorial_done'
   | 'share'
   | 'shop_buy';
@@ -60,7 +61,7 @@ export function track(event: Event, props: Props = {}) {
 
 // --- Ads ---
 
-export type RewardedPlacement = 'continue' | 'double-coins' | 'bonus-spin' | 'life';
+export type RewardedPlacement = 'continue' | 'double-coins' | 'bonus-spin' | 'life' | 'streak';
 
 export interface AdProvider {
   /** Show a rewarded ad; resolves true if the player watched to the end. */

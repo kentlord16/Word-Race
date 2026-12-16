@@ -154,3 +154,19 @@ export function openMystery(random: () => number, opts: { shieldsFull: boolean; 
 
 /** Gift for coming back after three or more days away. */
 export const WELCOME_BACK_COINS = 100;
+
+/** A streak this long is worth offering to save when the daily tower falls. */
+export const STREAK_SAVE_MIN = 2;
+/** Saving with an ad (for players short of coins) is allowed once a week. */
+export const STREAK_AD_GAP_DAYS = 7;
+
+/**
+ * When today's tower falls on a streak and no shield was held: save it with a
+ * shield's worth of coins, or (now and then) by watching an ad.
+ */
+export function streakSaveOffer(o: { lost: number; coins: number; price: number; today: number; lastAdDay: number }): { via: 'coins'; cost: number } | { via: 'ad' } | null {
+  if (o.lost < STREAK_SAVE_MIN) return null;
+  if (o.coins >= o.price) return { via: 'coins', cost: o.price };
+  if (o.today - o.lastAdDay >= STREAK_AD_GAP_DAYS) return { via: 'ad' };
+  return null;
+}

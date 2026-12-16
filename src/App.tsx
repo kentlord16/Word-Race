@@ -33,6 +33,7 @@ import {
   coinsForGame,
   MYSTERY_PRICE,
   openMystery,
+  streakSaveOffer,
   WELCOME_BACK_COINS,
 } from './rewards';
 import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
@@ -463,6 +464,22 @@ export function App() {
     void showInterstitial().then(go);
   }
 
+  /** Cover a fallen daily tower with a shield bought on the spot (coins, or an ad now and then). */
+  async function saveStreak(day: number, via: 'coins' | 'ad', lost: number): Promise<boolean> {
+    if (via === 'ad' && !(await showRewarded('streak'))) return false;
+    setSaved((s) => {
+      if (s.history[day]?.shielded || (via === 'coins' && s.coins < SHIELD_PRICE)) return s;
+      return {
+        ...s,
+        coins: s.coins - (via === 'coins' ? SHIELD_PRICE : 0),
+        ...(via === 'ad' && { streakAdDay: day }),
+        history: { ...s.history, [day]: { ...s.history[day], shielded: true } },
+      };
+    });
+    track('streak_saved', { via, streak: lost });
+    return true;
+  }
+
   /** Count a share; returns any badge it earned. */
   function shared(where: 'results' | 'home' = 'results'): Badge[] {
     track('share', { screen: where });
@@ -549,6 +566,13 @@ export function App() {
     // After a daily, "again" offers the timed version of the same game.
     const nextBadge = closestBadges(progressOf(saved), saved.badges)[0];
     const againMinutes = result.minutes && !result.daily ? result.minutes : saved.minutes;
+    // A fallen daily tower on a streak, with no shield held: offer to save the streak.
+    const dailyFell = !!result.daily && result.kind === 'tower' && scoreOf(result).solved < DAILY_FLOORS;
+    const lostStreak = result.daily && result.kind === 'tower' ? streakOf(withoutDay(saved.history, result.daily), result.daily) : 0;
+    const saveOffer =
+      dailyFell && result.daily === today && !saved.history[today]?.shielded
+        ? streakSaveOffer({ lost: lostStreak, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
+        : null;
     return (
       <Done
         {...screen}
@@ -564,7 +588,9 @@ export function App() {
         nextBadge={nextBadge}
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
-        lostStreak={result.daily && result.kind === 'tower' ? streakOf(withoutDay(saved.history, result.daily), result.daily) : 0}
+        lostStreak={lostStreak}
+        streakSave={saveOffer}
+        onSaveStreak={() => (saveOffer ? saveStreak(result.daily!, saveOffer.via, lostStreak) : Promise.resolve(false))}
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
         againCostsLife={!!result.level}
