@@ -204,7 +204,7 @@ export function runOf(boards: Board[]): number {
 export type PowerUp = 'letter' | 'clean' | 'extra';
 export const POWER_UPS: { id: PowerUp; icon: string; art: 'bulb' | 'broom' | 'plus'; name: string; help: string }[] = [
   { id: 'letter', icon: '💡', art: 'bulb', name: 'Letter', help: 'Shows one letter in its spot' },
-  { id: 'clean', icon: '🧹', art: 'broom', name: 'Sweep', help: 'Greys out five letters that aren’t in the word' },
+  { id: 'clean', icon: '🧹', art: 'broom', name: 'Sweep', help: 'Grays out five letters that aren’t in the word' },
   { id: 'extra', icon: '➕', art: 'plus', name: 'Extra', help: 'One more guess on this word' },
 ];
 

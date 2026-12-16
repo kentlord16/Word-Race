@@ -380,12 +380,15 @@ export function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Six guesses a word (seven for 9-letter words). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a word and the
-        tower falls. Reach the top every day to build a streak.
+        Six guesses a word (seven for words of 9 letters or more). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a
+        word and the tower falls. Reach the top every day to build a streak.
       </p>
       <p className="muted">
-        <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.
+        <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.{' '}
         <b>Race</b>: as many five-letter words as you can in 3 or 5 minutes. Stuck? Skip.
+      </p>
+      <p className="muted">
+        <b>Tower City</b>: 500 levels to climb at your own pace. Earn up to three stars a level, watch for twists, and lives refill while you wait.
       </p>
       <ul className="how-powers">
         {POWER_UPS.map((p) => (
