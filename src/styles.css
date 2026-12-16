@@ -2070,6 +2070,7 @@ button {
 .new-badges.lots li,
 .new-badges.lots li:last-child:nth-child(odd) {
   grid-column: span 2;
+  justify-self: stretch;
   width: auto;
 }
 

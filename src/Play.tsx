@@ -1021,12 +1021,12 @@ function Burst({ big }: { big: boolean }) {
   );
 }
 
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
 /**
  * The sky behind a tower: day at the bottom, sunset halfway, a starry night
  * near the top. Layers cross-fade as you climb.
  */
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-
 function Sky({ altitude }: { altitude: number }) {
   const dusk = Math.max(0, 1 - Math.abs(altitude - 0.5) * 2.2);
   const night = clamp01((altitude - 0.55) * 2.4);
