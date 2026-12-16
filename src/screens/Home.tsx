@@ -251,7 +251,7 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      <CityCard stars={saved.city.stars} onCity={props.onCity} />
+      <CityCard stars={saved.city.stars} streak={saved.city.streak ?? 0} onCity={props.onCity} />
 
       <DailyTowerCard
         today={today}
@@ -397,7 +397,7 @@ export function HowToPlay() {
         <b>Race</b>: as many five-letter words as you can in 3 or 5 minutes. Stuck? Skip.
       </p>
       <p className="muted">
-        <b>Tower City</b>: 500 levels to climb at your own pace. Earn up to three stars a level, watch for twists, and lives refill while you wait.
+        <b>Tower City</b>: 500 levels to climb at your own pace. Earn up to three stars a level, watch for twists, and lives refill while you wait. Clear levels in a row for a hot streak: letters swept off the keyboard on every floor.
       </p>
       <ul className="how-powers">
         {POWER_UPS.map((p) => (
@@ -481,7 +481,7 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
 
 
 /** Tower City on Home: your level, your stars, and how far to the next district. */
-function CityCard({ stars, onCity }: { stars: Record<number, number>; onCity: () => void }) {
+function CityCard({ stars, streak, onCity }: { stars: Record<number, number>; streak: number; onCity: () => void }) {
   const level = unlockedLevel(stars);
   const d = districtOf(level);
   const into = (level - 1) % LEVELS_PER_DISTRICT;
@@ -497,6 +497,12 @@ function CityCard({ stars, onCity }: { stars: Record<number, number>; onCity: ()
         <strong>Tower City</strong>
         <small>
           Level {level} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
+          {streak > 0 && (
+            <span role="img" aria-label={`, hot streak ${streak}`}>
+              {' '}
+              · <Icon name="flame" /> {streak}
+            </span>
+          )}
         </small>
         {!last && (
           <span className="district-progress">

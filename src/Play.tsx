@@ -93,6 +93,9 @@ interface Props {
   levelLabel?: string;
   /** Time of day the climb starts at, 0 (morning) to 1 (night): Tower City districts each have their own. */
   skyFrom?: number;
+  /** Tower City hot streak: letters swept off the keyboard on every floor, and the streak riding on this level. */
+  headStart?: number;
+  hotStreak?: number;
   /** Offer to carry on after the tower falls (watch an ad); once per climb. Resolves true if earned. */
   onContinue?: () => Promise<boolean>;
   /** Brand-new player: coach them through the first word. */
@@ -149,6 +152,13 @@ export function Play(props: Props) {
   const solvedCount = boards.filter((b) => b.solved).length;
   const boardRef = useRef<HTMLDivElement>(null);
   const [bonusBanner, setBonusBanner] = useState<string | null>(null);
+  // A hot streak's head start announces itself as the level begins.
+  const [hotToast, setHotToast] = useState(!!props.headStart && !resume);
+  useEffect(() => {
+    if (!hotToast) return;
+    const t = setTimeout(() => setHotToast(false), 2600);
+    return () => clearTimeout(t);
+  }, [hotToast]);
   const answer = outcome ? boards[boards.length - 1].word : nextWord(kind, seed, boards, props.lengths);
   // A level can cap guesses ('tight'); the Extra power-up still adds one.
   const baseRows = Math.min(props.guessCap ?? 99, baseGuesses(answer.length));
@@ -444,8 +454,10 @@ export function Play(props: Props) {
     endBoard(solved, next.length);
   }
 
+  // A hot streak sweeps the commonest letters that aren't in the word, on every floor.
+  const hotSwept = props.headStart ? lettersToSweep(answer, [], [], props.headStart) : [];
   // What each power-up would do right now; null when it can't help.
-  const sweepable = lettersToSweep(answer, guesses, boost.swept);
+  const sweepable = lettersToSweep(answer, guesses, [...hotSwept, ...boost.swept]);
   const canUse: Record<PowerUp, boolean> = {
     letter: letterToReveal(answer, guesses, boost.revealed, () => 0) !== null,
     clean: sweepable.length > 0,
@@ -516,7 +528,7 @@ export function Play(props: Props) {
 
   // Keyboard colours: what the guesses showed, plus what power-ups gave away.
   const keyMarks = letterMarks(guesses, answer);
-  for (const l of boost.swept) if (!keyMarks.has(l)) keyMarks.set(l, 'miss');
+  for (const l of [...hotSwept, ...boost.swept]) if (!keyMarks.has(l)) keyMarks.set(l, 'miss');
   for (const i of boost.revealed) keyMarks.set(answer[i], 'hit' as Mark);
 
   // Spots the player already knows (found by a guess, or shown by 💡) appear as
@@ -625,6 +637,10 @@ export function Play(props: Props) {
                 +{coinsForBoard(boards[boards.length - 1])} <Icon name="coin" />
               </span>
             </div>
+          ) : hotToast ? (
+            <div className="toast hot">
+              <Icon name="flame" /> Hot streak! {props.headStart} letters swept on every floor
+            </div>
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>
               <Icon name="bolt" /> {bonusBanner}
@@ -679,7 +695,15 @@ export function Play(props: Props) {
             <button className="btn primary" onClick={keepClimbing} disabled={adBusy}>
               <PlayMark /> Keep climbing
             </button>
-            <small>Watch a short ad · once per climb</small>
+            <small>
+              {props.hotStreak ? (
+                <>
+                  <Icon name="flame" /> Keeps your hot streak · short ad
+                </>
+              ) : (
+                'Watch a short ad · once per climb'
+              )}
+            </small>
           </div>
         )}
 
@@ -800,7 +824,7 @@ export function Play(props: Props) {
               return (
                 <button
                   key={key}
-                  className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}`}`}
+                  className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}${hotSwept.includes(key) ? ' hot' : ''}`}`}
                   data-k={key.length === 1 ? key : undefined}
                   aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' : key}
                   onPointerDown={(e) => {
@@ -835,7 +859,9 @@ export function Play(props: Props) {
                     ? props.shieldReady
                       ? ' A shield will be used to keep your streak.'
                       : ' Your streak resets — a new tower goes up tomorrow.'
-                    : ''}
+                    : props.hotStreak
+                      ? ` Your hot streak of ${props.hotStreak} ends.`
+                      : ''}
                 </p>
                 <button className="btn danger" onClick={giveUp}>
                   Give up
@@ -854,7 +880,9 @@ export function Play(props: Props) {
                       ? 'Your climb is saved after every guess. Come back any time today.'
                       : onSave
                         ? 'No clock, and your climb is saved. Come back to it any time.'
-                        : 'No clock on this climb. Take your time.'}
+                        : props.hotStreak
+                          ? `No clock on this climb. Leaving ends your hot streak of ${props.hotStreak}.`
+                          : 'No clock on this climb. Take your time.'}
                 </p>
                 <button className="btn primary big" onClick={unpause} autoFocus>
                   Resume

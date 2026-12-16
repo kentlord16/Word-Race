@@ -165,3 +165,37 @@ export function addLife(state: Lives, now: number, n = 1): Lives {
   const lives = Math.min(MAX_LIVES, cur.lives + n);
   return { lives, nextAt: lives >= MAX_LIVES ? 0 : cur.nextAt };
 }
+
+// --- Hot streak: levels cleared in a row give the next level a head start. ---
+
+/**
+ * Hot streak tiers: levels cleared in a row needed, and how many letters that aren't in
+ * the word are swept off the keyboard on every floor of the next level. Failing a level,
+ * giving up or leaving one ends the streak. Swept letters aren't a power-up: stars still count.
+ */
+export const HOT_TIERS = [
+  { wins: 1, sweep: 2 },
+  { wins: 3, sweep: 3 },
+  { wins: 5, sweep: 4 },
+] as const;
+
+/** The hot streak tier (0 = none, up to 3) for this many levels cleared in a row. */
+export const hotTier = (streak: number) => HOT_TIERS.filter((t) => streak >= t.wins).length;
+
+/** Letters swept on every floor of the next level, for this streak. */
+export const headStart = (streak: number) => (hotTier(streak) ? HOT_TIERS[hotTier(streak) - 1].sweep : 0);
+
+/** Clears still needed to reach the next tier, or 0 at the top tier. */
+export function toNextTier(streak: number): number {
+  const next = HOT_TIERS[hotTier(streak)];
+  return next ? next.wins - streak : 0;
+}
+
+/**
+ * Starting a level puts the streak at stake: it reads 0 until the level is cleared, so
+ * closing the app mid-level can't keep it.
+ */
+export const stakeStreak = (streak: number) => ({ streak: 0, stake: streak });
+
+/** After a level: cleared adds one to the streak at stake; anything else loses it. */
+export const settleStreak = (stake: number, cleared: boolean) => ({ streak: cleared ? stake + 1 : 0, stake: 0 });

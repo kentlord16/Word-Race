@@ -8,6 +8,7 @@ import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { type ArtName } from '../art';
+import { HOT_TIERS, headStart, hotTier, toNextTier } from '../campaign';
 import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor, trackPos } from '../events';
 
 export const progressOf = (s: Saved): BadgeProgress => ({
@@ -35,6 +36,30 @@ const AVATAR_COLOURS = [
 ];
 
 /** A friend's initial on a candy disc; the same name always gets the same colour. */
+/** The Tower City hot streak at a glance: three flames, lit tier by tier. */
+export function HotFlames({ streak }: { streak: number }) {
+  const tier = hotTier(streak);
+  return (
+    <span className={`hot-flames t${tier}`} aria-hidden="true">
+      {HOT_TIERS.map((t, i) => (
+        <Icon key={t.wins} name="flame" className={i < tier ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
+/** What a hot streak gives the next level, and what it takes to reach the next tier. */
+export function hotStreakText(streak: number): { title: string; detail: string; next: string } {
+  if (streak <= 0) return { title: 'Hot streak', detail: 'Clear levels in a row to sweep letters off the keyboard', next: '' };
+  const more = toNextTier(streak);
+  const next = HOT_TIERS[hotTier(streak)];
+  return {
+    title: `Hot streak ${streak}`,
+    detail: `${headStart(streak)} letters swept on every floor`,
+    next: more && next ? `${more} more in a row for ${next.sweep}` : 'Top heat!',
+  };
+}
+
 export function Avatar({ name, className = '' }: { name: string; className?: string }) {
   let h = 0;
   for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

@@ -37,7 +37,22 @@ import {
   streakSaveOffer,
   WELCOME_BACK_COINS,
 } from './rewards';
-import { LEVEL_COUNT, LIFE_COINS, LIFE_PRICE, MAX_LIVES, addLife, districtOf, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
+import {
+  LEVEL_COUNT,
+  LIFE_COINS,
+  LIFE_PRICE,
+  MAX_LIVES,
+  addLife,
+  districtOf,
+  headStart,
+  livesNow,
+  levelCoins,
+  levelFor,
+  settleStreak,
+  spendLife,
+  stakeStreak,
+  starsFor,
+} from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
 import { styleOf, TOWER_STYLES } from './towerStyles';
@@ -79,7 +94,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number }
   | { name: 'city' }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number } }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -357,8 +372,9 @@ export function App() {
       setScreen({ name: 'city' });
       return false;
     }
-    setSaved((s) => ({ ...s, city: { ...s.city, ...spent } }));
-    track('level_start', { level: n });
+    // The hot streak rides on this level: it comes back plus one if the level is cleared.
+    setSaved((s) => ({ ...s, city: { ...s.city, ...spent, ...stakeStreak(s.city.streak ?? 0) } }));
+    track('level_start', { level: n, streak: saved.city.streak ?? 0 });
     setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n });
     return true;
   }
@@ -409,12 +425,14 @@ export function App() {
     const coins = levelPay
       ? { total: baseCoins.total + levelPay, parts: [...baseCoins.parts, { label: prevStars ? 'New stars' : 'Level clear', coins: levelPay }] }
       : baseCoins;
+    const stake = saved.city.stake ?? 0;
     const next: Saved = {
       ...saved,
-      ...(cleared && {
+      ...(levelN && {
         city: {
-          ...addLife(saved.city, Date.now()),
-          stars: { ...saved.city.stars, [levelN!]: Math.max(prevStars, result.stars ?? 1) },
+          ...saved.city,
+          ...settleStreak(stake, cleared),
+          ...(cleared && { ...addLife(saved.city, Date.now()), stars: { ...saved.city.stars, [levelN]: Math.max(prevStars, result.stars ?? 1) } }),
         },
       }),
       xp: saved.xp + xp.total,
@@ -452,7 +470,7 @@ export function App() {
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar } });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, ...(levelN && { hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake } }) });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)
@@ -554,6 +572,8 @@ export function App() {
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
         skyFrom={lv ? districtOf(lv.n).dusk : undefined}
+        headStart={lv ? headStart(saved.city.stake ?? 0) : 0}
+        hotStreak={lv ? (saved.city.stake ?? 0) : 0}
         onContinue={climb && !dailyTower && !screen.challenge ? () => showRewarded('continue') : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}
@@ -573,7 +593,11 @@ export function App() {
           const done = scoreOf(r).solved >= lv.lengths.length;
           finish({ ...r, stars: done ? starsFor(r.boards, r.powers.length) : 0 }, null);
         }}
-        onQuit={() => setScreen({ name: 'home' })}
+        onQuit={() => {
+          // Leaving a level loses its life and its hot streak.
+          if (lv) setSaved((s) => ({ ...s, city: { ...s.city, ...settleStreak(0, false) } }));
+          setScreen(lv ? { name: 'city' } : { name: 'home' });
+        }}
         sound={saved.sound}
         onToggleSound={() => update({ sound: !saved.sound })}
         coins={saved.coins}

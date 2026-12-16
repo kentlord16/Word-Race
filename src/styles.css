@@ -1191,7 +1191,10 @@ button {
 /* ---------- Results ---------- */
 
 .done .eyebrow {
+  /* Clear of the home button in the top corner. */
+  padding: 0 2.6rem;
   font-size: 1.05rem;
+  text-wrap: balance;
 }
 
 .done {
@@ -1885,6 +1888,21 @@ button {
 .toast.bonus {
   background: var(--sun);
   animation: toast-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* A hot streak's head start: flame orange, like the streak it comes from. */
+.toast.hot {
+  background: linear-gradient(180deg, #ffb340, #ff7a2e);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(150, 50, 0, 0.35);
+  animation: toast-pop 0.4s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+/* Keys a hot streak swept: grayed like any miss, with an ember underline. */
+.key.miss.hot {
+  background:
+    linear-gradient(90deg, transparent 30%, rgba(255, 140, 50, 0.85) 30% 70%, transparent 70%) bottom / 100% 3px no-repeat,
+    var(--miss-tile);
 }
 
 @keyframes toast-pop {
@@ -6570,4 +6588,126 @@ button.coin-pill {
   font-style: normal;
   font-size: 0.85em;
   font-weight: 650;
+}
+
+/* ---------- Tower City hot streak ---------- */
+
+/* Three flames, lit tier by tier; unlit ones are gray embers. */
+.hot-flames {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 0.05rem;
+}
+
+.hot-flames .icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  filter: grayscale(1) brightness(1.3);
+  opacity: 0.35;
+}
+
+.hot-flames .icon:nth-child(2) {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.hot-flames .icon:nth-child(3) {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+
+.hot-flames .icon.on {
+  filter: drop-shadow(0 0 0.35rem rgba(255, 140, 40, 0.7));
+  opacity: 1;
+  animation: flicker 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.hot-flames .icon.on:nth-child(2) {
+  animation-delay: -0.5s;
+}
+
+.hot-flames .icon.on:nth-child(3) {
+  animation-delay: -1s;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  35% {
+    transform: scale(0.94, 1.07) rotate(-3deg);
+  }
+  70% {
+    transform: scale(1.04, 0.96) rotate(2deg);
+  }
+}
+
+/* On the level sheet: what the streak gives this level. */
+.hot-box {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  text-align: left;
+}
+
+.hot-box.lit {
+  background: linear-gradient(110deg, rgba(255, 150, 50, 0.3), rgba(255, 80, 120, 0.22));
+  box-shadow: inset 0 0 0 2px rgba(255, 170, 70, 0.55);
+}
+
+.hot-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.hot-text b {
+  font-weight: 700;
+}
+
+.hot-text small {
+  color: var(--soft);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.hot-text .hot-next {
+  color: #ffc27a;
+  font-weight: 600;
+}
+
+/* On results: the streak heats up, or goes out. */
+.hot-line {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  max-width: 21rem;
+  padding: 0.55rem 1rem 0.55rem 0.8rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(110deg, rgba(255, 150, 50, 0.32), rgba(255, 80, 120, 0.24));
+  box-shadow: inset 0 0 0 2px rgba(255, 170, 70, 0.55);
+  text-align: left;
+  animation: toast-pop 0.45s 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.hot-line.out {
+  background: var(--glass);
+  box-shadow: none;
+}
+
+.hot-tag {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hot-flames .icon.on {
+    animation: none;
+  }
 }

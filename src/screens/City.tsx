@@ -17,7 +17,7 @@ import { useFocusTrap } from '../useFocusTrap';
 import { Icon, PlayMark } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
-import { Avatar } from './shared';
+import { Avatar, HotFlames, hotStreakText } from './shared';
 
 /** The highest level you can play: one past the furthest cleared. */
 export const unlockedLevel = (stars: Record<number, number>) => {
@@ -168,6 +168,12 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
           <h1>Tower City</h1>
           <small>
             <Icon name="star" /> {totalStars} · level {unlocked} of {LEVEL_COUNT}
+            {(saved.city.streak ?? 0) > 0 && (
+              <span className="hot-tag" role="img" aria-label={`, hot streak ${saved.city.streak}`}>
+                {' '}
+                · <Icon name="flame" /> {saved.city.streak}
+              </span>
+            )}
           </small>
         </div>
         <LivesPill saved={saved} now={now} />
@@ -254,6 +260,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             </>
           )}
         </p>
+        <HotBox streak={saved.city.streak ?? 0} />
         <p className="muted small star-rule">
           <span role="img" aria-label="Three stars:">
             <Icon name="star" />
@@ -290,6 +297,21 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           Close
         </button>
       </div>
+    </div>
+  );
+}
+
+/** The hot streak on the level sheet: what it gives this level, or how to light it. */
+function HotBox({ streak }: { streak: number }) {
+  const text = hotStreakText(streak);
+  return (
+    <div className={`hot-box${streak > 0 ? ' lit' : ''}`}>
+      <HotFlames streak={streak} />
+      <span className="hot-text">
+        <b>{text.title}</b>
+        <small>{text.detail}</small>
+        {text.next && <small className="hot-next">{text.next}</small>}
+      </span>
     </div>
   );
 }

@@ -22,7 +22,7 @@ import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
 import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
-import { Avatar, EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
+import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
 import { Icon, PlayMark } from '../Icon';
 
@@ -67,6 +67,8 @@ export interface DoneProps {
   againLabel: string;
   /** The again button costs a life (Tower City levels). */
   againCostsLife?: boolean;
+  /** Tower City hot streak after this level, and the streak this level lost (0 if none). */
+  hot?: { streak: number; lost: number };
   onAgain: () => void;
   onHome: () => void;
 }
@@ -103,7 +105,7 @@ export function Done(props: DoneProps) {
     : result.level
       ? top
         ? `Level ${result.level} cleared!`
-        : `Level ${result.level} — the tower fell`
+        : `Level\u00a0${result.level} — the\u00a0tower\u00a0fell`
       : tower
       ? top
         ? result.powers.length === 0
@@ -217,6 +219,7 @@ export function Done(props: DoneProps) {
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
         {dailyTower ? 'climbed today' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
+      {props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
       {result.daily && (
         <p className="daily-tag">
           Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
@@ -610,5 +613,28 @@ function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Pro
     >
       <PlayMark /> <b>Double your coins</b> · +{amount} <Icon name="coin" /> <small>watch a short ad</small>
     </button>
+  );
+}
+
+/** A cleared level heats up the hot streak; a fallen one puts it out. */
+function HotLine({ streak, lost }: { streak: number; lost: number }) {
+  const text = hotStreakText(streak);
+  return lost > 0 ? (
+    <p className="hot-line out">
+      <HotFlames streak={0} />
+      <span className="hot-text">
+        <b>Hot streak of {lost} lost</b>
+        <small>Clear a level to light it again</small>
+      </span>
+    </p>
+  ) : (
+    <p className="hot-line">
+      <HotFlames streak={streak} />
+      <span className="hot-text">
+        <b>{text.title}</b>
+        <small>Next level: {text.detail}</small>
+        <small className="hot-next">{text.next}</small>
+      </span>
+    </p>
   );
 }

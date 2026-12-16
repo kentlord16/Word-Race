@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL_COUNT, LIFE_REFILL_MS, MAX_LIVES, addLife, levelCoins, levelFor, livesNow, spendLife, starsFor } from './campaign';
+import {
+  LEVEL_COUNT,
+  LIFE_REFILL_MS,
+  MAX_LIVES,
+  addLife,
+  headStart,
+  hotTier,
+  levelCoins,
+  levelFor,
+  livesNow,
+  settleStreak,
+  spendLife,
+  stakeStreak,
+  starsFor,
+  toNextTier,
+} from './campaign';
 import { ANSWERS } from './words/answers';
 
 const b = (word: string, guesses: number, solved = true) => ({ word, solved, guesses });
@@ -83,5 +98,20 @@ describe('lives', () => {
   it('give lives back without going over the cap', () => {
     expect(addLife({ lives: 4, nextAt: t0 + 5 }, t0)).toEqual({ lives: 5, nextAt: 0 });
     expect(addLife({ lives: 1, nextAt: t0 + 5 }, t0, 2)).toEqual({ lives: 3, nextAt: t0 + 5 });
+  });
+});
+
+describe('hot streak', () => {
+  it('climbs through three tiers of head start', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map(hotTier)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+    expect([0, 1, 2, 3, 5, 9].map(headStart)).toEqual([0, 2, 2, 3, 4, 4]);
+    expect([0, 1, 2, 4, 5, 9].map(toNextTier)).toEqual([1, 2, 1, 1, 0, 0]);
+  });
+
+  it('is held at stake while a level is played', () => {
+    const playing = stakeStreak(4);
+    expect(playing).toEqual({ streak: 0, stake: 4 });
+    expect(settleStreak(playing.stake, true)).toEqual({ streak: 5, stake: 0 });
+    expect(settleStreak(playing.stake, false)).toEqual({ streak: 0, stake: 0 });
   });
 });

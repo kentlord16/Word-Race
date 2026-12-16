@@ -108,6 +108,10 @@ export interface CityState {
   lives: number;
   /** When the next life arrives (ms since epoch); 0 when full. */
   nextAt: number;
+  /** Hot streak: levels cleared in a row (0 while one is being played). */
+  streak?: number;
+  /** The streak riding on the level being played, given back plus one if it's cleared. */
+  stake?: number;
 }
 
 export interface AnytimeTower {
