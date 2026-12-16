@@ -90,7 +90,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
   } catch {
     // Fall back to the system font.
   }
-  const [flag, tree, pine, flame, car] = await Promise.all(['flag', 'tree', 'pine', 'flame', 'racecar'].map(art));
+  const [flag, tree, pine, flame, car, star, starEmpty] = await Promise.all(['flag', 'tree', 'pine', 'flame', 'racecar', 'star', 'star-empty'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -144,17 +144,25 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
         : 'Reached the top!'
       : `floors climbed`
     : `${solved === 1 ? 'word' : 'words'} in ${result.minutes} minutes`;
-  text(ctx, line, W / 2, 440, 50, '#ffffff', 600);
+  // A cleared level shows its stars, the middle one raised, like on the results screen.
+  const stars = result.level && solved >= goal ? (result.stars ?? 0) : 0;
+  if (stars) {
+    [-1, 0, 1].forEach((k) => drawArt(ctx, k + 2 <= stars ? star : starEmpty, W / 2 + k * 122, 488 - (k ? 0 : 16), k ? 104 : 126));
+  } else {
+    text(ctx, line, W / 2, 440, 50, '#ffffff', 600);
+  }
 
   if (tower) {
     // The tower: one brick per floor, bottom up; unreached floors as outlines.
-    const floorH = 64;
     const baseY = 1130;
+    // Floors get a little thinner on a tall tower so its flag stays clear of the stars or the line above.
+    const step = Math.min(74, (baseY - (stars ? 560 : 480) - 110) / goal);
+    const floorH = step - 10;
     const solvedBoards = result.boards.filter((b) => b.solved);
     // The word that beat you: drawn cracked and tipping, like on the results screen.
     const fell = solved < goal ? result.boards.find((b) => !b.solved) : undefined;
     for (let i = 0; i < goal; i++) {
-      const y = baseY - (i + 1) * (floorH + 10);
+      const y = baseY - (i + 1) * step;
       const w = 560;
       const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
       if (i < solvedBoards.length) {
@@ -183,7 +191,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
         ctx.stroke();
       }
     }
-    if (solved >= goal) drawArt(ctx, flag, W / 2 + 20, baseY - goal * (floorH + 10) - 52, 110);
+    if (solved >= goal) drawArt(ctx, flag, W / 2 + 20, baseY - goal * step - 52, 110);
     // Ground.
     ctx.fillStyle = '#146b3d';
     roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);
@@ -227,7 +235,8 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     if (icon) drawArt(ctx, flame, W / 2 - width / 2 + icon / 2 - 6, 1216, icon);
     text(ctx, footer, W / 2 + icon / 2, 1220, 40, '#ffffff', 600);
   }
-  text(ctx, tower ? 'Same words. Can you climb higher?' : 'Same words, same clock. Beat me!', W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
+  const ask = !tower ? 'Same words, same clock. Beat me!' : result.level ? 'Can you beat it?' : result.daily ? 'Same words. Can you reach the top?' : 'Same words. Can you climb higher?';
+  text(ctx, ask, W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
 }
