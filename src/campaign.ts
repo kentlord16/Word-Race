@@ -118,7 +118,7 @@ export function starsFor(boards: Board[], powersUsed: number): number {
   if (!solved.length) return 0;
   const avg = solved.reduce((n, b) => n + b.guesses, 0) / solved.length;
   const stars = avg <= 3.5 ? 3 : avg <= 4.5 ? 2 : 1;
-  // Power-ups cost a star; so does a word forgiven by watching an ad.
+  // Power-ups cost a star; so does a word forgiven by a continue (ad or coins).
   const penalty = (powersUsed > 0 ? 1 : 0) + (boards.some((b) => b.forgiven) ? 1 : 0);
   return Math.max(1, stars - penalty);
 }

@@ -338,7 +338,7 @@ export function Play(props: Props) {
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
 
-  // After a fall, a climb can carry on once by watching an ad: the missed word
+  // After a fall, a climb can carry on once (an ad, or coins): the missed word
   // is forgiven and a fresh word of the same length comes up.
   // Worked out from the boards, so a saved and resumed climb can't continue twice.
   const revived = boards.some((b) => b.forgiven);
