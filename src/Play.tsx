@@ -1025,18 +1025,33 @@ function Burst({ big }: { big: boolean }) {
  * The sky behind a tower: day at the bottom, sunset halfway, a starry night
  * near the top. Layers cross-fade as you climb.
  */
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
 function Sky({ altitude }: { altitude: number }) {
   const dusk = Math.max(0, 1 - Math.abs(altitude - 0.5) * 2.2);
-  const night = Math.max(0, Math.min(1, (altitude - 0.55) * 2.4));
+  const night = clamp01((altitude - 0.55) * 2.4);
+  // The sun warms to orange as you near halfway, then sets (never a faint ghost of itself on a
+  // floor you might spend a while on); the moon comes up a floor or two later.
+  const setting = clamp01((altitude - 0.2) / 0.25);
+  const sun = clamp01((0.53 - altitude) / 0.08);
+  const moon = clamp01((altitude - 0.62) / 0.1);
   return (
     <div className="skybox" aria-hidden="true">
       <i className="sky-dusk" style={{ opacity: dusk }} />
       <i className="sky-night" style={{ opacity: night }} />
       <i className="sky-stars" style={{ opacity: night }} />
-      <i className="sky-sun" style={{ opacity: Math.max(0, 1 - altitude * 2.2), transform: `translateY(${altitude * 6}vh)` }}>
+      <i
+        className="sky-sun"
+        style={{
+          opacity: sun,
+          transform: `translateY(${(1 - sun) * 6}vh)`,
+          '--set': setting,
+        } as CSSProperties}
+      >
         <Icon name="sun" />
+        <Icon name="sun-set" className="set" />
       </i>
-      <i className="sky-moon" style={{ opacity: night }}>
+      <i className="sky-moon" style={{ opacity: moon, transform: `translateY(${(1 - moon) * 5}vh)` }}>
         <Icon name="moon" />
       </i>
       <i className="sky-cloud one" style={{ opacity: Math.max(0, 1 - altitude * 1.6) }} />

@@ -1810,9 +1810,19 @@ def peak():
 @icon
 def sun():
     """The sun in the play-screen sky: a glossy disc in a ring of soft rays."""
-    core = cylinder("core", 0.62, 0.34, gradient("su", "#ff8f1a", "#ffe04a", axis="Z", lo=-0.62, hi=0.62, rough=0.16, coat=0.95, emit=0.12), rot=(math.pi / 2, 0, 0), edge=0.16)
+    sun_model("su", ("#ff8f1a", "#ffe04a"), ("#ff9f1c", "#ffd84d"))
+
+
+@icon
+def sun_set():
+    """The same sun at sunset, deep orange to coral, for the middle of a climb."""
+    sun_model("ss", ("#ff2a4a", "#ff9426"), ("#ff3a3a", "#ff8a26"))
+
+
+def sun_model(key, core_cols, ray_cols):
+    core = cylinder("core", 0.62, 0.34, gradient(key, *core_cols, axis="Z", lo=-0.62, hi=0.62, rough=0.16, coat=0.95, emit=0.12), rot=(math.pi / 2, 0, 0), edge=0.16)
     outline(core, 0.035)
-    ray_mat = gradient("sr", "#ff9f1c", "#ffd84d", axis="Z", lo=-1, hi=1, rough=0.22, coat=0.85, emit=0.2)
+    ray_mat = gradient(key + "r", *ray_cols, axis="Z", lo=-1, hi=1, rough=0.22, coat=0.85, emit=0.2)
     rays = []
     for k in range(10):
         a = math.pi / 2 + 2 * math.pi * k / 10

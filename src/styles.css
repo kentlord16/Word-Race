@@ -2986,10 +2986,10 @@ button {
 }
 
 .sky-sun {
-  top: 9%;
+  top: 7.5%;
   right: 6%;
-  width: 4.2rem;
-  height: 4.2rem;
+  width: 3.7rem;
+  height: 3.7rem;
 }
 
 /* A warm glow behind the rendered sun. */
@@ -3000,6 +3000,14 @@ button {
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 226, 110, 0.55) 0%, rgba(255, 190, 70, 0.18) 45%, rgba(255, 171, 46, 0) 70%);
   animation: sun-glow 4s ease-in-out infinite alternate;
+}
+
+/* Toward halfway up, the sunset sun fades in over the day one. */
+.sky-sun .icon.set {
+  position: absolute;
+  inset: 0;
+  opacity: var(--set, 0);
+  transition: opacity 1.6s ease;
 }
 
 @keyframes sun-glow {
@@ -4521,9 +4529,17 @@ button.coin-pill {
   color: #fff;
 }
 
-@media (max-height: 640px) {
+/* Short phones: no room for the sun between the top bar and the floor line. */
+@media (max-height: 700px) {
   .sky-sun {
     display: none;
+  }
+
+  .sky-moon {
+    top: 6.5%;
+    left: 18%;
+    width: 2.6rem;
+    height: 2.6rem;
   }
 }
 
