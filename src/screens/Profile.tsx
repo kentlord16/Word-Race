@@ -5,16 +5,27 @@ import { levelOf } from '../levels';
 import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
 import { type Rivals, rivalList } from '../rivals';
+import { Icon } from '../Icon';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
   const lv = levelOf(saved.xp);
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
-  const facts: [string, string][] = [
-    ['Coins', `🪙 ${saved.coins.toLocaleString()}`],
+  const facts: [string, ReactNode][] = [
+    [
+      'Coins',
+      <>
+        <Icon name="coin" /> {saved.coins.toLocaleString()}
+      </>,
+    ],
     ['Games', String(saved.games)],
     ['Words cracked', String(saved.solved)],
-    ['Daily streak', `🔥 ${streakOf(saved.history, today)}`],
+    [
+      'Daily streak',
+      <>
+        <Icon name="flame" /> {streakOf(saved.history, today)}
+      </>,
+    ],
     ['Best streak', String(bestStreakOf(saved.history))],
     ['Towers topped', String(saved.stats.topOuts)],
     ['Challenge wins', String(saved.stats.wins)],
@@ -82,7 +93,7 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
       <header className="badges-head">
         <h1>Profile</h1>
         <span className="badges-count">
-          🏅 {earned}/{BADGES.length}
+          <Icon name="medal" /> {earned}/{BADGES.length}
         </span>
       </header>
       <ProfileSummary saved={saved} />
@@ -189,7 +200,10 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
         </button>
         <h3>
           {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-          <small> · 🏆 {tops}</small>
+          <small>
+            {' '}
+            · <Icon name="trophy" label="Towers topped:" /> {tops}
+          </small>
         </h3>
         <button className="icon-btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Next month">
           ›
@@ -208,7 +222,7 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
           const cls = r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
           return (
             <span key={i} className={`mday ${cls}${day === today ? ' today' : ''}`} title={r ? (r.top ? 'Top' : r.shielded ? 'Shielded' : `${r.floors} floors`) : undefined}>
-              {r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : d}
+              {r?.top ? '✓' : r?.shielded ? <Icon name="shield" /> : r ? r.floors : d}
             </span>
           );
         })}
@@ -295,7 +309,11 @@ function RivalsList({ rivals }: { rivals: Rivals }) {
                 <small>Last played {dateOf(r.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>
               </span>
               <span className="rival-record" aria-label={`${r.wins} wins, ${r.losses} losses${r.ties ? `, ${r.ties} ties` : ''}`}>
-                {lead === 'ahead' && '👑 '}
+                {lead === 'ahead' && (
+                  <>
+                    <Icon name="crown" />{' '}
+                  </>
+                )}
                 {r.wins}–{r.losses}
                 {r.ties > 0 && <small>–{r.ties}</small>}
               </span>

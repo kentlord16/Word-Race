@@ -7,15 +7,25 @@ import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
 import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
 import { useFocusTrap } from '../useFocusTrap';
 import { sfx } from '../sound';
+import { Icon } from '../Icon';
+import { type ArtName } from '../art';
 
-const PRODUCT_ICONS: Record<ProductId, string> = {
-  starter_pack: '🚀',
-  remove_ads: '🚫',
-  coins_small: '💰',
-  coins_medium: '🧰',
-  coins_large: '🏦',
-  tower_club: '👑',
+const PRODUCT_ART: Record<ProductId, ArtName> = {
+  starter_pack: 'chest-jackpot',
+  remove_ads: 'no-ads',
+  coins_small: 'coins-stack',
+  coins_medium: 'coins-pile',
+  coins_large: 'coins-chest',
+  tower_club: 'crown',
 };
+
+/** A coin price: the coin icon, then the amount. */
+const Price = ({ n }: { n: number }) => (
+  <>
+    <Icon name="coin" />
+    {n}
+  </>
+);
 
 /** Spend coins on tile themes. */
 export interface ShopProps {
@@ -65,11 +75,13 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
         <h1>Shop</h1>
-        <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
+        <span className="badges-count">
+          <Icon name="coin" /> {saved.coins.toLocaleString()}
+        </span>
       </header>
       <section className="shield-card mystery-card">
         <span className="shield-icon" aria-hidden="true">
-          🎁
+          <Icon name="chest-epic" />
         </span>
         <div>
           <strong>Mystery chest</strong>
@@ -77,13 +89,13 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
           <small className="odds">Odds: coins 70% (40–120: 55%, 200–400: 15%) · shield 18% · theme 12%</small>
         </div>
         <button className="btn primary theme-btn" onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
-          🪙{MYSTERY_PRICE}
+          <Price n={MYSTERY_PRICE} />
         </button>
       </section>
       {opening && <MysteryReveal prize={opening} onClose={() => setOpening(null)} />}
       <section className="shield-card">
         <span className="shield-icon" aria-hidden="true">
-          🛡️
+          <Icon name="shield" />
         </span>
         <div>
           <strong>Streak shield</strong>
@@ -96,7 +108,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
           </span>
         </div>
         <button className="btn primary theme-btn" onClick={onShield} disabled={saved.shields >= MAX_SHIELDS || saved.coins < SHIELD_PRICE}>
-          {saved.shields >= MAX_SHIELDS ? 'Full' : `🪙${SHIELD_PRICE}`}
+          {saved.shields >= MAX_SHIELDS ? 'Full' : <Price n={SHIELD_PRICE} />}
         </button>
       </section>
       <h2 className="section-title">Premium</h2>
@@ -106,7 +118,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
           return (
             <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}${p.id === 'starter_pack' ? ' starter' : ''}`}>
               <span className="premium-icon" aria-hidden="true">
-                {PRODUCT_ICONS[p.id]}
+                <Icon name={PRODUCT_ART[p.id]} />
               </span>
               <span className="daily-text">
                 <strong>{p.name}</strong>
@@ -124,7 +136,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
       <p className="muted shop-note">Recolour your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
       <ul className="theme-grid">
         {THEMES.map((t) => {
-          const owned = saved.owned.includes(t.id);
+          const owned = t.price === 0 || saved.owned.includes(t.id);
           const equipped = saved.theme === t.id;
           const short = t.price - saved.coins;
           return (
@@ -144,7 +156,15 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
                 </button>
               ) : (
                 <button className="btn primary theme-btn" onClick={() => onBuy(t)} disabled={short > 0}>
-                  {short > 0 ? `🪙${t.price} · need ${short}` : `Buy · 🪙${t.price}`}
+                  {short > 0 ? (
+                    <>
+                      <Price n={t.price} /> · need {short}
+                    </>
+                  ) : (
+                    <>
+                      Buy · <Price n={t.price} />
+                    </>
+                  )}
                 </button>
               )}
             </li>
@@ -175,7 +195,15 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
                 </button>
               ) : (
                 <button className="btn primary theme-btn" onClick={() => onBuyStyle(t)} disabled={short > 0}>
-                  {short > 0 ? `🪙${t.price} · need ${short}` : `Buy · 🪙${t.price}`}
+                  {short > 0 ? (
+                    <>
+                      <Price n={t.price} /> · need {short}
+                    </>
+                  ) : (
+                    <>
+                      Buy · <Price n={t.price} />
+                    </>
+                  )}
                 </button>
               )}
             </li>
@@ -196,7 +224,7 @@ function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; on
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="mystery-title">
       <div className="pause-card mystery-reveal" ref={card}>
         <span className={`mystery-box${shaking ? ' shaking' : ' open'}`} aria-hidden="true">
-          {shaking ? '🎁' : prize.kind === 'coins' ? '🪙' : prize.kind === 'shield' ? '🛡️' : '🎨'}
+          <Icon name={shaking ? 'chest-epic' : prize.kind === 'coins' ? (prize.amount >= 200 ? 'coins-pile' : 'coins-stack') : prize.kind === 'shield' ? 'shield' : 'palette'} />
         </span>
         <h2 id="mystery-title">
           {shaking ? 'Opening…' : prize.kind === 'coins' ? `+${prize.amount} coins` : prize.kind === 'shield' ? 'Streak shield!' : `${theme?.name} theme!`}

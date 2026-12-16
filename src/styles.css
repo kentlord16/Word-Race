@@ -1360,9 +1360,11 @@ button {
   filter: grayscale(1);
 }
 
-.power-icon {
-  font-size: 1.05rem;
-  line-height: 1;
+.power-icon.icon {
+  width: 1.55rem;
+  height: 1.55rem;
+  margin: -0.15rem 0;
+  vertical-align: 0;
 }
 
 .power-tip {
@@ -2372,7 +2374,8 @@ button {
 
 .coin-stack {
   grid-row: span 2;
-  font-size: 1.9rem;
+  width: 2.6rem;
+  height: 2.6rem;
   animation: coin-flip 1.2s 0.9s ease-in-out 2;
 }
 
@@ -2489,8 +2492,12 @@ button {
   animation: chest-in 1.9s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
 }
 
-.chest-box {
-  font-size: 2.6rem;
+.chest-box.icon {
+  width: 4.2rem;
+  height: 4.2rem;
+  margin-top: -2.2rem;
+  vertical-align: 0;
+  filter: drop-shadow(0 4px 4px rgba(20, 6, 70, 0.3));
   animation: chest-shake 0.5s ease-in-out;
 }
 
@@ -2642,8 +2649,13 @@ button {
 .wheel-label {
   fill: var(--ink);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wheel-label.small {
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .wheel-pointer {
@@ -3503,11 +3515,20 @@ button.coin-pill {
 
 .tabbar button span {
   position: relative;
-  font-size: 1.35rem;
-  line-height: 1.2;
-  filter: grayscale(0.6);
-  opacity: 0.75;
-  transition: transform 0.15s;
+  display: block;
+  height: 1.9rem;
+  filter: grayscale(0.45);
+  opacity: 0.7;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1),
+    opacity 0.15s;
+}
+
+.tabbar button span .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  vertical-align: 0;
+  filter: drop-shadow(0 2px 2px rgba(20, 6, 70, 0.35));
 }
 
 .tabbar button.on {
@@ -3518,7 +3539,7 @@ button.coin-pill {
 .tabbar button.on span {
   filter: none;
   opacity: 1;
-  transform: scale(1.12);
+  transform: translateY(-0.12rem) scale(1.18);
 }
 
 .tab-dot {
@@ -3577,6 +3598,12 @@ button.coin-pill {
 .shield-icon {
   flex: none;
   font-size: 2.2rem;
+}
+
+.shield-icon .icon {
+  width: 3.2rem;
+  height: 3.2rem;
+  vertical-align: 0;
 }
 
 .shield-card > div {
@@ -3769,6 +3796,12 @@ button.coin-pill {
 .mystery-box {
   font-size: 5rem;
   line-height: 1.1;
+}
+
+.mystery-box .icon {
+  width: 7.5rem;
+  height: 7.5rem;
+  vertical-align: 0;
 }
 
 .mystery-box.shaking {
@@ -4429,9 +4462,17 @@ button.coin-pill {
 
 .node .crown {
   position: absolute;
-  top: -1.1rem;
-  font-size: 1.3rem;
-  font-style: normal;
+  top: -1.45rem;
+  width: 2rem;
+  height: 2rem;
+  filter: drop-shadow(0 2px 2px rgba(20, 6, 70, 0.4));
+}
+
+.node .node-lock {
+  width: 1.7rem;
+  height: 1.7rem;
+  vertical-align: 0;
+  opacity: 0.9;
 }
 
 .node .twist {
@@ -4461,19 +4502,28 @@ button.coin-pill {
   line-height: 1;
 }
 
-.node-stars i {
-  font-style: normal;
-  color: rgba(255, 255, 255, 0.22);
+.node-stars .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  vertical-align: 0;
 }
 
-.node-stars i.on {
-  color: var(--sun);
-  text-shadow: 0 1px 0 #b88a00;
+.node-stars .icon:nth-child(2) {
+  transform: translateY(-0.2rem);
 }
 
 .node-stars.big {
   justify-content: center;
-  font-size: 2rem;
+  gap: 0.2rem;
+}
+
+.node-stars.big .icon {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+.node-stars.big .icon:nth-child(2) {
+  transform: translateY(-0.5rem) scale(1.15);
 }
 
 .district {
@@ -4536,22 +4586,21 @@ button.coin-pill {
   line-height: 1;
 }
 
-.level-stars i {
-  font-style: normal;
-  color: rgba(255, 255, 255, 0.2);
+.level-stars .icon {
+  width: 4rem;
+  height: 4rem;
+  vertical-align: 0;
 }
 
-.level-stars i.on {
-  color: var(--sun);
-  text-shadow:
-    0 4px 0 #b88a00,
-    0 0 18px rgba(255, 216, 77, 0.7);
+.level-stars .icon.on {
+  filter: drop-shadow(0 0 14px rgba(255, 216, 77, 0.6));
   animation: star-pop 0.5s calc(0.35s + var(--n) * 0.28s) cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
 }
 
-.level-stars i:nth-child(2) {
-  font-size: 3.6rem;
-  margin-top: -0.4rem;
+.level-stars .icon:nth-child(2) {
+  width: 5rem;
+  height: 5rem;
+  margin-top: -0.9rem;
 }
 
 @keyframes star-pop {
@@ -4702,6 +4751,12 @@ button.coin-pill {
 .premium-icon {
   flex: none;
   font-size: 1.8rem;
+}
+
+.premium-icon .icon {
+  width: 3rem;
+  height: 3rem;
+  vertical-align: 0;
 }
 
 .premium-item .theme-btn {
@@ -5031,4 +5086,158 @@ button.coin-pill {
   background: var(--c);
   box-shadow: 0 2px 0 var(--lip);
   translate: calc((var(--i) - 1.5) * 0.15rem) 0;
+}
+
+/* ---------- Rendered icons (src/art) ---------- */
+
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+  vertical-align: -0.28em;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mission-icon .icon {
+  width: 1.85rem;
+  height: 1.85rem;
+  vertical-align: 0;
+}
+
+.event-node .icon {
+  width: 1.45rem;
+  height: 1.45rem;
+  vertical-align: 0;
+}
+
+.claim .icon,
+.mission-reward .icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0 0.1em;
+}
+
+/* Rendered icons inside the badge-style tiles. */
+.daily-icon .icon,
+.city-skyline .icon {
+  width: 2.3rem;
+  height: 2.3rem;
+  vertical-align: 0;
+  filter: drop-shadow(0 2px 1px rgba(20, 6, 70, 0.3));
+}
+
+.welcome-gift .icon {
+  width: 2.9rem;
+  height: 2.9rem;
+  vertical-align: 0;
+}
+
+.coin-pill .icon,
+.lives-pill .icon {
+  width: 1.45rem;
+  height: 1.45rem;
+  vertical-align: -0.35em;
+}
+
+.coin-plus {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 2px 0 var(--mint-lip);
+}
+
+.streak-chip .icon {
+  width: 1.35em;
+  height: 1.35em;
+}
+
+.powers-left .icon {
+  width: 1.7rem;
+  height: 1.7rem;
+  vertical-align: 0;
+}
+
+.powers-left .icon.used {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.event-chip-icon.icon {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  vertical-align: 0;
+}
+
+.daily-status .icon {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.spin-icon .icon {
+  width: 2.3rem;
+  height: 2.3rem;
+  vertical-align: 0;
+}
+
+.wheel-prize .icon,
+.badges-count .icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.streak-line .icon,
+.next-mission .icon,
+.doubled .icon,
+.double-coins .icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.combo .icon,
+.combo-lost .icon,
+.coin-pop .icon,
+.chest-coins .icon,
+.toast .icon,
+.theme-btn .icon,
+.btn .icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.bonus-floor .icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+/* What a button costs, in a little chip: "Play [♥1]". */
+.cost-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  margin-left: 0.5em;
+  padding: 0.1em 0.5em 0.1em 0.25em;
+  border-radius: 2em;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 0.85em;
+  line-height: 1.2;
+  vertical-align: 0.05em;
+}
+
+.cost-chip .icon {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: 0;
 }

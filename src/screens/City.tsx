@@ -14,6 +14,7 @@ import { dailyNumber } from '../game';
 import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
+import { Icon } from '../Icon';
 
 /** The highest level you can play: one past the furthest cleared. */
 export const unlockedLevel = (stars: Record<number, number>) => {
@@ -32,7 +33,7 @@ export function LivesPill({ saved, now }: { saved: Saved; now: number }) {
   const { lives, nextAt } = livesNow(saved.city, now);
   return (
     <span className="lives-pill" aria-label={`${lives} of ${MAX_LIVES} lives${nextAt ? `, next in ${mmss(nextAt - now)}` : ''}`}>
-      ❤️ <b>{lives}</b>
+      <Icon name="heart" /> <b>{lives}</b>
       {nextAt ? <small>{mmss(nextAt - now)}</small> : <small>full</small>}
     </span>
   );
@@ -96,8 +97,8 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
           disabled={locked}
           aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} stars` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
         >
-          {boss && <i className="crown" aria-hidden="true">👑</i>}
-          {locked ? '🔒' : n}
+          {boss && <Icon name="crown" className="crown" />}
+          {locked ? <Icon name="lock" className="node-lock" /> : n}
           {level.twist !== 'none' && !locked && (
             <i className="twist" aria-hidden="true">
               {TWISTS[level.twist].icon}
@@ -107,9 +108,7 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
         {!locked && (
           <span className="node-stars" aria-hidden="true">
             {[1, 2, 3].map((s) => (
-              <i key={s} className={s <= stars ? 'on' : ''}>
-                ★
-              </i>
+              <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />
             ))}
           </span>
         )}
@@ -123,7 +122,7 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
         <div>
           <h1>Tower City</h1>
           <small>
-            ⭐ {totalStars} · level {unlocked} of {LEVEL_COUNT}
+            <Icon name="star" /> {totalStars} · level {unlocked} of {LEVEL_COUNT}
           </small>
         </div>
         <LivesPill saved={saved} now={now} />
@@ -177,9 +176,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
         <h2 id="level-title">Level {n}</h2>
         <span className="node-stars big" aria-label={`${stars} of 3 stars`}>
           {[1, 2, 3].map((s) => (
-            <i key={s} className={s <= stars ? 'on' : ''}>
-              ★
-            </i>
+            <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />
           ))}
         </span>
         <div className="level-floors" aria-label={`${level.lengths.length} floors: ${level.lengths.join(', ')} letters`}>
@@ -203,8 +200,11 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
         </p>
         <p className="muted small">3★ averages 3.5 guesses a floor or fewer, with no power-ups.</p>
         {lives > 0 ? (
-          <button className="btn primary big" onClick={onPlay} autoFocus>
-            Play · ❤️ 1
+          <button className="btn primary big" onClick={onPlay} autoFocus aria-label="Play, uses 1 life">
+            Play
+            <span className="cost-chip">
+              <Icon name="heart" />1
+            </span>
           </button>
         ) : (
           <>
@@ -217,7 +217,8 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
               </button>
             )}
             <button className="btn secondary" onClick={onBuyLives} disabled={saved.coins < LIFE_PRICE}>
-              Refill lives · 🪙{LIFE_PRICE}
+              Refill lives · <Icon name="coin" />
+              {LIFE_PRICE}
             </button>
           </>
         )}
@@ -246,7 +247,7 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
           );
         }}
       >
-        💌 Send a friend a life
+        <Icon name="envelope" /> Send a friend a life
       </button>
       <small aria-live="polite">{note || (sentToday ? 'Sent today · send more, the coins are once a day' : `+${GIFT_SEND_COINS} 🪙 for your first gift each day`)}</small>
     </div>

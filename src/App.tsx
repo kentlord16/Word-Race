@@ -513,11 +513,12 @@ export function App() {
         streak={streakOf(saved.history, today)}
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
+        againCostsLife={!!result.level}
         againLabel={
           result.level
             ? scoreOf(result).solved >= goalOf(result)
-              ? `Next level · ❤️`
-              : 'Try again · ❤️'
+              ? 'Next level'
+              : 'Try again'
             : 
           result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
         }

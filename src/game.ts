@@ -202,10 +202,10 @@ export function runOf(boards: Board[]): number {
 // --- Power-ups: one of each per game. ---
 
 export type PowerUp = 'letter' | 'clean' | 'extra';
-export const POWER_UPS: { id: PowerUp; icon: string; name: string; help: string }[] = [
-  { id: 'letter', icon: '💡', name: 'Letter', help: 'Shows one letter in its spot' },
-  { id: 'clean', icon: '🧹', name: 'Sweep', help: 'Greys out five letters that aren’t in the word' },
-  { id: 'extra', icon: '➕', name: 'Extra', help: 'One more guess on this word' },
+export const POWER_UPS: { id: PowerUp; icon: string; art: 'bulb' | 'broom' | 'plus'; name: string; help: string }[] = [
+  { id: 'letter', icon: '💡', art: 'bulb', name: 'Letter', help: 'Shows one letter in its spot' },
+  { id: 'clean', icon: '🧹', art: 'broom', name: 'Sweep', help: 'Greys out five letters that aren’t in the word' },
+  { id: 'extra', icon: '➕', art: 'plus', name: 'Extra', help: 'One more guess on this word' },
 ];
 
 /** Effects of power-ups on the current word. */

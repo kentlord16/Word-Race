@@ -24,6 +24,7 @@ import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
 import { KIND_INFO, dateOf, NextTowerIn } from './shared';
+import { Icon } from '../Icon';
 
 export function Logo() {
   return (
@@ -104,9 +105,9 @@ export function Home(props: HomeProps) {
 
       <div className="home-top">
         <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
-          🪙 <b>{saved.coins.toLocaleString()}</b>
+          <Icon name="coin" className="pill-icon" /> <b>{saved.coins.toLocaleString()}</b>
           <span className="coin-plus" aria-hidden="true">
-            🛍️
+            +
           </span>
         </button>
 
@@ -123,14 +124,14 @@ export function Home(props: HomeProps) {
       {saved.welcomeGift > 0 && (
         <section className="welcome card">
           <span className="welcome-gift" aria-hidden="true">
-            🎁
+            <Icon name="gift" />
           </span>
           <div>
             <strong>Welcome back!</strong>
             <small>We missed you. Here's a little something to get climbing again.</small>
           </div>
           <button className="claim" onClick={props.onWelcome}>
-            +{saved.welcomeGift} 🪙
+            +{saved.welcomeGift} <Icon name="coin" />
           </button>
         </section>
       )}
@@ -138,7 +139,7 @@ export function Home(props: HomeProps) {
       {props.gift && (
         <section className="welcome card gift-card">
           <span className="welcome-gift" aria-hidden="true">
-            💌
+            <Icon name="envelope" />
           </span>
           <div>
             <strong>{props.gift.check === 'own' ? 'This is your own gift link' : `${props.gift.name || 'A friend'} sent you a life!`}</strong>
@@ -153,14 +154,22 @@ export function Home(props: HomeProps) {
             </small>
           </div>
           <button className={props.gift.check === 'ok' ? 'claim' : 'btn link'} onClick={props.onGift}>
-            {props.gift.check === 'ok' ? 'Collect ❤️' : 'OK'}
+            {props.gift.check === 'ok' ? (
+              <>
+                Collect <Icon name="heart" />
+              </>
+            ) : (
+              'OK'
+            )}
           </button>
         </section>
       )}
 
       {challenge && (
         <section className="card challenge">
-          <p className="eyebrow">{KIND_INFO[challenge.kind].icon} You've been challenged</p>
+          <p className="eyebrow">
+            <Icon name={KIND_INFO[challenge.kind].art} /> You've been challenged
+          </p>
           <p className="card-big">
             {challenge.name || 'A friend'} {challenge.kind === 'tower' ? 'built' : 'solved'}{' '}
             <b>{unit(challenge.kind, challenge.solved)}</b>
@@ -172,7 +181,16 @@ export function Home(props: HomeProps) {
             return r ? (
               <p className="rival-line">
                 Your record vs {r.name}: <b>{r.wins}–{r.losses}</b>
-                {r.wins > r.losses ? ' 👑' : r.wins < r.losses ? ' · time for revenge' : ''}
+                {r.wins > r.losses ? (
+                  <>
+                    {' '}
+                    <Icon name="crown" label="You lead" />
+                  </>
+                ) : r.wins < r.losses ? (
+                  ' · time for revenge'
+                ) : (
+                  ''
+                )}
               </p>
             ) : null;
           })()}
@@ -187,18 +205,18 @@ export function Home(props: HomeProps) {
 
       {tower?.done && race && (
         <p className="all-done">
-          🎉 <b>Both dailies done!</b> Fresh ones in <NextTowerIn />. Play an anytime tower or a race meanwhile.
+          <Icon name="trophy" /> <b>Both dailies done!</b> Fresh ones in <NextTowerIn />. Play an anytime tower or a race meanwhile.
         </p>
       )}
 
       <button className="city-card" onClick={props.onCity}>
         <span className="city-skyline" aria-hidden="true">
-          🏙️
+          <Icon name="city" />
         </span>
         <span className="daily-text">
           <strong>Tower City</strong>
           <small>
-            Level {unlockedLevel(saved.city.stars)} of {LEVEL_COUNT} · ⭐ {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)}
+            Level {unlockedLevel(saved.city.stars)} of {LEVEL_COUNT} · <Icon name="star" /> {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)}
           </small>
         </span>
         <span className="spin-go">PLAY</span>
@@ -208,7 +226,7 @@ export function Home(props: HomeProps) {
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
         <span className="daily-icon" aria-hidden="true">
-          ⚡
+          <Icon name="bolt" />
         </span>
         <span className="daily-text">
           <strong>{race ? `Daily race: ${unit('race', race.solved)}` : 'Daily race'}</strong>
@@ -241,7 +259,7 @@ export function Home(props: HomeProps) {
                 className={`kind${kind === k ? ' on' : ''}`}
                 onClick={() => update({ kind: k })}
               >
-                <span aria-hidden="true">{KIND_INFO[k].icon}</span> {KIND_INFO[k].title}
+                <Icon name={KIND_INFO[k].art} /> {KIND_INFO[k].title}
               </button>
             ))}
           </div>
@@ -341,14 +359,15 @@ export function HowToPlay() {
       <ul className="how-powers">
         {POWER_UPS.map((p) => (
           <li key={p.id}>
-            <span aria-hidden="true">{p.icon}</span> <b>{p.name}</b> — {p.help.toLowerCase()}
+            <Icon name={p.art} /> <b>{p.name}</b> — {p.help.toLowerCase()}
           </li>
         ))}
       </ul>
-      <p className="muted">One of each power-up per game. Used one? Buy it back once for 🪙{POWER_PRICE}.</p>
+      <p className="muted">One of each power-up per game. Used one? Buy it back once for <Icon name="coin" />
+        {POWER_PRICE}.</p>
       <p className="muted">
-        <b>Coins & combos</b>: every word pays coins. Solve back to back for a 🔥 combo (×1.5 up to ×4 on coins), and
-        watch for 🎁 lucky chests — a first-guess solve always drops one. Spin the 🎡 wheel once a day; spin on consecutive
+        <b>Coins & combos</b>: every word pays coins. Solve back to back for a <Icon name="flame" /> combo (×1.5 up to ×4 on coins), and
+        watch for <Icon name="chest" /> lucky chests — a first-guess solve always drops one. Spin the <Icon name="wheel" /> wheel once a day; spin on consecutive
         days for bigger prizes.
       </p>
       <p className="muted">
@@ -376,12 +395,12 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
   const streak = streakOf(history, today);
   const powersLeft = POWER_UPS.filter((p) => !tower?.powers.includes(p.id));
   const status = top
-    ? '🏆 You reached the top!'
+    ? 'You reached the top!'
     : fell
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
       : tower && (floors > 0 || tower.guesses.length > 0)
         ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
-        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · ⭐ floor ${bonusFloorFor(today) + 1}`;
+        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · bonus floor ${bonusFloorFor(today) + 1}`;
 
   return (
     <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
@@ -392,8 +411,18 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
         </div>
         {(streak > 0 || shields > 0) && (
           <span className="streak-chip" aria-label={`${streak}-day streak, ${shields} shields held`}>
-            {streak > 0 && <>🔥 {streak}</>}
-            {shields > 0 && <small> 🛡️{shields > 1 ? `×${shields}` : ''}</small>}
+            {streak > 0 && (
+              <>
+                <Icon name="flame" /> {streak}
+              </>
+            )}
+            {shields > 0 && (
+              <small>
+                {' '}
+                <Icon name="shield" />
+                {shields > 1 ? `×${shields}` : ''}
+              </small>
+            )}
           </span>
         )}
       </header>
@@ -409,7 +438,9 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
           />
         ))}
       </div>
-      <p className="daily-status">{status}</p>
+      <p className="daily-status">
+        {top && <Icon name="trophy" />} {status}
+      </p>
 
       {!tower?.done ? (
         <>
@@ -425,9 +456,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
           </div>
           <p className="powers-left" aria-label={`${powersLeft.length} power-ups left`}>
             {POWER_UPS.map((p) => (
-              <span key={p.id} className={powersLeft.includes(p) ? '' : 'used'} aria-hidden="true">
-                {p.icon}
-              </span>
+              <Icon key={p.id} name={p.art} className={powersLeft.includes(p) ? '' : 'used'} />
             ))}
             <small>{powersLeft.length === 3 ? '3 power-ups for the climb' : `${powersLeft.length} power-ups left`}</small>
           </p>
@@ -440,7 +469,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
 
       {streak > 0 && !tower?.done ? (
         <p className="at-risk">
-          🔥 {streak}-day streak on the line · <NextTowerIn /> left
+          <Icon name="flame" /> {streak}-day streak on the line · <NextTowerIn /> left
         </p>
       ) : (
         <StreakTarget today={today} history={history} />
@@ -459,7 +488,7 @@ export function StreakTarget({ today, history }: { today: number; history: Recor
   const date = dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   return (
     <p className="streak-target">
-      🎯 <b>{target}-day streak</b> on {date}
+      <Icon name="medal" /> <b>{target}-day streak</b> on {date}
       {streak > 0 && <small> · {target - streak} to go</small>}
     </p>
   );
@@ -479,7 +508,7 @@ export function Week({ today, history }: { today: number; history: Record<number
             aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : r.shielded ? 'kept by a shield' : `${r.floors} floors`) : 'not played'}`}
           >
             <span>{label}</span>
-            <b>{r?.top ? '✓' : r?.shielded ? '🛡️' : r ? r.floors : '·'}</b>
+            <b>{r?.top ? '✓' : r?.shielded ? <Icon name="shield" /> : r ? r.floors : '·'}</b>
           </li>
         );
       })}
@@ -495,11 +524,11 @@ function EventChip({ saved, today, onOpen }: { saved: Saved; today: number; onOp
   const left = daysLeft(today);
   return (
     <button className={`event-chip${ready ? ' ready' : ''}`} onClick={onOpen}>
-      <span aria-hidden="true">{theme.icon}</span>
+      <Icon name="rosette" className="event-chip-icon" />
       <span className="event-chip-text">
         <strong>{theme.name}</strong>
         <small>
-          {ready ? `🎁 ${ready === 1 ? 'A prize is' : `${ready} prizes are`} waiting` : `${ev.points}/${EVENT_TOP} pts`} · {left === 1 ? 'last day' : `${left} days left`}
+          {ready ? `${ready === 1 ? 'A prize is' : `${ready} prizes are`} waiting` : `${ev.points}/${EVENT_TOP} pts`} · {left === 1 ? 'last day' : `${left} days left`}
         </small>
       </span>
       <i style={{ width: `${Math.min(100, (ev.points / EVENT_TOP) * 100)}%` }} aria-hidden="true" />

@@ -26,6 +26,7 @@ import { xpForBoard } from './levels';
 import { type Chest, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
+import { Icon } from './Icon';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
@@ -580,7 +581,10 @@ export function Play(props: Props) {
               {props.levelLabel && <>{props.levelLabel} · </>}
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
-              {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor"> · ⭐ bonus floor</em>}
+              {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
+                  {' '}
+                  · <Icon name="star" /> bonus floor
+                </em>}
               {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
             </>
           ) : (
@@ -590,7 +594,7 @@ export function Play(props: Props) {
           )}
           {comboNow > 1 && (
             <span className={`combo c${Math.floor(comboNow)}`} key={comboNow} aria-label={`Combo times ${comboNow}`}>
-              🔥 ×{comboNow}
+              <Icon name="flame" /> ×{comboNow}
             </span>
           )}
         </p>
@@ -605,16 +609,20 @@ export function Play(props: Props) {
         </p>
         <div className="toast-slot" aria-live="assertive">
           {outcome === 'top' ? (
-            <div className="toast good big">🏆 Top of the tower!</div>
+            <div className="toast good big">
+              <Icon name="trophy" /> Top of the tower!
+            </div>
           ) : outcome === 'solved' ? (
             <div className="toast good">
               {praiseFor(guesses.length, answer.length)}
               <span className="xp-pop">+{xpForBoard(boards[boards.length - 1])} XP</span>
-              <span className="coin-pop">+{coinsForBoard(boards[boards.length - 1])} 🪙</span>
+              <span className="coin-pop">
+                +{coinsForBoard(boards[boards.length - 1])} <Icon name="coin" />
+              </span>
             </div>
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>
-              ⚡ {bonusBanner}
+              <Icon name="bolt" /> {bonusBanner}
             </div>
           ) : nudge ? (
             <div className="toast" key={nudge.id}>
@@ -681,7 +689,11 @@ export function Play(props: Props) {
               ))}
             </span>
             {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">So close! One letter off</span>}
-            {lostCombo && <span className="combo-lost">🔥 Combo lost</span>}
+            {lostCombo && (
+              <span className="combo-lost">
+                <Icon name="flame" /> Combo lost
+              </span>
+            )}
             <span className="reveal-hint">
               {outcome === 'fell' ? (canContinue ? 'Or tap to end the climb' : 'Tap to see your tower') : 'Tap to keep going'}
             </span>
@@ -690,11 +702,14 @@ export function Play(props: Props) {
 
         {chest && (
           <div className={`chest-pop ${chest.rarity}`} key={chest.id} aria-live="polite">
-            <span className="chest-box" aria-hidden="true">
-              🎁
-            </span>
+            <Icon
+              name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
+              className="chest-box"
+            />
             <strong>{chest.rarity === 'jackpot' ? 'JACKPOT!' : chest.rarity === 'epic' ? 'Epic chest!' : chest.rarity === 'rare' ? 'Rare chest!' : 'Lucky chest!'}</strong>
-            <span className="chest-coins">+{chest.coins} 🪙</span>
+            <span className="chest-coins">
+              +{chest.coins} <Icon name="coin" />
+            </span>
           </div>
         )}
 
@@ -722,10 +737,17 @@ export function Play(props: Props) {
                 aria-label={`${p.name}: ${p.help}${gone ? ' (used)' : forSale ? ` (buy another for ${POWER_PRICE} coins)` : ''}`}
                 title={p.help}
               >
-                <span className="power-icon" aria-hidden="true">
-                  {p.icon}
+                <Icon name={p.art} className="power-icon" />
+                <span className="power-name">
+                  {forSale ? (
+                    <>
+                      <Icon name="coin" />
+                      {POWER_PRICE}
+                    </>
+                  ) : (
+                    p.name
+                  )}
                 </span>
-                <span className="power-name">{forSale ? `🪙${POWER_PRICE}` : p.name}</span>
               </button>
             );
           })}
@@ -805,7 +827,7 @@ export function Play(props: Props) {
                   Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word.
                   {props.daily
                     ? props.shieldReady
-                      ? ' A 🛡️ shield will be used to keep your streak.'
+                      ? ' A shield will be used to keep your streak.'
                       : ' Your streak resets — a new tower goes up tomorrow.'
                     : ''}
                 </p>

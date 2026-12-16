@@ -3,6 +3,8 @@ import { type Kind, bestStreakOf } from '../game';
 import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
+import { Icon } from '../Icon';
+import { type ArtName } from '../art';
 import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor } from '../events';
 
 export const progressOf = (s: Saved): BadgeProgress => ({
@@ -12,9 +14,9 @@ export const progressOf = (s: Saved): BadgeProgress => ({
   bestStreak: bestStreakOf(s.history),
 });
 
-export const KIND_INFO: Record<Kind, { title: string; icon: string; blurb: string }> = {
-  tower: { title: 'Tower', icon: '🏗️', blurb: 'An anytime climb: 7 floors, 3 to 9 letters, no clock. Fresh words every time.' },
-  race: { title: 'Race', icon: '⚡', blurb: 'Five-letter words, as many as you can crack.' },
+export const KIND_INFO: Record<Kind, { title: string; icon: string; art: ArtName; blurb: string }> = {
+  tower: { title: 'Tower', icon: '🏗️', art: 'tower', blurb: 'An anytime climb: 7 floors, 3 to 9 letters, no clock. Fresh words every time.' },
+  race: { title: 'Race', icon: '⚡', art: 'bolt', blurb: 'Five-letter words, as many as you can crack.' },
 };
 
 export const dateOf = (day: number) => new Date(2026, 10, 15 + day);
@@ -31,12 +33,12 @@ export function NextTowerIn() {
   return <b>{mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}</b>;
 }
 
-export const TABS: { name: 'home' | 'city' | 'rewards' | 'badges' | 'shop'; icon: string; label: string }[] = [
-  { name: 'home', icon: '🎮', label: 'Play' },
-  { name: 'city', icon: '🏙️', label: 'City' },
-  { name: 'rewards', icon: '🎁', label: 'Rewards' },
-  { name: 'badges', icon: '🏅', label: 'Profile' },
-  { name: 'shop', icon: '🛍️', label: 'Shop' },
+export const TABS: { name: 'home' | 'city' | 'rewards' | 'badges' | 'shop'; art: ArtName; label: string }[] = [
+  { name: 'home', art: 'tower', label: 'Play' },
+  { name: 'city', art: 'city', label: 'City' },
+  { name: 'rewards', art: 'gift', label: 'Rewards' },
+  { name: 'badges', art: 'medal', label: 'Profile' },
+  { name: 'shop', art: 'bag', label: 'Shop' },
 ];
 
 export function TabBar({ current, dot, onGo }: { current: string; dot: boolean; onGo: (name: string) => void }) {
@@ -45,7 +47,7 @@ export function TabBar({ current, dot, onGo }: { current: string; dot: boolean; 
       {TABS.map((t) => (
         <button key={t.name} className={current === t.name ? 'on' : ''} aria-current={current === t.name ? 'page' : undefined} onClick={() => onGo(t.name)}>
           <span aria-hidden="true">
-            {t.icon}
+            <Icon name={t.art} />
             {t.name === 'rewards' && dot && <i className="tab-dot" />}
           </span>
           {t.label}
@@ -78,7 +80,7 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
           return (
             <li key={m.id} className={`${finished ? 'complete' : ''}${claimed ? ' claimed' : ''}${highlight.includes(i) ? ' fresh' : ''}`}>
               <span className="mission-icon" aria-hidden="true">
-                {def.icon}
+                <Icon name={def.art} />
               </span>
               <span className="mission-body">
                 <strong>{def.text(m.goal)}</strong>
@@ -95,10 +97,13 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
                 </span>
               ) : finished ? (
                 <button className="claim" onClick={() => onClaim(i)}>
-                  +{m.reward} 🪙
+                  +{m.reward} <Icon name="coin" />
                 </button>
               ) : (
-                <span className="mission-reward">🪙{m.reward}</span>
+                <span className="mission-reward">
+                  <Icon name="coin" />
+                  {m.reward}
+                </span>
               )}
             </li>
           );
@@ -106,11 +111,17 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
       </ul>
       {everything && !state.bonusClaimed ? (
         <button className="btn primary bonus-claim" onClick={() => onClaim(-1)}>
-          🎁 All done! Claim +{ALL_DONE_BONUS} 🪙
+          <Icon name="gift" /> All done! Claim +{ALL_DONE_BONUS} <Icon name="coin" />
         </button>
       ) : (
         <p className="missions-bonus">
-          {state.bonusClaimed ? '🎉 All missions cleared — new ones tomorrow' : `Clear all three for a 🎁 +${ALL_DONE_BONUS} bonus`}
+          {state.bonusClaimed ? (
+            '🎉 All missions cleared — new ones tomorrow'
+          ) : (
+            <>
+              Clear all three for a <Icon name="gift" /> +{ALL_DONE_BONUS} bonus
+            </>
+          )}
         </p>
       )}
     </section>
@@ -151,7 +162,8 @@ export function Confetti({ big = false }: { big?: boolean }) {
   );
 }
 
-const prizeIcon = (p: Prize) => ('coins' in p ? '🪙' : 'lives' in p ? '❤️' : '🛡️');
+const prizeShort = (p: Prize) => ('coins' in p ? `${p.coins}` : 'lives' in p ? `×${p.lives}` : 'Shield');
+const prizeArt = (p: Prize): ArtName => ('coins' in p ? 'coin' : 'lives' in p ? 'heart' : 'shield');
 
 /**
  * This week's event track: points along a bar, prizes at the milestones.
@@ -172,7 +184,7 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
     <section className={`event-track${gain ? ' compact' : ''}`} aria-labelledby="event-title">
       <header>
         <h2 id="event-title" className="section-title">
-          <span aria-hidden="true">{theme.icon}</span> {theme.name}
+          <Icon name="rosette" /> {theme.name}
         </h2>
         <span className="missions-count">{left === 1 ? 'Last day!' : `${left} days left`}</span>
       </header>
@@ -193,11 +205,11 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
           const can = ready.includes(i);
           return can ? (
             <button key={i} className="event-node ready" style={{ left: pct(m.at) }} onClick={() => onClaim(i)} aria-label={`Claim ${prizeText(m.prize)}`}>
-              {prizeIcon(m.prize)}
+              <Icon name={prizeArt(m.prize)} />
             </button>
           ) : (
             <span key={i} className={`event-node${done ? ' done' : ''}`} style={{ left: pct(m.at) }} title={`${m.at} pts · ${prizeText(m.prize)}`}>
-              {done ? '✓' : prizeIcon(m.prize)}
+              {done ? '✓' : <Icon name={prizeArt(m.prize)} />}
             </span>
           );
         })}
@@ -205,13 +217,15 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
       <p className="event-foot">
         <b>{state.points}</b> pts
         {ready.length > 0 ? (
-          <> · 🎁 tap a glowing prize to collect it</>
+          <> · tap a glowing prize to collect it</>
         ) : next ? (
           <>
-            {' '}· next prize at {next.at}: {prizeText(next.prize)}
+            {' '}· next prize at {next.at}: <Icon name={prizeArt(next.prize)} /> {prizeShort(next.prize)}
           </>
         ) : (
-          <> · track complete! 🏆</>
+          <>
+            {' '}· track complete! <Icon name="trophy" />
+          </>
         )}
       </p>
     </section>

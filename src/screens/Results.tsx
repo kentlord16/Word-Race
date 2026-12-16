@@ -23,6 +23,7 @@ import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
 import { EventTrack, Missions, NextTowerIn, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
+import { Icon } from '../Icon';
 
 export interface DoneProps {
   result: Result;
@@ -54,12 +55,14 @@ export interface DoneProps {
   /** A shield saved the streak when this daily tower fell. */
   shielded: boolean;
   againLabel: string;
+  /** The again button costs a life (Tower City levels). */
+  againCostsLife?: boolean;
   onAgain: () => void;
   onHome: () => void;
 }
 
 export function Done(props: DoneProps) {
-  const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, onAgain, onHome } = props;
+  const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, againCostsLife, onAgain, onHome } = props;
   const [badges, setBadges] = useState(props.badges);
   useEffect(() => {
     if (!props.badges.length) return;
@@ -93,8 +96,8 @@ export function Done(props: DoneProps) {
       : tower
       ? top
         ? result.powers.length === 0
-          ? '🏆 Flawless climb!'
-          : '🏆 You reached the top!'
+          ? 'Flawless climb!'
+          : 'You reached the top!'
         : result.gaveUp
           ? `You stopped at floor ${score.solved + 1}`
           : 'The tower fell'
@@ -200,9 +203,12 @@ export function Done(props: DoneProps) {
       {result.level && top && (
         <div className="level-stars" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
-            <i key={n} className={n <= (result.stars ?? 0) ? 'on' : ''} style={{ '--n': n } as CSSProperties}>
-              ★
-            </i>
+            <Icon
+              key={n}
+              name={n <= (result.stars ?? 0) ? 'star' : 'star-empty'}
+              className={n <= (result.stars ?? 0) ? 'on' : ''}
+              style={{ '--n': n } as CSSProperties}
+            />
           ))}
         </div>
       )}
@@ -222,12 +228,13 @@ export function Done(props: DoneProps) {
 
       {dailyTower && (
         <p className={`streak-line${top || props.shielded ? ' hot' : ''}`}>
+          {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
           {top
             ? streak > 1
-              ? `🔥 ${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
-              : '🔥 Streak started — come back tomorrow!'
+              ? `${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
+              : 'Streak started — come back tomorrow!'
             : props.shielded
-              ? `🛡️ Shield used — your ${streak}-day streak is safe!`
+              ? `Shield used — your ${streak}-day streak is safe!`
               : 'Streak reset. A new tower goes up tomorrow.'}
         </p>
       )}
@@ -292,6 +299,11 @@ export function Done(props: DoneProps) {
         <NextMission state={props.missions} />
         <button className="btn secondary" onClick={onAgain}>
           {againLabel}
+          {againCostsLife && (
+            <span className="cost-chip">
+              <Icon name="heart" label="1 life" />1
+            </span>
+          )}
         </button>
         <button className="btn primary" onClick={share}>
           {shareLabel}
@@ -313,7 +325,11 @@ export function NextMission({ state }: { state: MissionState }) {
   const def = defOf(open.m.id);
   return (
     <p className="next-mission">
-      {def.icon} {def.text(open.m.goal)} · {state.progress[open.i]}/{open.m.goal} → <b>🪙{open.m.reward}</b>
+      <Icon name={def.art} /> {def.text(open.m.goal)} · {state.progress[open.i]}/{open.m.goal} →{' '}
+      <b>
+        <Icon name="coin" />
+        {open.m.reward}
+      </b>
     </p>
   );
 }
@@ -336,9 +352,7 @@ export function CoinRow({ gain }: { gain: CoinGain }) {
   if (gain.total === 0) return null;
   return (
     <section className="coin-row" aria-label={`${gain.total} coins earned`}>
-      <span className="coin-stack" aria-hidden="true">
-        🪙
-      </span>
+      <Icon name="coin" className="coin-stack" />
       <strong>+{shown}</strong>
       <small>{gain.parts.map((p) => `${p.label} +${p.coins}`).join(' · ')}</small>
     </section>
@@ -366,7 +380,7 @@ export function XpRow({ gain, before }: { gain: XpGain; before: number }) {
       <div className="xp-head">
         <strong>+{gain.total} XP</strong>
         <span>
-          {leveled ? '⬆️ Level up! ' : ''}Level {to.level} · {to.title}
+          {leveled ? 'Level up! ' : ''}Level {to.level} · {to.title}
         </span>
       </div>
       <span className="xp-bar">
@@ -502,7 +516,12 @@ export function Recap({ boards }: { boards: Board[] }) {
 /** The optional reward ad on results: double this game's coins, once. */
 function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Promise<boolean> }) {
   const [state, setState] = useState<'offer' | 'busy' | 'done'>('offer');
-  if (state === 'done') return <p className="doubled">🪙 Doubled! +{amount} more</p>;
+  if (state === 'done')
+    return (
+      <p className="doubled">
+        <Icon name="coin" /> Doubled! +{amount} more
+      </p>
+    );
   return (
     <button
       className="double-coins"
@@ -514,7 +533,7 @@ function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Pro
         if (ok) sfx.chest('epic');
       }}
     >
-      ▶ <b>Double your coins</b> · +{amount} 🪙 <small>watch a short ad</small>
+      ▶ <b>Double your coins</b> · +{amount} <Icon name="coin" /> <small>watch a short ad</small>
     </button>
   );
 }

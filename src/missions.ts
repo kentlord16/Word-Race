@@ -1,10 +1,13 @@
 // Daily missions: three small goals a day, the same for everyone, each paying
 // coins when claimed, plus a bonus for clearing all three.
 import { type Result, scoreOf } from './game';
+import type { ArtName } from './art';
 
 export interface MissionDef {
   id: string;
   icon: string;
+  /** The rendered icon shown in the app. */
+  art: ArtName;
   /** Goals to choose from, easiest first. */
   goals: number[];
   text: (goal: number) => string;
@@ -17,9 +20,10 @@ export interface MissionDef {
 const solved = (r: Result) => r.boards.filter((b) => b.solved);
 
 export const MISSIONS: MissionDef[] = [
-  { id: 'words', icon: '📝', goals: [8, 12, 18], mode: 'sum', text: (n) => `Solve ${n} words`, measure: (r) => solved(r).length },
+  { id: 'words', art: 'star', icon: '📝', goals: [8, 12, 18], mode: 'sum', text: (n) => `Solve ${n} words`, measure: (r) => solved(r).length },
   {
     id: 'combo',
+    art: 'flame',
     icon: '🔥',
     goals: [2, 3],
     mode: 'max',
@@ -28,6 +32,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'long',
+    art: 'city',
     icon: '📏',
     goals: [1, 2],
     mode: 'sum',
@@ -36,6 +41,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'chests',
+    art: 'chest',
     icon: '🎁',
     goals: [1, 2],
     mode: 'sum',
@@ -44,6 +50,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'quick',
+    art: 'bolt',
     icon: '⚡',
     goals: [2, 4],
     mode: 'sum',
@@ -52,6 +59,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'pure',
+    art: 'medal',
     icon: '💪',
     goals: [1],
     mode: 'sum',
@@ -60,6 +68,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'race',
+    art: 'trophy',
     icon: '🏁',
     goals: [5, 7],
     mode: 'max',
@@ -68,6 +77,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'floor',
+    art: 'tower',
     icon: '🏗️',
     goals: [4, 6],
     mode: 'max',

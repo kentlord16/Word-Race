@@ -6,6 +6,8 @@ import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
 import { EventTrack, NextTowerIn, Missions } from './shared';
 import { type EventState } from '../events';
+import { Icon } from '../Icon';
+import { ART } from '../art';
 
 /** Today's free spin, waiting on the home screen. */
 export interface SpinCardProps {
@@ -21,7 +23,7 @@ export function SpinCard({ streak, open, onOpen, onClose, onClaim }: SpinCardPro
     <>
       <button className="spin-card" onClick={onOpen}>
         <span className="spin-icon" aria-hidden="true">
-          🎡
+          <Icon name="wheel" />
         </span>
         <span className="daily-text">
           <strong>Free daily spin</strong>
@@ -103,16 +105,17 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
                     stroke="#fff"
                     strokeWidth="2"
                   />
-                  <text
-                    x={62 * Math.cos(mid)}
-                    y={62 * Math.sin(mid)}
-                    transform={`rotate(${(i + 0.5) * SLICE} ${62 * Math.cos(mid)} ${62 * Math.sin(mid)})`}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    className="wheel-label"
-                  >
-                    {s.coins ? `🪙${s.label}` : s.label}
-                  </text>
+                  <g transform={`translate(${60 * Math.cos(mid)} ${60 * Math.sin(mid)}) rotate(${(i + 0.5) * SLICE})`}>
+                    {s.coins > 0 && <image href={ART.coin} x="-10" y="-30" width="20" height="20" />}
+                    <text textAnchor="middle" dominantBaseline="middle" className="wheel-label">
+                      {s.coins ? s.label : s.label.replace(' XP', '')}
+                    </text>
+                    {!s.coins && (
+                      <text y="-17" textAnchor="middle" dominantBaseline="middle" className="wheel-label small">
+                        XP
+                      </text>
+                    )}
+                  </g>
                 </g>
               );
             })}
@@ -122,7 +125,15 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
         </div>
         {won ? (
           <>
-            <p className="wheel-prize">{coins ? `+${coins} 🪙` : `+${xp} XP`}</p>
+            <p className="wheel-prize">
+              {coins ? (
+                <>
+                  +{coins} <Icon name="coin" />
+                </>
+              ) : (
+                `+${xp} XP`
+              )}
+            </p>
             <button className="btn primary big" onClick={claim} autoFocus>
               Collect
             </button>
@@ -169,7 +180,9 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
     <main className="screen badges-screen rewards-screen">
       <header className="badges-head">
         <h1>Rewards</h1>
-        <span className="badges-count">🪙 {saved.coins.toLocaleString()}</span>
+        <span className="badges-count">
+          <Icon name="coin" /> {saved.coins.toLocaleString()}
+        </span>
       </header>
       {!spun || wheelOpen ? (
         <SpinCard
@@ -182,7 +195,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
       ) : (
         <>
           <p className="spin-done">
-            🎡 Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
+            <Icon name="wheel" /> Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
           </p>
           {bonusLeft && (
             <button
