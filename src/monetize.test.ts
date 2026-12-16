@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUB_MONTH, INTERSTITIAL, PRODUCTS, clubMonthsOwed, interstitialDue } from './monetize';
+import { CLUB_MONTH, INTERSTITIAL, PRODUCTS, clubMonthsOwed, interstitialDue, restorePurchases, restoredUnlocks } from './monetize';
 
 describe('between-games ads', () => {
   const base = { games: 10, lastAt: 0, now: INTERSTITIAL.gapMs, noAds: false, quickPlay: true };
@@ -30,5 +30,16 @@ describe('club renewals', () => {
   });
   it('owes one month to a save with no recent club', () => {
     expect(clubMonthsOwed(0, now + 20 * 86_400_000, now)).toBe(1);
+  });
+});
+
+describe('restore purchases', () => {
+  it('gives back the one-off unlocks, never coins', () => {
+    expect(restoredUnlocks([])).toEqual({ noAds: false, starterPack: false });
+    expect(restoredUnlocks(['remove_ads'])).toEqual({ noAds: true, starterPack: false });
+    expect(restoredUnlocks(['starter_pack', 'tower_club'])).toEqual({ noAds: true, starterPack: true });
+  });
+  it("says nothing when there's no store to ask", async () => {
+    expect(await restorePurchases()).toBeNull();
   });
 });

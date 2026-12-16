@@ -39,10 +39,12 @@ export interface ShopProps {
   onMystery: () => MysteryPrize | null;
   /** Buy a real-money product through the app store; resolves true once granted. */
   onPurchase: (p: Product) => Promise<boolean>;
+  /** Ask the store for past purchases; resolves to a line to show the player. */
+  onRestore: () => Promise<string>;
   tabs: ReactNode;
 }
 
-export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield, onMystery, onPurchase, tabs }: ShopProps) {
+export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield, onMystery, onPurchase, onRestore, tabs }: ShopProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   async function purchase(p: Product) {
@@ -131,7 +133,22 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
           );
         })}
       </ul>
-      {note && <p className="muted shop-note">{note}</p>}
+      {note && (
+        <p className="muted shop-note" aria-live="polite">
+          {note}
+        </p>
+      )}
+      <button
+        className="btn link restore-link"
+        disabled={busy === 'restore'}
+        onClick={async () => {
+          setBusy('restore');
+          setNote(await onRestore());
+          setBusy(null);
+        }}
+      >
+        {busy === 'restore' ? 'Checking…' : 'Restore purchases'}
+      </button>
       <h2 className="section-title">Tile themes</h2>
       <p className="muted shop-note">Recolour your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
       <ul className="theme-grid">

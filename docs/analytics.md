@@ -32,6 +32,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `ad_offer` / `ad_reward` | A reward ad was offered / paid out | `placement` (`continue`, `double-coins`, `life`, `bonus-spin`) |
 | `ad_interstitial` | A between-games ad was shown | — |
 | `purchase_attempt` / `purchase_done` | A real-money purchase started / went through | `id` |
+| `purchase_restore` | Restore purchases found the account's products | `count` |
 
 ## What to watch in a soft launch
 

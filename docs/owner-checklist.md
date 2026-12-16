@@ -17,8 +17,9 @@ These need accounts in your name; everything in code is ready to switch on.
    `ios/App/App/Info.plist`, and fill AdMob's privacy & messaging (consent form) settings.
 3. **In-app purchases:** create the products listed in `docs/store-listing.md` in both stores. Recommended: RevenueCat
    (`@revenuecat/purchases-capacitor`) — implement `setStore(...)` in `src/native.ts` (the `Store` interface in
-   `src/monetize.ts`), and keep `grantProduct` in `App.tsx` as the single place rewards are granted. Restore purchases
-   for `remove_ads`/`starter_pack`, and set `clubUntil` from the subscription's expiry.
+   `src/monetize.ts`), and keep `grantProduct` in `App.tsx` as the single place rewards are granted. Implement
+   `restore()` on the store too: the Restore purchases buttons (Shop, and Profile → Settings) are already wired and
+   give back `remove_ads`/`starter_pack`, and `clubExpiry()` sets `clubUntil` from the subscription's expiry.
 4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
 5. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
 6. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so

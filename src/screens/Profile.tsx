@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useFocusTrap } from '../useFocusTrap';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
@@ -12,12 +13,6 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
   const facts: [string, ReactNode][] = [
-    [
-      'Coins',
-      <>
-        <Icon name="coin" /> {saved.coins.toLocaleString()}
-      </>,
-    ],
     ['Games', String(saved.games)],
     ['Words cracked', String(saved.solved)],
     [
@@ -85,53 +80,35 @@ export function GuessChart({ dist }: { dist: number[] }) {
 }
 
 /** Every badge, grouped, with progress toward the ones still locked. */
-export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNode; onSetting: (patch: Partial<Saved>) => void }) {
+export interface BadgesProps {
+  saved: Saved;
+  tabs: ReactNode;
+  onSetting: (patch: Partial<Saved>) => void;
+  /** Ask the store for past purchases; resolves to a line to show the player. */
+  onRestore: () => Promise<string>;
+}
+
+export function Badges({ saved, tabs, onSetting, onRestore }: BadgesProps) {
   const progress = progressOf(saved);
   const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
+  const [settings, setSettings] = useState(false);
   return (
     <main className="screen badges-screen">
-      <header className="badges-head">
+      <header className="badges-head profile-head">
         <h1>Profile</h1>
         <span className="badges-count">
           <Icon name="medal" /> {earned}/{BADGES.length}
         </span>
+        <button className="icon-btn" onClick={() => setSettings(true)} aria-label="Settings" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
+            <circle cx="12" cy="12" r="6.6" />
+          </svg>
+        </button>
       </header>
+      {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} onClose={() => setSettings(false)} />}
       <ProfileSummary saved={saved} />
-      <section className="settings" aria-label="Settings">
-        <button className="sound-row" onClick={() => onSetting({ hardMode: !saved.hardMode })} aria-pressed={saved.hardMode}>
-          <span>
-            <b>Hard mode</b>
-            <small>Revealed letters must be used. +25% XP.</small>
-          </span>
-          <i className={saved.hardMode ? 'on' : ''} aria-hidden="true" />
-        </button>
-        <button className="sound-row" onClick={() => onSetting({ sound: !saved.sound })} aria-pressed={saved.sound}>
-          <span>
-            <b>Sound</b>
-          </span>
-          <i className={saved.sound ? 'on' : ''} aria-hidden="true" />
-        </button>
-        <button className="sound-row" onClick={() => onSetting({ reminders: !saved.reminders })} aria-pressed={saved.reminders}>
-          <span>
-            <b>Reminders</b>
-            <small>Daily tower and streak nudges (in the app).</small>
-          </span>
-          <i className={saved.reminders ? 'on' : ''} aria-hidden="true" />
-        </button>
-        <button className="sound-row" onClick={() => onSetting({ haptics: !saved.haptics })} aria-pressed={saved.haptics}>
-          <span>
-            <b>Vibration</b>
-            <small>On phones that support it.</small>
-          </span>
-          <i className={saved.haptics ? 'on' : ''} aria-hidden="true" />
-        </button>
-      </section>
-      <Transfer />
-      <p className="legal">
-        <a href="./privacy.html" target="_blank" rel="noreferrer">
-          Privacy policy
-        </a>
-      </p>
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
@@ -284,6 +261,71 @@ export function Transfer() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Sound, vibration and the rest, kept out of the way of the profile itself. */
+function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProps, 'tabs'> & { onClose: () => void }) {
+  const card = useRef<HTMLDivElement>(null);
+  useFocusTrap(card);
+  const [restoring, setRestoring] = useState<'busy' | string | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const toggles: { key: 'hardMode' | 'sound' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
+    { key: 'sound', name: 'Sound' },
+    { key: 'haptics', name: 'Vibration', help: 'On phones that support it.' },
+    { key: 'reminders', name: 'Reminders', help: 'Daily tower and streak nudges.' },
+    { key: 'hardMode', name: 'Hard mode', help: 'Revealed letters must be used. +25% XP.' },
+  ];
+  return (
+    <div className="pause-sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="settings-card" ref={card}>
+        <header>
+          <h2 id="settings-title">Settings</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </header>
+        <section className="settings" aria-label="Game">
+          {toggles.map((t) => (
+            <button key={t.key} className="sound-row" onClick={() => onSetting({ [t.key]: !saved[t.key] })} aria-pressed={saved[t.key]}>
+              <span>
+                <b>{t.name}</b>
+                {t.help && <small>{t.help}</small>}
+              </span>
+              <i className={saved[t.key] ? 'on' : ''} aria-hidden="true" />
+            </button>
+          ))}
+        </section>
+        <Transfer />
+        <section className="settings-links">
+          <button
+            className="btn link"
+            disabled={restoring === 'busy'}
+            onClick={async () => {
+              setRestoring('busy');
+              setRestoring(await onRestore());
+            }}
+          >
+            {restoring === 'busy' ? 'Checking…' : 'Restore purchases'}
+          </button>
+          {restoring && restoring !== 'busy' && (
+            <p className="muted small" aria-live="polite">
+              {restoring}
+            </p>
+          )}
+          <a href="./privacy.html" target="_blank" rel="noreferrer">
+            Privacy policy
+          </a>
+        </section>
+        <p className="version">Word Tower {__APP_VERSION__}</p>
+      </div>
+    </div>
   );
 }
 

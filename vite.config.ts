@@ -17,8 +17,11 @@ function stampServiceWorker(): Plugin {
   };
 }
 
+const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { version: string };
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), stampServiceWorker()],
   // The guess dictionary is one big chunk on purpose; it loads in the background.
   build: { target: 'es2020', chunkSizeWarningLimit: 1000 },

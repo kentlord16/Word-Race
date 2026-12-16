@@ -16,6 +16,7 @@ export type Event =
   | 'ad_interstitial'
   | 'purchase_attempt'
   | 'purchase_done'
+  | 'purchase_restore'
   | 'spin'
   | 'mission_claim'
   | 'event_claim'
@@ -173,6 +174,8 @@ export interface Store {
   buy(id: ProductId): Promise<boolean>;
   /** When the Tower Club subscription runs out, per the store (null if not subscribed). Checked at startup to pick up renewals. */
   clubExpiry?(): Promise<number | null>;
+  /** Products this store account already owns (one-off unlocks and live subscriptions), for Restore purchases. */
+  restore?(): Promise<ProductId[]>;
 }
 
 let store: Store = { available: () => false, buy: async () => false };
@@ -207,4 +210,18 @@ export async function buy(id: ProductId): Promise<boolean> {
   const ok = await store.buy(id).catch(() => false);
   if (ok) track('purchase_done', { id });
   return ok;
+}
+
+/** Ask the store what this account already owns. Null when the store can't say (web, or not connected). */
+export async function restorePurchases(): Promise<ProductId[] | null> {
+  if (!store.available() || !store.restore) return null;
+  const ids = await store.restore().catch(() => null);
+  if (ids) track('purchase_restore', { count: ids.length });
+  return ids;
+}
+
+/** What a restore gives back: the one-off unlocks only. Coins and shields were paid out at purchase and are never paid twice. */
+export function restoredUnlocks(ids: ProductId[]): { noAds: boolean; starterPack: boolean } {
+  const starterPack = ids.includes('starter_pack');
+  return { starterPack, noAds: starterPack || ids.includes('remove_ads') };
 }

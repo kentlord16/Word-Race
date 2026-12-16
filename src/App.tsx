@@ -43,7 +43,20 @@ import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
 import { isNative, scheduleReminders, shareBase, shareLink } from './native';
 import { planReminders } from './reminders';
-import { type Product, CLUB_MONTH, buy, clubExpiry, clubMonthsOwed, interstitialDue, showInterstitial, showRewarded, track } from './monetize';
+import {
+  type Product,
+  CLUB_MONTH,
+  buy,
+  clubExpiry,
+  clubMonthsOwed,
+  interstitialDue,
+  restorePurchases,
+  restoredUnlocks,
+  showInterstitial,
+  showRewarded,
+  storeAvailable,
+  track,
+} from './monetize';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
@@ -85,6 +98,21 @@ function grantClub(s: Saved, months: number, until: number): Saved {
     coins: s.coins + 500 * months,
     shields: Math.min(MAX_SHIELDS, s.shields + months),
   };
+}
+
+/** Restore purchases: give back one-off unlocks and any club months the store has charged for. Returns a line for the player. */
+async function restoreInto(setSaved: (f: (s: Saved) => Saved) => void): Promise<string> {
+  if (!storeAvailable()) return 'Purchases are restored in the App Store and Google Play versions of Word Tower.';
+  const ids = await restorePurchases();
+  if (!ids) return "Couldn't reach the store. Try again in a moment.";
+  const expiry = await clubExpiry();
+  const unlocks = restoredUnlocks(ids);
+  setSaved((s) => {
+    const next = { ...s, noAds: s.noAds || unlocks.noAds, starterPack: s.starterPack || unlocks.starterPack };
+    const months = expiry ? clubMonthsOwed(next.clubUntil, expiry, Date.now()) : 0;
+    return months && expiry ? grantClub(next, months, expiry) : next;
+  });
+  return ids.length ? 'Your purchases are restored.' : 'No past purchases on this account.';
 }
 
 /** Ads between games are off for anyone who bought them away or is in the Tower Club. */
@@ -622,6 +650,7 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], towerStyle: t.id }));
         }}
         onEquipStyle={(t) => update({ towerStyle: t.id })}
+        onRestore={() => restoreInto(setSaved)}
         onPurchase={async (p) => {
           if (!(await buy(p.id))) return false;
           sfx.chest('jackpot');
@@ -660,6 +689,7 @@ export function App() {
         saved={saved}
         tabs={tabs}
         onSetting={(patch) => update(patch)}
+        onRestore={() => restoreInto(setSaved)}
       />
     );
   }
