@@ -23,6 +23,7 @@ export type Event =
   | 'gift_send'
   | 'gift_collect'
   | 'app_open'
+  | 'app_crash'
   | 'tutorial_done'
   | 'share'
   | 'shop_buy';

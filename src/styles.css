@@ -2790,12 +2790,13 @@ button {
 }
 
 .sky-cloud.one {
-  top: 6%;
+  top: 3%;
   left: -10rem;
 }
 
+/* Both clouds stay in the band above the board, so they never smudge through the tiles. */
 .sky-cloud.two {
-  top: 13%;
+  top: 7.5%;
   left: -10rem;
   transform: scale(0.7);
   animation-duration: 55s;
@@ -3531,6 +3532,8 @@ button.coin-pill {
   bottom: 0;
   left: 50%;
   z-index: 8;
+  /* Stays put while the screen above it cross-fades (see withTransition). */
+  view-transition-name: tabbar;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   width: min(100%, 30rem);
@@ -4932,6 +4935,56 @@ button.coin-pill {
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* ---------- Tab switches: the old screen fades, the new one rises in ---------- */
+
+::view-transition-old(root) {
+  animation: vt-out 0.1s ease-in both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in 0.24s 0.06s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+::view-transition-group(tabbar) {
+  animation-duration: 0.2s;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* ---------- Crash screen ---------- */
+
+.crash {
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.crash-art img {
+  width: 7rem;
+  height: 7rem;
+  transform: rotate(-12deg);
+}
+
+.crash h1 {
+  font-size: 1.8rem;
+  font-weight: 650;
+}
+
+.crash .muted {
+  max-width: 20rem;
 }
 
 /* ---------- Settings (a sheet from the Profile gear) ---------- */

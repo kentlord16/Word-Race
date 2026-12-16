@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/fredoka';
 import './styles.css';
 import { App } from './App';
+import { CrashGuard } from './Crash';
 import { load } from './store';
 import { Capacitor } from '@capacitor/core';
 import { initNative } from './native';
@@ -23,6 +24,8 @@ document.documentElement.dataset.theme = load().theme;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashGuard>
+      <App />
+    </CrashGuard>
   </StrictMode>,
 );

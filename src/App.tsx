@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type Challenge,
   DAILY_FLOORS,
@@ -57,6 +57,7 @@ import {
   storeAvailable,
   track,
 } from './monetize';
+import { withTransition } from './fx';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
@@ -138,6 +139,10 @@ export function App() {
     return { ...s, history, shields, lastSeen: day, welcomeGift, installId: s.installId || newSeed() + newSeed() };
   });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  // Every screen opens at its top (Tower City then centres your level itself).
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   // Pick up Tower Club renewals the store has charged for since the last visit.
   useEffect(() => {
@@ -572,7 +577,7 @@ export function App() {
     saved.lastSpin !== today ||
     claimable(event).length > 0 || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
   const tabs = (
-    <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => setScreen({ name } as Screen)} />
+    <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => name !== screen.name && withTransition(() => setScreen({ name } as Screen))} />
   );
   const onSpin = (coins: number, xp: number, bonus = false) =>
     setSaved((s) => {

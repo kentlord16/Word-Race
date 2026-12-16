@@ -1,5 +1,6 @@
 // Little bursts of feedback: coins that fly from where you claimed them into
 // your coin counter, the way the best casual games pay out.
+import { flushSync } from 'react-dom';
 import { ART } from './art';
 import { sfx } from './sound';
 
@@ -47,4 +48,11 @@ export function flyCoins(from: Element | null | undefined, count = 8) {
       to.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 160 });
     };
   }
+}
+
+/** Cross-fade to a new screen where the browser can (tab switches); an instant swap elsewhere. */
+export function withTransition(update: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (!doc.startViewTransition || reduced()) return update();
+  doc.startViewTransition(() => flushSync(update));
 }
