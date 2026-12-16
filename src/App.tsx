@@ -52,6 +52,7 @@ import {
   clubExpiry,
   clubMonthsOwed,
   interstitialDue,
+  JAR,
   jarAfter,
   restorePurchases,
   restoredUnlocks,
@@ -86,7 +87,9 @@ type Screen =
 /** What a real-money purchase gives. The Tower Club lasts a month at a time; the store renews it. */
 function grantProduct(s: Saved, p: Product): Saved {
   if (p.subscription) return grantClub(s, 1, Math.max(Date.now(), s.clubUntil) + CLUB_MONTH);
-  if (p.id === 'coin_jar') return { ...s, coins: s.coins + s.jar, jar: 0 };
+  // The jar pays what it holds, and never less than the minimum it opens at (a
+  // purchase delivered late, after the jar changed, still gets its money's worth).
+  if (p.id === 'coin_jar') return { ...s, coins: s.coins + Math.max(s.jar, JAR.min), jar: 0 };
   return {
     ...s,
     coins: s.coins + (p.coins ?? 0),
@@ -745,6 +748,7 @@ export function App() {
         onEquipStyle={(t) => update({ towerStyle: t.id })}
         onRestore={() => restoreInto(setSaved)}
         onPurchase={async (p) => {
+          if (p.id === 'coin_jar' && saved.jar < JAR.min) return false;
           if (!(await buy(p.id))) return false;
           sfx.chest('jackpot');
           setSaved((s) => grantProduct(s, p));
