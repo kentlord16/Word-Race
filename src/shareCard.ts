@@ -1,6 +1,7 @@
 // A picture of a result for sharing: the tower as coloured bricks (no letters,
 // so a friend playing the same words isn't spoiled), or a race's row of squares.
 import { type Result, goalOf, scoreOf } from './game';
+import { ART } from './art';
 
 const W = 1080;
 const H = 1350;
@@ -26,6 +27,20 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, si
   ctx.fillText(s, x, y);
 }
 
+/** One of the rendered icons, loaded for drawing; null if it can't load. */
+function art(name: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = ART[name];
+  });
+}
+
+function drawArt(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, cx: number, cy: number, size: number) {
+  if (img) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+}
+
 /** Draw the card; resolves to a PNG blob, or null if the browser can't. */
 export async function shareCard(result: Result, opts: { streak?: number; name?: string; palette?: { bricks: string[]; lips: string[] } } = {}): Promise<Blob | null> {
   const BRICKS = opts.palette?.bricks ?? DEFAULT_BRICKS;
@@ -35,6 +50,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
   } catch {
     // Fall back to the system font.
   }
+  const [flag, tree, pine, flame, car] = await Promise.all(['flag', 'tree', 'pine', 'flame', 'racecar'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -123,7 +139,7 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
         ctx.stroke();
       }
     }
-    if (solved >= goal) text(ctx, '🚩', W / 2, baseY - goal * (floorH + 10) - 50, 80, '#fff', 400);
+    if (solved >= goal) drawArt(ctx, flag, W / 2 + 20, baseY - goal * (floorH + 10) - 52, 110);
     // Ground.
     ctx.fillStyle = '#146b3d';
     roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);
@@ -131,6 +147,8 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     ctx.fillStyle = '#3ddc84';
     roundRect(ctx, 150, baseY, W - 300, 34, 14);
     ctx.fill();
+    drawArt(ctx, tree, 190, baseY - 48, 110);
+    drawArt(ctx, pine, W - 188, baseY - 48, 110);
   } else {
     // A race: a square per word, solved in mint.
     const shown = result.boards.slice(0, 30);
@@ -152,11 +170,19 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
       roundRect(ctx, x, y, size, size, 20);
       ctx.fill();
     });
+    drawArt(ctx, car, W / 2, top + rows * (size + g) + 110, 210);
   }
 
   // Footer.
-  const footer = [opts.streak && opts.streak > 1 ? `🔥 ${opts.streak}-day streak` : '', opts.name ? `by ${opts.name}` : ''].filter(Boolean).join('  ·  ');
-  if (footer) text(ctx, footer, W / 2, 1220, 40, '#ffffff', 600);
+  const streak = !!opts.streak && opts.streak > 1;
+  const footer = [streak ? `${opts.streak}-day streak` : '', opts.name ? `by ${opts.name}` : ''].filter(Boolean).join('  ·  ');
+  if (footer) {
+    ctx.font = `600 40px ${FONT}`;
+    const icon = streak && flame ? 56 : 0;
+    const width = ctx.measureText(footer).width + icon;
+    if (icon) drawArt(ctx, flame, W / 2 - width / 2 + icon / 2 - 6, 1216, icon);
+    text(ctx, footer, W / 2 + icon / 2, 1220, 40, '#ffffff', 600);
+  }
   text(ctx, tower ? 'Same words. Can you climb higher?' : 'Same words, same clock. Beat me!', W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
