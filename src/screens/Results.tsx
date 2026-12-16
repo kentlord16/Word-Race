@@ -388,12 +388,18 @@ export function XpRow({ gain, before }: { gain: XpGain; before: number }) {
   }, [to.into, to.need, leveled]);
   if (gain.total === 0) return null;
   return (
-    <section className={`xp-row${leveled ? ' leveled' : ''}`} aria-label={`${gain.total} XP earned. Level ${to.level}, ${to.title}`}>
+    <section
+      className={`xp-row${leveled ? ' leveled' : ''}`}
+      aria-label={`${gain.total} XP earned. ${leveled ? 'Level up! ' : ''}Level ${to.level}, ${to.title}`}
+    >
+      {leveled && (
+        <span className="level-ring pop" aria-hidden="true">
+          {to.level}
+        </span>
+      )}
       <div className="xp-head">
         <strong>+{gain.total} XP</strong>
-        <span>
-          {leveled ? 'Level up! ' : ''}Level {to.level} · {to.title}
-        </span>
+        <span>{leveled ? `Level up! ${to.title}` : `Level ${to.level} · ${to.title}`}</span>
       </div>
       <span className="xp-bar">
         <i style={{ transform: `scaleX(${fill})` }} />
