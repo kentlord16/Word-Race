@@ -56,7 +56,7 @@ function livedIn(today, { spun = true } = {}) {
     lastSeen: today,
     best: { 'race-3': { solved: 9, guesses: 31 }, 'race-5': { solved: 14, guesses: 52 } },
     badges: { first: today - 12, streak7: today - 5, top: today - 12, combo3: today - 3 },
-    city: { stars, lives: 5, nextAt: 0 },
+    city: { stars, lives: 5, nextAt: 0, streak: 3, hotBest: 4, shown: 18 },
     event: { week: Math.floor((today - 1) / 7), points: 186, claimed: [0, 1, 2] },
     kind: 'tower',
     minutes: 3,
