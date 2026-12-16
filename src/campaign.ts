@@ -26,17 +26,18 @@ export const TWISTS: Record<Twist, { icon: string; art: ArtName | null; name: st
   hard: { icon: '🧠', art: 'target', name: 'Hard', help: 'Revealed letters must be used' },
 };
 
+/** Each district: its banner colors (`sky`) and the softer wash behind its stretch of the map (`wash`, picked to sit well on violet). */
 export const DISTRICTS = [
-  { name: 'Sandbox Square', art: 'beachball' as ArtName, icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'] },
-  { name: 'Brick Lane', art: 'bricks' as ArtName, icon: '🧱', sky: ['#ff9a6b', '#a44be0'] },
-  { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'] },
-  { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'] },
-  { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'] },
-  { name: 'Harbor Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
-  { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'] },
-  { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'] },
-  { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'] },
-  { name: 'Golden Summit', art: 'crown' as ArtName, icon: '👑', sky: ['#ffd34d', '#b8860b'] },
+  { name: 'Sandbox Square', art: 'beachball' as ArtName, icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'], wash: ['#4aa3ff', '#7f5cff'] },
+  { name: 'Brick Lane', art: 'bricks' as ArtName, icon: '🧱', sky: ['#ff9a6b', '#a44be0'], wash: ['#ff7a59', '#c04bd6'] },
+  { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'], wash: ['#22c98a', '#5b6cf0'] },
+  { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'], wash: ['#56c8ff', '#4a6cf0'] },
+  { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'], wash: ['#ff3fc8', '#7a2bd6'] },
+  { name: 'Harbor Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'], wash: ['#14c8c0', '#2a4cc8'] },
+  { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'], wash: ['#2fd67a', '#16a8a0'] },
+  { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'], wash: ['#d8dcff', '#8fa0ff'] },
+  { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'], wash: ['#120a50', '#05082a'] },
+  { name: 'Golden Summit', art: 'crown' as ArtName, icon: '👑', sky: ['#ffd34d', '#b8860b'], wash: ['#ffb02e', '#ff6a8a'] },
 ];
 export const LEVELS_PER_DISTRICT = 25;
 

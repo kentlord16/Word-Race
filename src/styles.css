@@ -5030,11 +5030,27 @@ button.coin-pill {
 .city-path {
   display: flex;
   flex-direction: column-reverse;
+  width: calc(100% + 2.5rem);
+  margin: 0 -1.25rem;
+  padding: 0.5rem 0 1rem;
+  list-style: none;
+}
+
+/* A district: a full-width wash of its sky colors, fading out at both ends. */
+.district-zone {
+  padding: 0 1.25rem;
+  background: linear-gradient(0deg, var(--za), var(--zb));
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+}
+
+.zone-path {
+  display: flex;
+  flex-direction: column-reverse;
   align-items: center;
   gap: 1.7rem;
-  width: 100%;
   margin: 0;
-  padding: 1.5rem 0 1rem;
+  padding: 1.5rem 0 3rem;
   list-style: none;
 }
 

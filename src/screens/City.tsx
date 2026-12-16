@@ -71,6 +71,12 @@ interface CityProps {
   tabs: ReactNode;
 }
 
+/** A hex color at some opacity, for washes of a district's sky. */
+const tint = (hex: string, alpha: number) => {
+  const v = parseInt(hex.slice(1), 16);
+  return `rgba(${v >> 16}, ${(v >> 8) & 255}, ${v & 255}, ${alpha})`;
+};
+
 /** Tower City: the level map, climbing upward, district by district. */
 export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
@@ -83,10 +89,14 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
     current.current?.scrollIntoView({ block: 'center' });
   }, []);
 
-  const nodes: ReactNode[] = [];
+  // One zone per district, washed in its sky colors; its banner sits at the bottom.
+  const zones: { n: number; wash: readonly string[]; nodes: ReactNode[] }[] = [];
+  let nodes: ReactNode[] = [];
   for (let n = 1; n <= last; n++) {
     if ((n - 1) % LEVELS_PER_DISTRICT === 0) {
       const d = districtOf(n);
+      nodes = [];
+      zones.push({ n, wash: d.wash, nodes });
       nodes.push(
         <li key={`d${n}`} className="district" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
           <Icon name={d.art} className="district-icon" /> {d.name}
@@ -162,7 +172,13 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
         <LivesPill saved={saved} now={now} />
         <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
       </header>
-      <ol className="city-path">{nodes}</ol>
+      <ol className="city-path">
+        {zones.map((z) => (
+          <li key={z.n} className="district-zone" style={{ '--za': tint(z.wash[0], 0.34), '--zb': tint(z.wash[1], 0.24) } as CSSProperties}>
+            <ol className="zone-path">{z.nodes}</ol>
+          </li>
+        ))}
+      </ol>
       {open !== null && (
         <LevelSheet
           n={open}
