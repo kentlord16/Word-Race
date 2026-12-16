@@ -36,6 +36,10 @@ Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads an
 - Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename).
 - App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
 - Google Play Data safety: similar; declare AdMob's advertising ID use.
+- iOS privacy manifest: `ios/App/App/PrivacyInfo.xcprivacy` says the game's own code doesn't track or collect
+  anything. The Google Mobile Ads SDK brings its own manifest; Xcode merges both into the privacy report
+  (Product → Archive → Generate Privacy Report) — check that report against the label above before submitting.
+  If you connect analytics that sends data off the device, add those data types to the manifest.
 
 ## Icon and graphics
 Rendered in Blender by `art/store.py` (see `art/README.md`); the finished files are in `art/store/`:
