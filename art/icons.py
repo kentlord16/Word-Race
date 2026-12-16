@@ -1129,6 +1129,11 @@ def coins_chest():
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
     bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])
     lid = from_bm("lid", bm, wood_m)
+    # The underside of the open lid is the chest's inside: a deeper pink, so it reads as a lid, not a wall.
+    lid.data.materials.append(candy("#8e1a63", rough=0.55, coat=0.15))
+    for poly in lid.data.polygons:
+        if poly.normal.x < -0.9 and poly.area > 0.3:
+            poly.material_index = 1
     lid.rotation_euler = (0, math.radians(-90), 0)
     lid.location = (0, -0.35, 0)
     lid.scale = (1, 0.98, 1)
@@ -1144,14 +1149,22 @@ def coins_chest():
     hinge.rotation_euler = (math.radians(-112), 0, 0)
     for p in [lid, *lid_bands]:
         p.parent = hinge
-    # The treasure: a glowing heap of gold with loose coins on top.
-    heap = sphere("heap", 1.0, principled("heap", "#ffc53a", rough=0.3, metal=0.7, coat=0.4, emit=0.15), loc=(0, 0, -0.04), scale=(0.47, 0.31, 0.2))
-    loose = [
-        place(coin_model("c0", 0.2), (-0.2, -0.12, 0.12), (62, 0, 18)),
-        place(coin_model("c1", 0.2), (0.18, -0.08, 0.14), (58, 0, -24)),
-        place(coin_model("c2", 0.18, mark=False), (0.0, 0.06, 0.16), (20, 10, 0)),
-        place(coin_model("c3", 0.18, mark=False), (-0.32, 0.08, 0.06), (25, -20, 0)),
-        place(coin_model("c4", 0.18, mark=False), (0.33, 0.1, 0.06), (25, 25, 0)),
+    # The treasure: a heap of coins over a low bed of gold, two standing up front to show the W.
+    import random
+
+    rnd = random.Random(11)
+    heap = sphere("heap", 1.0, principled("heap", "#ffc53a", rough=0.3, metal=0.7, coat=0.4, emit=0.1), loc=(0, 0, -0.06), scale=(0.47, 0.31, 0.12))
+    loose = []
+    for i in range(16):
+        a = 2 * math.pi * rnd.random()
+        r = 0.4 * math.sqrt(rnd.random())
+        x, y = 1.1 * r * math.cos(a), 0.7 * r * math.sin(a)
+        z = 0.0 + 0.16 * (1 - (r / 0.42) ** 2)
+        tilt = 10 + 30 * rnd.random()
+        loose.append(place(coin_model(f"h{i}", 0.15, mark=False), (x, y, z), (tilt * math.sin(a), -tilt * math.cos(a), rnd.random() * 90)))
+    loose += [
+        place(coin_model("c0", 0.2), (-0.2, -0.14, 0.14), (62, 0, 18)),
+        place(coin_model("c1", 0.2), (0.18, -0.1, 0.16), (58, 0, -24)),
         place(coin_model("c5", 0.2), (0.48, -0.42, -0.47), (64, 0, -30)),
     ]
     outline(base, 0.035)
