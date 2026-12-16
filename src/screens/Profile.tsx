@@ -30,6 +30,22 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
     ['Best streak', String(bestStreakOf(saved.history))],
     ['Towers topped', String(saved.stats.topOuts)],
     ['Challenge wins', String(saved.stats.wins)],
+    [
+      'City stars',
+      <>
+        <Icon name="star" /> {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)}
+      </>,
+    ],
+    [
+      'Best hot streak',
+      saved.city.hotBest ? (
+        <>
+          <Icon name="flame" /> {saved.city.hotBest}
+        </>
+      ) : (
+        '—'
+      ),
+    ],
     ['Fastest solve', fastest ? `${(fastest / 1000).toFixed(1)}s` : '—'],
     ['Longest word', saved.stats.longest ? `${saved.stats.longest} letters` : '—'],
   ];
