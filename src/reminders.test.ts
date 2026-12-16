@@ -28,6 +28,9 @@ describe('reminders', () => {
     expect(ids).toEqual([1, 2, 3]);
     const full = planReminders(s, noon).find((r) => r.id === 3)!;
     expect(full.at).toBe(noon + 60_000 + 20 * 60_000);
+    expect(full.body).toContain('Level 1 is ready');
+    const hot = planReminders({ ...s, city: { ...s.city, stars: { 1: 3, 2: 2 }, streak: 2 } }, noon).find((r) => r.id === 3)!;
+    expect(hot.body).toContain('Level 3 is ready, and your 2-level hot streak');
   });
 });
 

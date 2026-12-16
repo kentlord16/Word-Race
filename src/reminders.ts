@@ -43,7 +43,15 @@ export function planReminders(saved: Saved, now: number): Reminder[] {
   const { lives, nextAt } = livesNow(saved.city, now);
   if (lives < MAX_LIVES && nextAt) {
     const full = nextAt + (MAX_LIVES - lives - 1) * LIFE_REFILL_MS;
-    out.push({ id: 3, at: full, title: 'Your lives are full ❤️', body: 'Tower City is waiting. Your next level is ready.' });
+    let next = 1;
+    while (saved.city.stars[next]) next++;
+    const hot = saved.city.streak ?? 0;
+    out.push({
+      id: 3,
+      at: full,
+      title: 'Your lives are full ❤️',
+      body: hot > 0 ? `Level ${next} is ready, and your ${hot}-level hot streak is still burning.` : `Tower City is waiting. Level ${next} is ready.`,
+    });
   }
   return out;
 }
