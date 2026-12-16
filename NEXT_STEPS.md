@@ -50,7 +50,10 @@ numbers; a **coin jar** ("piggy bank": 5 coins per solved word saved up to 3,000
 1,000; rules in `monetize.ts` `JAR`, card in the Shop, a line on results) with its own rendered jar icon. Since
 then: a 30-second **App Store preview video** of real play (`docs/preview/`, `scripts/preview.cjs`); a sunset sun
 in the climb sky; a you-are-here avatar pin on the City map; new crown, trophy, medal, palette and coin-jar art;
-results show many new badges three across; US spelling and copy fixes.
+results show many new badges three across; US spelling and copy fixes. Latest: the app icon, launch screen and
+feature graphic stand on a soft contact shadow (the old cast shadow was clipped by the render frame); a challenge
+card with both avatars and a VS, and a crown on the winner's results card; readable badge progress counts; a vector
+play mark on ad buttons; new bulb, quill and book art.
 
 Round before (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
 (native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
