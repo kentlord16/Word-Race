@@ -21,7 +21,7 @@ import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
 import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
-import { EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
+import { Avatar, EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
 import { Icon } from '../Icon';
 
@@ -252,11 +252,13 @@ export function Done(props: DoneProps) {
       {challenge && (
         <div className="versus">
           <div className={versus >= 0 ? 'lead' : ''}>
+            <Avatar name={name.trim() || 'You'} />
             <small>You</small>
             <b>{score.solved}</b>
           </div>
           <span>vs</span>
           <div className={versus <= 0 ? 'lead' : ''}>
+            <Avatar name={challenge.name || '?'} />
             <small>{rival}</small>
             <b>{challenge.solved}</b>
           </div>

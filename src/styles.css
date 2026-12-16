@@ -1166,10 +1166,15 @@ button {
 .versus div {
   display: flex;
   flex-direction: column;
+  align-items: center;
   min-width: 6.5rem;
   padding: 0.6rem 1rem;
   border-radius: 1.1rem;
   background: var(--glass);
+}
+
+.versus .rival-avatar {
+  margin-bottom: 0.3rem;
 }
 
 .versus small {
