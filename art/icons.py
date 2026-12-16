@@ -1968,6 +1968,44 @@ def bell():
     group([body, knob, clapper, *arcs], rot=(-12, 14, 8))
 
 
+def flat_faces(ob):
+    """Keep long flat faces flat under smooth shading (bevelled thin shapes streak otherwise)."""
+    mod = ob.modifiers.new("wn", "WEIGHTED_NORMAL")
+    mod.keep_sharp = True
+    mod.weight = 100
+    return ob
+
+
+@icon
+def comet():
+    """On Fire: a blazing candy ball trailing a flame tail up and away."""
+    # The tail: a long flame lying along +X, round at the ball, tongues flickering off to a point.
+    L = 2.1
+    top, bot = [], []
+    for i in range(1, 49):
+        u = i / 48
+        w = max(0.06, 0.6 * (1 - u) ** 0.75)
+        top.append((u * L, w * (1 + 0.22 * math.sin(u * math.pi * 4.5) * u)))
+        bot.append((u * L * 0.92, -w * (0.9 + 0.18 * math.sin(u * math.pi * 3.5 + 1) * u)))
+    cap = [(-0.6 * math.sin(a), 0.6 * math.cos(a)) for a in (math.pi * k / 16 for k in range(17))]
+    pts = chaikin(cap[:-1] + bot + top[::-1][1:], 2)
+    tail = slab("tail", pts, 0.34, gradient("ct", "#ffa21f", "#e8173c", axis="X", lo=0.2, hi=1.9, rough=0.2, coat=0.9, emit=0.12), edge=0.075, segs=6)
+    tail.location.y = 0.1
+    flat_faces(tail)
+    inner = slab("tin", [(x * 0.6, z * 0.52) for x, z in pts], 0.26, gradient("ci", "#fff6b0", "#ffb02e", axis="X", lo=0.0, hi=1.2, rough=0.2, coat=0.9, emit=0.4), edge=0.05, segs=5)
+    inner.location.y = -0.04
+    flat_faces(inner)
+    outline(tail, 0.045)
+    ball = sphere("ball", 0.44, gradient("cb", "#ff6a1f", "#ffd84a", lo=-0.4, hi=0.42, rough=0.15, coat=1.0, emit=0.25))
+    ball.location.y = -0.1
+    outline(ball, 0.04)
+    shine = principled("shine", "#ffffff", rough=0.2, coat=0.0, emit=2.0)
+    glint = place(sphere("g", 1.0, shine, scale=(0.12, 0.02, 0.05)), (-0.17, -0.53, 0.22), (0, -35, 0))
+    dot = place(sphere("g2", 1.0, shine, scale=(0.035, 0.02, 0.035)), (-0.32, -0.5, 0.06), (0, 0, 0))
+    tail_group = group([tail, inner], rot=(0, -34, 0))
+    group([tail_group, ball, glint, dot], rot=(-6, 0, -4))
+
+
 def main(names):
     out = os.path.join(ROOT, "renders")
     os.makedirs(out, exist_ok=True)

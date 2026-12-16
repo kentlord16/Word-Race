@@ -52,10 +52,12 @@ export interface Progress {
   solved: number;
   best: Record<string, Score>;
   bestStreak: number;
+  /** Tower City: stars earned, levels and boss levels cleared, best hot streak. */
+  city?: { stars: number; cleared: number; bosses: number; hotBest: number };
 }
 
-export type Group = 'Daily' | 'Tower' | 'Race' | 'Head to head' | 'Skill' | 'Milestones';
-export const GROUPS: Group[] = ['Daily', 'Tower', 'Race', 'Head to head', 'Skill', 'Milestones'];
+export type Group = 'Daily' | 'Tower' | 'Tower City' | 'Race' | 'Head to head' | 'Skill' | 'Milestones';
+export const GROUPS: Group[] = ['Daily', 'Tower', 'Tower City', 'Race', 'Head to head', 'Skill', 'Milestones'];
 
 export interface Badge {
   id: string;
@@ -89,6 +91,12 @@ export const BADGES: Badge[] = [
   { id: 'ten-letters', group: 'Tower', art: 'tiles', icon: '📏', name: 'Nine Letters', desc: 'Solve a 9-letter word', target: 9, unit: 'letters', value: (p) => p.stats.longest },
   { id: 'sky-high', group: 'Tower', art: 'city', icon: '🏙️', name: 'Sky High', desc: 'Reach the top of an anytime tower', target: 1, value: (p) => p.stats.anytimeTops },
   { id: 'level-two', group: 'Tower', art: 'swords', icon: '🛸', name: 'Tower Rival', desc: "Beat a friend's tower challenge", target: 1, value: (p) => p.stats.towerWins },
+
+  // Tower City
+  { id: 'city-stars', group: 'Tower City', art: 'sparkle', icon: '✨', name: 'Star Collector', desc: 'Earn 50 stars in Tower City', target: 50, unit: 'stars', value: (p) => p.city?.stars ?? 0 },
+  { id: 'hot-5', group: 'Tower City', art: 'comet', icon: '☄️', name: 'On Fire', desc: 'Clear 5 levels in a row', target: 5, unit: 'in a row', value: (p) => p.city?.hotBest ?? 0 },
+  { id: 'city-boss', group: 'Tower City', art: 'peak', icon: '🏔️', name: 'Boss Buster', desc: "Clear a district's boss level", target: 1, value: (p) => p.city?.bosses ?? 0 },
+  { id: 'city-100', group: 'Tower City', art: 'bricks', icon: '🧱', name: 'City Builder', desc: 'Clear 100 levels in Tower City', target: 100, unit: 'levels', value: (p) => p.city?.cleared ?? 0 },
 
   // Race
   { id: 'speed-demon', group: 'Race', art: 'bolt', icon: '⚡', name: 'Speed Demon', desc: 'Solve a word in under 10 seconds', target: 1, value: (p) => (p.stats.fastest > 0 && p.stats.fastest < 10_000 ? 1 : 0) },

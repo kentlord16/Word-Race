@@ -8,7 +8,7 @@ import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { type ArtName } from '../art';
-import { HOT_TIERS, headStart, hotTier, toNextTier } from '../campaign';
+import { HOT_TIERS, LEVELS_PER_DISTRICT, headStart, hotTier, toNextTier } from '../campaign';
 import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor, trackPos } from '../events';
 
 export const progressOf = (s: Saved): BadgeProgress => ({
@@ -16,6 +16,12 @@ export const progressOf = (s: Saved): BadgeProgress => ({
   solved: s.solved,
   best: s.best,
   bestStreak: bestStreakOf(s.history),
+  city: {
+    stars: Object.values(s.city.stars).reduce((a, b) => a + b, 0),
+    cleared: Object.keys(s.city.stars).length,
+    bosses: Object.keys(s.city.stars).filter((n) => +n % LEVELS_PER_DISTRICT === 0).length,
+    hotBest: s.city.hotBest ?? 0,
+  },
 });
 
 export const KIND_INFO: Record<Kind, { title: string; icon: string; art: ArtName; blurb: string }> = {

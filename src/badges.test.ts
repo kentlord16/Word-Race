@@ -99,3 +99,13 @@ describe('streak targets', () => {
     expect(runOfDays({})).toBe(0);
   });
 });
+
+describe('Tower City badges', () => {
+  it('count stars, levels cleared and the best hot streak', () => {
+    const p = { ...progress(), city: { stars: 52, cleared: 26, bosses: 1, hotBest: 5 } };
+    const ids = newlyEarned(p, {}).map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['city-stars', 'hot-5', 'city-boss']));
+    expect(ids).not.toContain('city-100');
+    expect(newlyEarned(progress(), {}).map((x) => x.id)).not.toContain('hot-5');
+  });
+});

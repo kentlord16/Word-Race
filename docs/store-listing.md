@@ -18,7 +18,7 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
 🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
 💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
-🏅 BADGES & LEVELS — 25 badges to earn, ranks from Rookie to Mythic.
+🏅 BADGES & LEVELS — 29 badges to earn, ranks from Rookie to Mythic.
 🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colorblind players.
 
 No account needed. Play offline.

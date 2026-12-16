@@ -432,6 +432,7 @@ export function App() {
         city: {
           ...saved.city,
           ...settleStreak(stake, cleared),
+          hotBest: Math.max(saved.city.hotBest ?? 0, cleared ? stake + 1 : 0),
           ...(cleared && { ...addLife(saved.city, Date.now()), stars: { ...saved.city.stars, [levelN]: Math.max(prevStars, result.stars ?? 1) } }),
         },
       }),

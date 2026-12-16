@@ -114,6 +114,8 @@ export interface CityState {
   stake?: number;
   /** The newest level the map has shown unlocking (it animates the next one). */
   shown?: number;
+  /** The longest hot streak reached. */
+  hotBest?: number;
 }
 
 export interface AnytimeTower {

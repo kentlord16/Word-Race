@@ -24,6 +24,7 @@ export type ArtName =
   | 'city'
   | 'cloud'
   | 'coin'
+  | 'comet'
   | 'coin-jar'
   | 'coins-chest'
   | 'coins-pile'
