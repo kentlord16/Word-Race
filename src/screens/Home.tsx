@@ -24,7 +24,7 @@ import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
-import { LEVEL_COUNT } from '../campaign';
+import { LEVEL_COUNT, LIFE_COINS, MAX_LIVES, livesNow } from '../campaign';
 import { unlockedLevel } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
@@ -82,6 +82,7 @@ export function Home(props: HomeProps) {
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
+  const giftAsCoins = livesNow(saved.city, Date.now()).lives >= MAX_LIVES;
 
   // Enter starts from the keyboard: the challenge, else today's tower, else a quick game.
   const startRef = useRef<() => void>(() => {});
@@ -166,7 +167,9 @@ export function Home(props: HomeProps) {
             <strong>{props.gift.check === 'own' ? 'This is your own gift link' : `${props.gift.name || 'A friend'} sent you a life!`}</strong>
             <small>
               {props.gift.check === 'ok'
-                ? 'Use it in Tower City. (Lives full? It comes as coins.)'
+                ? giftAsCoins
+                  ? `Your lives are full, so it comes as ${LIFE_COINS} coins.`
+                  : 'A free life for Tower City.'
                 : props.gift.check === 'own'
                   ? 'Send it to a friend — they collect the life.'
                   : props.gift.check === 'collected'
@@ -176,9 +179,15 @@ export function Home(props: HomeProps) {
           </div>
           <button className={props.gift.check === 'ok' ? 'claim' : 'btn link'} onClick={props.onGift}>
             {props.gift.check === 'ok' ? (
-              <>
-                Collect <Icon name="heart" />
-              </>
+              giftAsCoins ? (
+                <>
+                  +{LIFE_COINS} <Icon name="coin" />
+                </>
+              ) : (
+                <>
+                  Collect <Icon name="heart" />
+                </>
+              )
             ) : (
               'OK'
             )}
@@ -191,13 +200,24 @@ export function Home(props: HomeProps) {
           <p className="eyebrow">
             <Icon name={KIND_INFO[challenge.kind].art} /> You've been challenged
           </p>
-          <p className="card-big">
-            {challenge.name && <Avatar name={challenge.name} className="inline" />}
-            {challenge.name || 'A friend'} {challenge.kind === 'tower' ? 'built' : 'solved'}{' '}
-            <b>{unit(challenge.kind, challenge.solved)}</b>
-            {challenge.minutes ? ` in ${challenge.minutes} minutes` : ' of 7'}
+          <div className="vs-row">
+            <span className="vs-side">
+              <Avatar name={challenge.name || '?'} />
+              <b>{challenge.name || 'A friend'}</b>
+              <small>{challenge.minutes ? `${unit(challenge.kind, challenge.solved)} · ${challenge.minutes} min` : `${challenge.solved}/7 floors`}</small>
+            </span>
+            <span className="vs-mark" aria-hidden="true">
+              VS
+            </span>
+            <span className="vs-side you">
+              <Avatar name={saved.name.trim() || 'You'} />
+              <b>You</b>
+              <small>Your move</small>
+            </span>
+          </div>
+          <p className="vs-line">
+            {challenge.minutes ? 'Same words, same clock.' : 'Same words, no clock.'} <b>Beat them!</b>
           </p>
-          <p className="muted">{challenge.minutes ? 'Same words. Same clock. Your move.' : 'Same words. No clock. Your move.'}</p>
           {(() => {
             const r = rivalOf(saved.rivals, challenge.name);
             return r ? (

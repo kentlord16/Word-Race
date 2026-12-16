@@ -37,7 +37,7 @@ import {
   streakSaveOffer,
   WELCOME_BACK_COINS,
 } from './rewards';
-import { LEVEL_COUNT, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
+import { LEVEL_COUNT, LIFE_COINS, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
 import { styleOf, TOWER_STYLES } from './towerStyles';
@@ -316,7 +316,7 @@ export function App() {
       return {
         ...s,
         giftCollected: today,
-        ...(full ? { coins: s.coins + Math.ceil(LIFE_PRICE / MAX_LIVES) } : { city: { ...s.city, ...addLife(s.city, Date.now()) } }),
+        ...(full ? { coins: s.coins + LIFE_COINS } : { city: { ...s.city, ...addLife(s.city, Date.now()) } }),
       };
     });
   }

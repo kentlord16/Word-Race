@@ -125,6 +125,8 @@ export function levelCoins(n: number, stars: number, previousStars: number): num
 export const MAX_LIVES = 5;
 export const LIFE_REFILL_MS = 20 * 60_000;
 export const LIFE_PRICE = 120;
+/** What a gifted life pays in coins when your lives are already full. */
+export const LIFE_COINS = Math.ceil(LIFE_PRICE / MAX_LIVES);
 
 export interface Lives {
   lives: number;
