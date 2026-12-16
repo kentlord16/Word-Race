@@ -17,6 +17,9 @@ import {
   UNLIMITED_MS,
   unlimitedAfterBuy,
   unlimitedLives,
+  STAR_CHEST,
+  starChest,
+  starChestPrize,
 } from './campaign';
 import { ANSWERS } from './words/answers';
 
@@ -129,5 +132,26 @@ describe('unlimited lives', () => {
     expect(unlimitedAfterBuy(until, now + 60_000)).toBe(now + 2 * UNLIMITED_MS);
     expect(unlimitedAfterBuy(until - 5, until + 10)).toBe(until + 10 + UNLIMITED_MS);
     expect(unlimitedLives({}, now)).toBe(false);
+  });
+});
+
+describe('star chest', () => {
+  it('fills every STAR_CHEST stars and waits until opened', () => {
+    expect(starChest(0, 0)).toEqual({ stars: 0, ready: 0 });
+    expect(starChest(STAR_CHEST - 1, 0)).toEqual({ stars: STAR_CHEST - 1, ready: 0 });
+    expect(starChest(STAR_CHEST, 0)).toEqual({ stars: STAR_CHEST, ready: 1 });
+    expect(starChest(STAR_CHEST + 3, 1)).toEqual({ stars: 3, ready: 0 });
+    // Two full chests waiting (an old save): open one, the next is still full.
+    expect(starChest(2 * STAR_CHEST + 5, 0)).toEqual({ stars: STAR_CHEST, ready: 2 });
+    expect(starChest(2 * STAR_CHEST + 5, 1)).toEqual({ stars: STAR_CHEST, ready: 1 });
+    expect(starChest(2 * STAR_CHEST + 5, 2)).toEqual({ stars: 5, ready: 0 });
+  });
+
+  it('always pays coins, and unlimited lives every other chest', () => {
+    for (let k = 0; k < 8; k++) {
+      const p = starChestPrize(k);
+      expect(p.coins).toBeGreaterThanOrEqual(100);
+      expect(p.unlimitedMin).toBe(k % 2 ? 30 : 0);
+    }
   });
 });

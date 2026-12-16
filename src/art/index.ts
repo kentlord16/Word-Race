@@ -19,6 +19,7 @@ export type ArtName =
   | 'calendar'
   | 'chest'
   | 'chest-epic'
+  | 'chest-star'
   | 'chest-jackpot'
   | 'chest-rare'
   | 'city'

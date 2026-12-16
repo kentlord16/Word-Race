@@ -725,6 +725,19 @@ def chest_jackpot():
 
 
 @icon
+def chest_star():
+    """The Tower City star chest: a starry-blue chest with a big gold star where the lock would be."""
+    parts = chest_model("#2f6bff")
+    lock, hole = parts[-2:]
+    for ob in (lock, hole):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    st = slab("emblem", star_points(5, 0.25, 0.115), 0.1, candy("#ffd02e", rough=0.18, coat=0.95), edge=0.035, segs=6, round_corners=0.025)
+    st.location = (0, -0.385, -0.17)
+    outline(st, 0.022)
+    group([*parts[:-2], st], rot=(0, 0, -28))
+
+
+@icon
 def trophy():
     """A candy-gold cup with a white star, on a violet plinth."""
     g = gradient("tc", "#ff9500", "#ffe03a", axis="Z", lo=-0.2, hi=1.15, rough=0.2, metal=0.35, coat=0.9)

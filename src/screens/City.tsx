@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BOSS_BONUS,
   DISTRICTS,
@@ -7,10 +8,13 @@ import {
   LIFE_PRICE,
   MAX_LIVES,
   TWISTS,
+  STAR_CHEST,
   UNLIMITED_PRICE,
   districtOf,
   levelFor,
   livesNow,
+  starChest,
+  starChestPrize,
   unlimitedLives,
 } from '../campaign';
 import { dailyNumber } from '../game';
@@ -94,6 +98,8 @@ interface CityProps {
   saved: Saved;
   /** An hour of unlimited lives for coins. */
   onBuyUnlimited: () => void;
+  /** Open the next full star chest; returns what was inside, or null. */
+  onStarChest: () => ChestPrize | null;
   onPlay: (n: number) => void;
   /** The map has shown this level unlocking. */
   onShown: (n: number) => void;
@@ -111,7 +117,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onAdLife, onGift, tabs }: CityProps) {
+export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
@@ -239,7 +245,10 @@ export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onAdL
           </small>
         </div>
         <LivesPill saved={saved} now={now} />
-        <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
+        <div className="gift-row">
+          <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
+          <StarChest total={totalStars} opened={saved.city.chests ?? 0} onOpen={onStarChest} />
+        </div>
       </header>
       <ol className="city-path">
         {zones.map((z) => (
@@ -440,7 +449,7 @@ function HotBox({ streak }: { streak: number }) {
 function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityProps['onGift'] }) {
   const [note, setNote] = useState('');
   return (
-    <div className="gift-row">
+    <>
       <button
         className="gift-btn"
         onClick={async () => {
@@ -465,6 +474,96 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
             </>
           ))}
       </small>
+    </>
+  );
+}
+
+type ChestPrize = ReturnType<typeof starChestPrize>;
+
+/** The star chest: every STAR_CHEST stars on the map fills it; tap to open a full one. */
+function StarChest({ total, opened, onOpen }: { total: number; opened: number; onOpen: () => ChestPrize | null }) {
+  const { stars, ready } = starChest(total, opened);
+  const [reveal, setReveal] = useState<ChestPrize | 'shaking' | null>(null);
+  const [hint, setHint] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function open() {
+    if (reveal) return;
+    if (!ready) {
+      // Not full yet: say how many stars to go.
+      setHint(true);
+      clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setHint(false), 2200);
+      return;
+    }
+    const prize = onOpen();
+    if (!prize) return;
+    setHint(false);
+    setReveal('shaking');
+    sfx.spin();
+    timer.current = window.setTimeout(() => {
+      setReveal(prize);
+      sfx.chest(prize.unlimitedMin ? 'epic' : 'rare');
+    }, 1100);
+  }
+  return (
+    <>
+      <button
+        className={`star-chest${ready ? ' ready' : ''}`}
+        onClick={open}
+        aria-label={ready ? `Open the star chest${ready > 1 ? `, ${ready} full` : ''}` : `Star chest, ${stars} of ${STAR_CHEST} stars`}
+      >
+        <Icon name="chest-star" />
+        {ready > 1 && (
+          <b className="chest-count" aria-hidden="true">
+            {ready}
+          </b>
+        )}
+        <span className="chest-bar" aria-hidden="true">
+          <i style={{ transform: `scaleX(${stars / STAR_CHEST})` }} />
+        </span>
+        <small aria-hidden="true">{ready ? 'Open!' : `${stars}/${STAR_CHEST}`}</small>
+      </button>
+      {hint && (
+        <span className="chest-hint" role="status">
+          {STAR_CHEST - stars} more <Icon name="star" /> to open
+        </span>
+      )}
+      {/* Out of the header: its backdrop blur would trap a fixed sheet inside it. */}
+      {reveal &&
+        createPortal(
+          <StarChestReveal prize={reveal} next={STAR_CHEST - starChest(total, opened).stars} onClose={() => setReveal(null)} />,
+          document.body,
+        )}
+    </>
+  );
+}
+
+function StarChestReveal({ prize, next, onClose }: { prize: ChestPrize | 'shaking'; next: number; onClose: () => void }) {
+  const card = useRef<HTMLDivElement>(null);
+  const shaking = prize === 'shaking';
+  useFocusTrap(card, true, shaking ? undefined : onClose);
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="chest-title">
+      <div className="pause-card mystery-reveal star-chest-reveal" ref={card}>
+        <span className={`mystery-box${shaking ? ' shaking' : ' open'}`} aria-hidden="true">
+          <Icon name={shaking ? 'chest-star' : prize.coins >= 150 ? 'coins-pile' : 'coins-stack'} />
+        </span>
+        <h2 id="chest-title">{shaking ? 'Star chest' : `+${prize.coins} coins`}</h2>
+        {!shaking && (
+          <>
+            {prize.unlimitedMin > 0 && (
+              <p className="chest-bonus">
+                <Icon name="heart" /> <b>∞</b> {prize.unlimitedMin} minutes of unlimited lives!
+              </p>
+            )}
+            <p className="muted">{next > 0 ? `The next chest opens at ${next} more stars.` : 'Another chest is full and waiting!'}</p>
+            <button className="btn primary big" onClick={onClose} autoFocus>
+              Nice!
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -182,7 +182,25 @@ export const UNLIMITED_MS = 60 * 60_000;
 export const unlimitedLives = (city: { unlimitedUntil?: number }, now: number) => (city.unlimitedUntil ?? 0) > now;
 
 /** When unlimited lives end after buying an hour: buying again while they run adds an hour on top. */
-export const unlimitedAfterBuy = (until: number | undefined, now: number) => Math.max(until ?? 0, now) + UNLIMITED_MS;
+export const unlimitedAfterBuy = (until: number | undefined, now: number, ms = UNLIMITED_MS) => Math.max(until ?? 0, now) + ms;
+
+// --- Star chest: every few stars on the map fills a chest. ---
+
+export const STAR_CHEST = 20;
+
+/**
+ * The star chest after `opened` chests: stars in the one filling now (up to STAR_CHEST)
+ * and how many full ones are waiting. Stars only ever go up, so a chest never empties.
+ */
+export function starChest(totalStars: number, opened: number) {
+  const full = Math.floor(totalStars / STAR_CHEST) - opened;
+  return { stars: Math.min(STAR_CHEST, Math.max(0, totalStars - opened * STAR_CHEST)), ready: Math.max(0, full) };
+}
+
+/** What the k-th star chest (from 0) holds: coins, and every other chest half an hour of unlimited lives. */
+export function starChestPrize(k: number) {
+  return { coins: [100, 150, 120, 200][k % 4], unlimitedMin: k % 2 === 1 ? 30 : 0 };
+}
 
 // --- Hot streak: levels cleared in a row give the next level a head start. ---
 

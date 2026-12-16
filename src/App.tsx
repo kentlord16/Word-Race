@@ -53,6 +53,8 @@ import {
   stakeStreak,
   starsFor,
   UNLIMITED_PRICE,
+  starChest,
+  starChestPrize,
   unlimitedAfterBuy,
   unlimitedLives,
 } from './campaign';
@@ -347,6 +349,29 @@ export function App() {
     setSaved((s) =>
       s.coins < UNLIMITED_PRICE ? s : { ...s, coins: s.coins - UNLIMITED_PRICE, city: { ...s.city, unlimitedUntil: unlimitedAfterBuy(s.city.unlimitedUntil, Date.now()) } },
     );
+  }
+
+  /** Open the next full star chest on the map; returns what was inside, or null if none is full. */
+  function openStarChest() {
+    const k = saved.city.chests ?? 0;
+    const total = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
+    if (!starChest(total, k).ready) return null;
+    const prize = starChestPrize(k);
+    track('star_chest', { chest: k + 1, coins: prize.coins, unlimited_min: prize.unlimitedMin });
+    setSaved((s) =>
+      (s.city.chests ?? 0) !== k
+        ? s
+        : {
+            ...s,
+            coins: s.coins + prize.coins,
+            city: {
+              ...s.city,
+              chests: k + 1,
+              ...(prize.unlimitedMin > 0 && { unlimitedUntil: unlimitedAfterBuy(s.city.unlimitedUntil, Date.now(), prize.unlimitedMin * 60_000) }),
+            },
+          },
+    );
+    return prize;
   }
 
   /** Share a gift-a-life link; the first one each day pays a few coins. */
@@ -749,6 +774,7 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), MAX_LIVES) } }));
         }}
         onBuyUnlimited={buyUnlimited}
+        onStarChest={openStarChest}
         tabs={tabs}
       />
     );

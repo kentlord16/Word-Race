@@ -118,6 +118,8 @@ export interface CityState {
   hotBest?: number;
   /** Unlimited lives run until this time (ms); levels started before it spend no life. */
   unlimitedUntil?: number;
+  /** Star chests opened on the map. */
+  chests?: number;
 }
 
 export interface AnytimeTower {
