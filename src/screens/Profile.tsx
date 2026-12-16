@@ -125,8 +125,8 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
       </div>
       {GROUPS.map((group) => (
-        <section key={group} className="badge-group" aria-labelledby={`g-${group}`}>
-          <h2 id={`g-${group}`} className="section-title">
+        <section key={group} className="badge-group" aria-labelledby={`g-${group.replace(/ /g, '-')}`}>
+          <h2 id={`g-${group.replace(/ /g, '-')}`} className="section-title">
             {group}
           </h2>
           <ul className="badge-grid">
