@@ -127,8 +127,8 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
         </span>
         <div>
           <strong>Mystery chest</strong>
-          <small>Coins (up to 400), a streak shield, or a tile theme or tower style you don't own yet.</small>
-          <small className="odds">Odds: coins 70% (40–120: 55%, 200–400: 15%) · shield 18% · theme or style 12%</small>
+          <small>Coins (40 to 400), a streak shield, or a new theme or tower style.</small>
+          <small className="odds">Odds: coins 70% · shield 18% · theme or style 12%</small>
         </div>
         <button className="btn primary theme-btn" onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
           <Price n={MYSTERY_PRICE} />
