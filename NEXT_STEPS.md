@@ -27,6 +27,9 @@ A running backlog for whoever picks this up next — human or AI. Finished items
   shipping list changes rarely; a fuller fix would keep old lists for seeds made before a change. **After launch,
   don't change lists without that fix** (players on old and new builds would get different daily words). The last
   curation pass landed before launch, so it costs nothing.
+- **Daily missions** are picked from `MISSIONS` by day number: adding or removing one reshuffles every day's picks
+  (and mid-day, saved progress would line up with different missions). After launch, add missions with a start day
+  rather than editing the pool in place.
 - **Gotchas already hit:** a CSS class named `sky` collided with the tower floor colour `sky` (container is now
   `.skybox`); `overflow: hidden` on `.done` breaks the sticky action bar (use `clip`); the service worker only
   registers in production builds.
@@ -47,7 +50,8 @@ letters that aren't in the word off the keyboard on every floor; rules in `campa
 moment once per new level (`city.shown`: the lock flies off, your pin hops up); boss levels say so on the level sheet
 with their coin bonus, breathers say they're quick; clearing a boss drops in the next district's banner on results;
 four Tower City badges (Star Collector, On Fire, Boss Buster, City Builder; 29 badges now) with a new comet icon; a
-glossier heart and a three-layer flame; the Home city card shows the district art and progress to the next district.
+glossier heart and a three-layer flame; the Home city card shows the district art and progress to the next district
+(and a countdown when out of lives); two Tower City daily missions; the lives-full reminder names your next level.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
