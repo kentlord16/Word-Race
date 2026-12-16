@@ -46,7 +46,8 @@ export function LivesPill({ saved, now }: { saved: Saved; now: number }) {
 function propFor(n: number): { art: ArtName; dist: number; size: number } | null {
   if (n % 2 !== 0) return null;
   const k = n / 2;
-  const options: ArtName[] = [districtOf(n).art, 'tree', 'cloud', districtOf(n).art, 'pine'];
+  const d = districtOf(n);
+  const options: readonly ArtName[] = ('props' in d && d.props) || [d.art, 'tree', 'cloud', d.art, 'pine'];
   const art = options[k % options.length];
   return { art, dist: 6.8 + ((k * 7) % 4) * 0.45, size: art === 'cloud' ? 4 : 3.2 + ((k * 5) % 3) * 0.3 };
 }
