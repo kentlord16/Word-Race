@@ -51,7 +51,10 @@ moment once per new level (`city.shown`: the lock flies off, your pin hops up); 
 with their coin bonus, breathers say they're quick; clearing a boss drops in the next district's banner on results;
 four Tower City badges (Star Collector, On Fire, Boss Buster, City Builder; 29 badges now) with a new comet icon; a
 glossier heart and a three-layer flame; the Home city card shows the district art and progress to the next district
-(and a countdown when out of lives); two Tower City daily missions; the lives-full reminder names your next level.
+(and a countdown when out of lives); two Tower City daily missions; the lives-full reminder names your next level; a
+**star meter** in level play (the stars you're on course for, dropping and popping back as floors go); a fallen
+anytime climb or level can carry on for 150 coins as well as by ad (`CONTINUE_PRICE`, still once per climb); Profile
+shows city stars and best hot streak; level shares (text and picture) brag about a hot streak.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
