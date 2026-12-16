@@ -174,11 +174,14 @@ async function capture(platform) {
     await ctx.close();
   }
 
-  // Rewards with the spin waiting.
+  // Rewards: the daily spin, ready to go.
   {
     const { ctx, page, shot } = await phone({ spun: false });
     await page.locator('.tabbar').getByText('Rewards').click();
     await sleep(900);
+    // The daily spin, open and lit.
+    await page.locator('.spin-card').click();
+    await sleep(1000);
     await shot('rewards');
     await ctx.close();
   }
@@ -195,7 +198,7 @@ const PROPS = {
   top: [['trophy', -6, 28, 28, -10], ['crown', 76, 44, 27, 12], ['medal', -5, 78, 23, -6]],
   city: [['star', 79, 26, 23, 12], ['chest-epic', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
   race: [['bolt', -6, 28, 24, -12], ['stopwatch', 77, 48, 26, 10], ['flag-checkered', -5, 78, 23, -8]],
-  rewards: [['wheel', 77, 28, 27, 10], ['chest-jackpot', -7, 54, 28, -10], ['coins-pile', 75, 78, 28, 6]],
+  rewards: [['coins-pile', 75, 26, 27, 10], ['chest-jackpot', -7, 62, 28, -10], ['star', 80, 80, 21, 12]],
 };
 
 const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
