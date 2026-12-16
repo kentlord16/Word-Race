@@ -573,8 +573,13 @@ export function App() {
             ? scoreOf(result).solved >= goalOf(result)
               ? 'Next level'
               : 'Try again'
-            : 
-          result.kind === 'tower' ? (result.daily ? 'Play an anytime tower' : 'New tower') : result.daily ? `Play a ${againMinutes}-min race` : 'Play again'
+            : result.kind === 'tower'
+              ? result.daily
+                ? 'Anytime tower'
+                : 'New tower'
+              : result.daily
+                ? `${againMinutes}-min race`
+                : 'Play again'
         }
         onAgain={() =>
           betweenGames(result, () =>

@@ -2017,6 +2017,29 @@ button {
   opacity: 0.7;
 }
 
+/* Three or more at once: a tidy two-column grid instead of a long list. */
+.new-badges.many ul {
+  grid-template-columns: 1fr 1fr;
+}
+
+.new-badges.many li {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  row-gap: 0.15rem;
+  padding: 0.8rem 0.6rem 0.75rem;
+  text-align: center;
+}
+
+.new-badges.many li span {
+  grid-row: auto;
+  margin-bottom: 0.3rem;
+}
+
+.new-badges.many li small {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
 @keyframes badge-in {
   0% {
     opacity: 0;
