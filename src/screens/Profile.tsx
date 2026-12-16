@@ -34,8 +34,11 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
           {lv.level}
         </span>
         <div>
-          <p className="eyebrow">Level {lv.level}</p>
-          <h2>{lv.title}</h2>
+          <p className="eyebrow">
+            Level {lv.level}
+            {saved.name.trim() && ` · ${lv.title}`}
+          </p>
+          <h2>{saved.name.trim() || lv.title}</h2>
           <span className="xp-bar">
             <i style={{ transform: `scaleX(${lv.into / lv.need})` }} />
           </span>
@@ -286,6 +289,17 @@ function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProp
             </svg>
           </button>
         </header>
+        <label className="name-field">
+          <span>Your name</span>
+          <input
+            value={saved.name}
+            onChange={(e) => onSetting({ name: e.target.value.slice(0, 16) })}
+            placeholder="On challenges you send"
+            maxLength={16}
+            autoComplete="nickname"
+            enterKeyHint="done"
+          />
+        </label>
         <section className="settings" aria-label="Game">
           {toggles.map((t) => (
             <button key={t.key} className="sound-row" onClick={() => onSetting({ [t.key]: !saved[t.key] })} aria-pressed={saved[t.key]}>
