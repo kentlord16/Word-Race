@@ -643,7 +643,7 @@ export function Play(props: Props) {
             </div>
           ) : hotToast ? (
             <div className="toast hot">
-              <Icon name="flame" /> Hot streak! {props.headStart} letters swept on every floor
+              <Icon name="flame" /> Hot streak! {props.headStart} letters swept
             </div>
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>
