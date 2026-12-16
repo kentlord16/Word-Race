@@ -1731,8 +1731,10 @@ def racecar():
     red = candy("#ff3d6e", rough=0.2, coat=0.95)
     body = slab("body", chaikin([(-1.0, -0.2), (1.05, -0.2), (1.05, 0.02), (0.55, 0.12), (0.25, 0.42), (-0.35, 0.42), (-0.55, 0.12), (-0.95, 0.1)], 1), 0.7, red, edge=0.1, segs=6)
     glass = slab("glass", [(0.18, 0.14), (0.42, 0.14), (0.2, 0.36), (-0.28, 0.36), (-0.32, 0.14)], 0.72, candy("#7fd4ff", rough=0.1, coat=1.0, emit=0.15), edge=0.04, segs=3)
-    wing = box("wing", (0.12, 0.8, 0.08), candy("#2a1250", rough=0.4, coat=0.3), loc=(-0.98, 0, 0.32), edge=0.03)
-    strut = box("strut", (0.06, 0.06, 0.2), candy("#2a1250", rough=0.4, coat=0.3), loc=(-0.95, 0, 0.18), edge=0.02)
+    # The rear wing sits on two struts that stand on the deck, so it can't look like it's floating.
+    wing = box("wing", (0.26, 0.86, 0.07), candy("#fff7ec", rough=0.25, coat=0.8), loc=(-0.86, 0, 0.36), edge=0.03)
+    outline(wing, 0.025)
+    strut = [box(f"strut{y}", (0.08, 0.07, 0.3), candy("#2a1250", rough=0.4, coat=0.3), loc=(-0.84, y, 0.2), edge=0.02) for y in (-0.26, 0.26)]
     stripe = slab("stripe", [(-0.9, -0.05), (0.95, -0.05), (0.95, 0.03), (-0.9, 0.03)], 0.72, candy("#fff7ec", rough=0.25, coat=0.8), edge=0.02, segs=2)
     num = cylinder("num", 0.16, 0.74, candy("#fff7ec", rough=0.25, coat=0.8), loc=(0.62, 0, 0.02), rot=(math.radians(90), 0, 0), edge=0.02)
     wheels = []
@@ -1741,7 +1743,7 @@ def racecar():
             wheels.append(cylinder(f"w{x}{y}", 0.27, 0.2, candy("#2a1250", rough=0.5, coat=0.2), loc=(x, y, -0.22), rot=(math.radians(90), 0, 0), edge=0.05))
             wheels.append(cylinder(f"h{x}{y}", 0.12, 0.22, candy("#ffc93c", rough=0.25, coat=0.8), loc=(x, y, -0.22), rot=(math.radians(90), 0, 0), edge=0.03))
     outline(body, 0.035)
-    group([body, glass, wing, strut, stripe, num, *wheels], rot=(0, 0, -20))
+    group([body, glass, wing, *strut, stripe, num, *wheels], rot=(0, 0, -20))
 
 
 def tube(name, pts, r, material, closed=False):
