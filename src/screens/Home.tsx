@@ -25,6 +25,7 @@ import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
 import { KIND_INFO, dateOf, NextTowerIn } from './shared';
 import { Icon } from '../Icon';
+import { flyCoins } from '../fx';
 
 export function Logo() {
   return (
@@ -130,7 +131,13 @@ export function Home(props: HomeProps) {
             <strong>Welcome back!</strong>
             <small>We missed you. Here's a little something to get climbing again.</small>
           </div>
-          <button className="claim" onClick={props.onWelcome}>
+          <button
+            className="claim"
+            onClick={(e) => {
+              flyCoins(e.currentTarget, 12);
+              props.onWelcome();
+            }}
+          >
             +{saved.welcomeGift} <Icon name="coin" />
           </button>
         </section>

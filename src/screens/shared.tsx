@@ -4,6 +4,7 @@ import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
 import { Icon } from '../Icon';
+import { flyCoins } from '../fx';
 import { type ArtName } from '../art';
 import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor } from '../events';
 
@@ -96,7 +97,13 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
                   ✓
                 </span>
               ) : finished ? (
-                <button className="claim" onClick={() => onClaim(i)}>
+                <button
+                  className="claim"
+                  onClick={(e) => {
+                    flyCoins(e.currentTarget);
+                    onClaim(i);
+                  }}
+                >
                   +{m.reward} <Icon name="coin" />
                 </button>
               ) : (
@@ -110,7 +117,13 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
         })}
       </ul>
       {everything && !state.bonusClaimed ? (
-        <button className="btn primary bonus-claim" onClick={() => onClaim(-1)}>
+        <button
+          className="btn primary bonus-claim"
+          onClick={(e) => {
+            flyCoins(e.currentTarget, 12);
+            onClaim(-1);
+          }}
+        >
           <Icon name="gift" /> All done! Claim +{ALL_DONE_BONUS} <Icon name="coin" />
         </button>
       ) : (
@@ -204,7 +217,16 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
           const done = state.claimed.includes(i);
           const can = ready.includes(i);
           return can ? (
-            <button key={i} className="event-node ready" style={{ left: pct(m.at) }} onClick={() => onClaim(i)} aria-label={`Claim ${prizeText(m.prize)}`}>
+            <button
+              key={i}
+              className="event-node ready"
+              style={{ left: pct(m.at) }}
+              onClick={(e) => {
+                if ('coins' in m.prize) flyCoins(e.currentTarget);
+                onClaim(i);
+              }}
+              aria-label={`Claim ${prizeText(m.prize)}`}
+            >
               <Icon name={prizeArt(m.prize)} />
             </button>
           ) : (

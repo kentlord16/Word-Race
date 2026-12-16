@@ -5351,3 +5351,13 @@ button.coin-pill {
   height: 1.3em;
   vertical-align: 0;
 }
+
+/* Coins flying into the counter (fx.ts). */
+.fly-coin {
+  position: fixed;
+  z-index: 60;
+  width: 1.9rem;
+  height: 1.9rem;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(20, 6, 70, 0.35));
+}
