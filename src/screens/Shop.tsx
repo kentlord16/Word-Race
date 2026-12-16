@@ -20,6 +20,33 @@ const PRODUCT_ART: Record<ProductId, ArtName> = {
   tower_club: 'crown',
 };
 
+const product = (id: ProductId) => PRODUCTS.find((p) => p.id === id)!;
+
+/** The one-time starter pack, up top where it can't be missed. */
+function StarterOffer({ p, buy }: { p: Product; buy: (p: Product, className?: string) => ReactNode }) {
+  return (
+    <section className="offer-card" aria-labelledby="offer-title">
+      <span className="offer-ribbon">One-time offer</span>
+      <Icon name={PRODUCT_ART[p.id]} className="offer-art" />
+      <div className="offer-body">
+        <strong id="offer-title">{p.name}</strong>
+        <ul>
+          <li>
+            <Icon name="coin" /> {p.coins!.toLocaleString()} coins
+          </li>
+          <li>
+            <Icon name="shield" /> {p.shields} streak shields
+          </li>
+          <li>
+            <Icon name="no-ads" /> No ads between games
+          </li>
+        </ul>
+      </div>
+      {buy(p, 'big offer-buy')}
+    </section>
+  );
+}
+
 /** A coin price: the coin icon, then the amount. */
 const Price = ({ n }: { n: number }) => (
   <>
@@ -58,6 +85,18 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
     setBusy(null);
     setNote(ok ? `Thanks! ${p.name} is yours.` : null);
   }
+  const ownedProduct = (p: Product) =>
+    (p.id === 'remove_ads' && saved.noAds) || (p.id === 'starter_pack' && saved.starterPack) || (!!p.subscription && saved.clubUntil > Date.now());
+  const buyButton = (p: Product, className = '') => (
+    <button
+      className={`btn primary theme-btn ${className}`}
+      disabled={ownedProduct(p) || busy === p.id}
+      onClick={() => purchase(p)}
+      aria-label={ownedProduct(p) ? `${p.name}: owned` : `Buy ${p.name} for ${p.price}`}
+    >
+      {ownedProduct(p) ? '✓' : p.price}
+    </button>
+  );
   const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
   // The prize is paid the moment the chest is bought; the shake is just for show,
   // so leaving mid-animation can't lose anything.
@@ -115,24 +154,36 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
         </button>
       </section>
       <h2 className="section-title">Premium</h2>
-      <ul className="premium">
-        {PRODUCTS.map((p) => {
-          const owned = (p.id === 'remove_ads' && saved.noAds) || (p.id === 'starter_pack' && saved.starterPack) || (p.subscription && saved.clubUntil > Date.now());
+      {!saved.starterPack && <StarterOffer p={product('starter_pack')} buy={buyButton} />}
+      <ul className="coin-packs">
+        {(['coins_small', 'coins_medium', 'coins_large'] as const).map((id) => {
+          const p = product(id);
           return (
-            <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}${p.id === 'starter_pack' ? ' starter' : ''}`}>
-              <span className="premium-icon" aria-hidden="true">
-                <Icon name={PRODUCT_ART[p.id]} />
-              </span>
-              <span className="daily-text">
-                <strong>{p.name}</strong>
-                <small>{p.blurb}</small>
-              </span>
-              <button className="btn primary theme-btn" disabled={!!owned || busy === p.id} onClick={() => purchase(p)}>
-                {owned ? '✓' : p.price}
-              </button>
+            <li key={id} className="coin-pack">
+              {id === 'coins_large' && <span className="pack-tag">Best value</span>}
+              <Icon name={PRODUCT_ART[id]} className="pack-art" />
+              <strong>
+                <Icon name="coin" /> {p.coins!.toLocaleString()}
+              </strong>
+              <small>{p.name}</small>
+              {buyButton(p)}
             </li>
           );
         })}
+      </ul>
+      <ul className="premium">
+        {PRODUCTS.filter((p) => p.id === 'remove_ads' || p.subscription).map((p) => (
+          <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}`}>
+            <span className="premium-icon" aria-hidden="true">
+              <Icon name={PRODUCT_ART[p.id]} />
+            </span>
+            <span className="daily-text">
+              <strong>{p.name}</strong>
+              <small>{p.blurb}</small>
+            </span>
+            {buyButton(p)}
+          </li>
+        ))}
       </ul>
       {note && (
         <p className="muted shop-note" aria-live="polite">

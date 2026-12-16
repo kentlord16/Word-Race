@@ -4930,6 +4930,153 @@ button.coin-pill {
   white-space: nowrap;
 }
 
+/* The starter pack: a bright, one-time offer card. */
+.offer-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 1.1rem 1rem 1rem;
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(255, 255, 255, 0.35), transparent 45%),
+    linear-gradient(135deg, #ff6fb0, #ff9a3d);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.35),
+    0 6px 0 #c4407a,
+    0 18px 30px -18px rgba(10, 0, 40, 0.8);
+  text-align: left;
+}
+
+.offer-ribbon {
+  position: absolute;
+  top: -0.7rem;
+  right: 1rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 0.6rem;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 #d9a900;
+}
+
+.offer-card .offer-art {
+  width: 5.4rem;
+  height: 5.4rem;
+  vertical-align: 0;
+  filter: drop-shadow(0 6px 6px rgba(120, 20, 60, 0.35));
+  animation: offer-bob 2.6s ease-in-out infinite;
+}
+
+@keyframes offer-bob {
+  50% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+.offer-body strong {
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(150, 30, 80, 0.35);
+}
+
+.offer-body ul {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.offer-card .offer-buy {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.75rem;
+  font-size: 1.25rem;
+  background: #fff;
+  color: #d23a7c;
+  box-shadow: 0 5px 0 #f0c6da;
+}
+
+.offer-card .offer-buy:active {
+  box-shadow: 0 1px 0 #f0c6da;
+}
+
+/* Coin packs, side by side. */
+.coin-packs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coin-pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.9rem 0.4rem 0.55rem;
+  border-radius: 1.1rem;
+  background: var(--glass);
+  text-align: center;
+}
+
+.coin-pack .pack-art {
+  width: 3.6rem;
+  height: 3.6rem;
+  vertical-align: 0;
+}
+
+.coin-pack strong {
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.coin-pack small {
+  color: var(--soft);
+  font-size: 0.72rem;
+}
+
+.coin-pack .theme-btn {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.3rem;
+}
+
+.pack-tag {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  padding: 0.12rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--mint);
+  color: var(--ink);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.premium {
+  margin-top: 0.5rem;
+}
+
 .odds {
   opacity: 0.75;
   font-size: 0.72rem !important;
