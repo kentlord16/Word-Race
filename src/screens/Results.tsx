@@ -24,6 +24,7 @@ import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
+import { LEVELS_PER_DISTRICT, LEVEL_COUNT, districtOf } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
 
 export interface DoneProps {
@@ -219,6 +220,7 @@ export function Done(props: DoneProps) {
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
         {dailyTower ? 'climbed today' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
+      {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
       {props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
       {result.daily && (
         <p className="daily-tag">
@@ -642,5 +644,24 @@ function HotLine({ streak, lost }: { streak: number; lost: number }) {
         <small className="hot-next">{text.next}</small>
       </span>
     </p>
+  );
+}
+
+/** Clearing a boss opens the next district: its banner, big and bright. */
+function DistrictUnlocked({ first }: { first: number }) {
+  const d = districtOf(first);
+  useEffect(() => {
+    const t = setTimeout(() => sfx.unlock(), 1200);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="district-unlocked" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
+      <Icon name={d.art} className="district-unlocked-art" />
+      <small>New district unlocked</small>
+      <b>{d.name}</b>
+      <small>
+        Levels {first}–{first + LEVELS_PER_DISTRICT - 1}
+      </small>
+    </div>
   );
 }
