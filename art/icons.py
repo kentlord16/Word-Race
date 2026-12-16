@@ -787,15 +787,35 @@ def crown():
 
 @icon
 def bulb():
-    glass = principled("glass", "#ffe066", rough=0.08, coat=1.0, emit=0.9)
-    globe = lathe("globe", [(0.0, 1.2), (0.25, 1.17), (0.5, 1.05), (0.62, 0.8), (0.58, 0.5), (0.42, 0.25), (0.32, 0.05), (0.0, 0.05)], glass)
+    """The Letter power-up: a glowing candy bulb, warm at the neck, on a pale screw base."""
+    glass = gradient("bulbglass", "#ffa51f", "#fff27a", lo=0.15, hi=1.15, rough=0.12, coat=1.0, emit=0.35)
+    # A smooth profile: a round dome, then an S-curve down into the neck.
+    prof = []
+    for i in range(25):
+        t = math.radians(118 * i / 24)
+        prof.append((0.62 * math.sin(t), 0.66 + 0.56 * math.cos(t)))
+    r0, z0 = prof[-1]
+    for i in range(1, 13):
+        u = i / 12
+        e = (1 - math.cos(math.pi * u)) / 2
+        prof.append((r0 + (0.32 - r0) * e, z0 + (0.05 - z0) * u))
+    prof.append((0.0, 0.05))
+    globe = lathe("globe", prof, glass, segs=96)
     base = lathe(
         "base",
         [(0.0, -0.45), (0.12, -0.45), (0.22, -0.35), (0.3, -0.3), (0.33, -0.24), (0.3, -0.18), (0.33, -0.12), (0.3, -0.06), (0.33, 0.0), (0.33, 0.08), (0.0, 0.08)],
-        silver(),
+        candy("#cfd5ea", rough=0.3, coat=0.7),
     )
+    tip = cylinder("tip", 0.13, 0.08, candy("#4a2a8a", rough=0.4, coat=0.3), loc=(0, 0, -0.47), edge=0.03)
     outline(globe, 0.035)
-    group([globe, base], rot=(0, 0, 0), loc=(0, 0, -0.4))
+    outline(base, 0.03)
+    # Highlights on the glass, front-left.
+    shine = principled("shine", "#ffffff", rough=0.2, coat=0.0, emit=2.0)
+    streaks = [
+        place(sphere("s1", 1.0, shine, scale=(0.07, 0.02, 0.2)), (-0.33, -0.53, 0.86), (0, 0, -30)),
+        place(sphere("s2", 1.0, shine, scale=(0.05, 0.02, 0.05)), (-0.42, -0.45, 0.58), (0, 0, -36)),
+    ]
+    group([globe, base, tip, *streaks], rot=(0, 0, 0), loc=(0, 0, -0.4))
 
 
 @icon
@@ -1477,8 +1497,8 @@ def golf():
 @icon
 def books():
     parts = []
-    for i, (c, rz) in enumerate([("#ff5fa2", -6), ("#3f7bff", 7), ("#ffd84d", -2)]):
-        cover = box(f"c{i}", (1.45, 0.92, 0.27), candy(c, rough=0.25, coat=0.85), edge=0.05)
+    for i, (c, rz) in enumerate([("#ff5fa2", -6), ("#3f7bff", 7), ("#2be0ae", -2)]):
+        cover = box(f"c{i}", (1.45, 0.92, 0.27), candy(c, rough=0.38, coat=0.45), edge=0.05)
         pages = box(f"p{i}", (1.32, 0.95, 0.17), candy("#fff3dc", rough=0.5, coat=0.2), loc=(0.05, 0, 0), edge=0.02)
         band = box(f"b{i}", (0.1, 0.94, 0.29), candy("#ffffff", rough=0.3, coat=0.6), loc=(-0.5, 0, 0), edge=0.02)
         outline(cover, 0.03)
@@ -1489,15 +1509,18 @@ def books():
 @icon
 def quill():
     left, right = [], []
-    for k in range(25):
-        t = k / 24
+    for k in range(73):
+        t = k / 72
         cx = 0.28 * math.sin(t * 1.3)
         z = -0.75 + 2.0 * t
         w = 0.36 * math.sin(math.pi * min(1, t ** 0.7 * 1.02)) + 0.01
-        right.append((cx + w * 0.9, z))
-        left.append((cx - w * 1.1, z))
+        # A few V-shaped splits in the vane make it read as a feather.
+        cut_r = 1 - 0.7 * max(0.0, 1 - abs(t - 0.5) / 0.03)
+        cut_l = 1 - 0.65 * max(0.0, 1 - abs(t - 0.36) / 0.03) - 0.6 * max(0.0, 1 - abs(t - 0.68) / 0.028)
+        right.append((cx + w * 0.9 * cut_r, z))
+        left.append((cx - w * 1.1 * cut_l, z))
     pts = chaikin(right + list(reversed(left)), 1)
-    feather = slab("feather", pts, 0.08, gradient("qf", "#b99cff", "#fff7ec", lo=-0.7, hi=1.1, rough=0.3, coat=0.6), edge=0.03, segs=3)
+    feather = slab("feather", pts, 0.08, gradient("qf", "#ff4f9a", "#ffd6ea", lo=-0.7, hi=1.1, rough=0.3, coat=0.7), edge=0.03, segs=3)
     outline(feather, 0.03)
     shaft = slab("shaft", [(-0.02, -1.05), (0.02, -1.05), (0.3, 1.15), (0.27, 1.17)], 0.06, candy("#fff7ec", rough=0.3, coat=0.6), edge=0.01, segs=2)
     shaft.location.y = -0.06
