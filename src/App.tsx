@@ -732,12 +732,12 @@ export function App() {
     );
   }
 
-  // The four tabs share a bottom bar; a dot marks rewards waiting to be collected.
+  // The tabs share a bottom bar; a dot marks rewards waiting to be collected, or a full star chest on the map.
   const rewardsWaiting =
     saved.lastSpin !== today ||
     claimable(event).length > 0 || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
   const tabs = (
-    <TabBar current={screen.name} dot={rewardsWaiting} onGo={(name) => name !== screen.name && withTransition(() => setScreen({ name } as Screen))} />
+    <TabBar current={screen.name} dots={{ rewards: rewardsWaiting, city: starChest(starTotal(saved.city.stars), saved.city.chests ?? 0).ready > 0 }} onGo={(name) => name !== screen.name && withTransition(() => setScreen({ name } as Screen))} />
   );
   const onSpin = (coins: number, xp: number, bonus = false) =>
     setSaved((s) => {

@@ -96,14 +96,15 @@ export const TABS: { name: 'home' | 'city' | 'rewards' | 'badges' | 'shop'; art:
   { name: 'shop', art: 'bag', label: 'Shop' },
 ];
 
-export function TabBar({ current, dot, onGo }: { current: string; dot: boolean; onGo: (name: string) => void }) {
+/** The bottom bar; a dot marks a tab with something waiting (rewards to collect, a star chest to open). */
+export function TabBar({ current, dots, onGo }: { current: string; dots: Partial<Record<string, boolean>>; onGo: (name: string) => void }) {
   return (
     <nav className="tabbar" aria-label="Sections">
       {TABS.map((t) => (
         <button key={t.name} className={current === t.name ? 'on' : ''} aria-current={current === t.name ? 'page' : undefined} onClick={() => onGo(t.name)}>
           <span aria-hidden="true">
             <Icon name={t.art} />
-            {t.name === 'rewards' && dot && <i className="tab-dot" />}
+            {dots[t.name] && <i className="tab-dot" />}
           </span>
           {t.label}
         </button>

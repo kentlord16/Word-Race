@@ -24,7 +24,7 @@ import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
-import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow, unlimitedLives } from '../campaign';
+import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow, starChest, starTotal, unlimitedLives } from '../campaign';
 import { mmss, unlockedLevel, useNow } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
@@ -487,6 +487,7 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
   const now = useNow();
   const { lives, nextAt } = livesNow(city, now);
   const canPlay = lives > 0 || unlimitedLives(city, now);
+  const chestReady = starChest(starTotal(stars), city.chests ?? 0).ready > 0;
   const level = unlockedLevel(stars);
   const d = districtOf(level);
   const into = (level - 1) % LEVELS_PER_DISTRICT;
@@ -497,9 +498,12 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
     <button className="city-card" onClick={onCity}>
       <span className="city-skyline" aria-hidden="true" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
         <Icon name={d.art} />
+        {chestReady && <Icon name="chest-star" className="skyline-chest" />}
       </span>
       <span className="daily-text">
-        <strong>Tower City</strong>
+        <strong>
+          Tower City{chestReady && <span className="sr-only">, star chest full</span>}
+        </strong>
         <small>
           Level {level} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
           {streak > 0 && (

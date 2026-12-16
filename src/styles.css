@@ -7368,3 +7368,23 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* Home: a full star chest peeks out of the city card's corner. */
+.city-skyline {
+  position: relative;
+}
+
+.city-skyline .icon.skyline-chest {
+  position: absolute;
+  right: -0.65rem;
+  bottom: -0.45rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  animation: chest-wiggle 2.4s 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-skyline .icon.skyline-chest {
+    animation: none;
+  }
+}
