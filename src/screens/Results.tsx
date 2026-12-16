@@ -220,7 +220,8 @@ export function Done(props: DoneProps) {
         </p>
       )}
 
-      {dailyTower && (
+      {/* While a save is on offer the card says it all; the line comes back once it's saved. */}
+      {dailyTower && !(props.streakSave && !props.shielded && !top) && (
         <p className={`streak-line${top || props.shielded ? ' hot' : ''}${saving === 'saved' ? ' saved' : ''}`} aria-live="polite">
           {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
           {top
@@ -230,9 +231,7 @@ export function Done(props: DoneProps) {
             : props.shielded
               ? `Shield used — your ${streak}-day streak is safe!`
               : props.lostStreak > 0
-                ? props.streakSave
-                  ? `This fall ends your ${props.lostStreak}-day streak — unless you save it.`
-                  : `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
+                ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
                 : 'Reach the top tomorrow to start a streak.'}
         </p>
       )}
@@ -240,7 +239,7 @@ export function Done(props: DoneProps) {
         <StreakSaveCard
           offer={props.streakSave}
           lost={props.lostStreak}
-          note="A shield covers today's fall."
+          note="This fall ends it, unless a shield covers today."
           onSave={async () => {
             const ok = (await props.onSaveStreak?.()) ?? false;
             if (ok) setSaving('saved');
