@@ -46,7 +46,7 @@ on the track; tidier results (short again-labels, new badges in a grid, "Share m
 the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 61 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 62 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
