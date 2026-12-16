@@ -41,7 +41,15 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Latest round (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
+Latest round (Tower City depth): a **hot streak** (levels cleared in a row: 1, 3 and 5 in a row sweep 2, 3 and 4
+letters that aren't in the word off the keyboard on every floor; rules in `campaign.ts` `HOT_TIERS`; the streak is held
+"at stake" while a level is played, so a fall, giving up, leaving or closing the app ends it); the map plays an unlock
+moment once per new level (`city.shown`: the lock flies off, your pin hops up); boss levels say so on the level sheet
+with their coin bonus, breathers say they're quick; clearing a boss drops in the next district's banner on results;
+four Tower City badges (Star Collector, On Fire, Boss Buster, City Builder; 29 badges now) with a new comet icon; a
+glossier heart and a three-layer flame; the Home city card shows the district art and progress to the next district.
+
+Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
 chest can drop tower styles; a curation pass over the 6–10 letter answers; level-ups pop a gold level ring; friend
 avatars (colour per name) on rivals, the challenge card and head-to-head results; the fall shows jagged cracks on
@@ -65,7 +73,7 @@ the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; 
 before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 66 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 67 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
