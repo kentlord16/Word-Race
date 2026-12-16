@@ -5243,6 +5243,11 @@ button.coin-pill {
   gap: 0.15rem;
 }
 
+.settings-links .how {
+  justify-self: stretch;
+  margin-bottom: 0.4rem;
+}
+
 .settings-links a {
   padding: 0.4rem;
   color: var(--soft);

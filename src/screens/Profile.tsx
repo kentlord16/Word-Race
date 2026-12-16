@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useFocusTrap } from '../useFocusTrap';
+import { HowToPlay } from './Home';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
@@ -272,6 +273,7 @@ function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProp
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const [restoring, setRestoring] = useState<'busy' | string | null>(null);
+  const [showHow, setShowHow] = useState(false);
   const toggles: { key: 'hardMode' | 'sound' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
     { key: 'sound', name: 'Sound' },
     { key: 'haptics', name: 'Vibration', help: 'On phones that support it.' },
@@ -313,6 +315,10 @@ function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProp
         </section>
         <Transfer />
         <section className="settings-links">
+          <button className="btn link" onClick={() => setShowHow((v) => !v)} aria-expanded={showHow}>
+            {showHow ? 'Hide how to play' : 'How to play'}
+          </button>
+          {showHow && <HowToPlay />}
           <button
             className="btn link"
             disabled={restoring === 'busy'}
