@@ -1726,6 +1726,23 @@ def peak():
     group([*big, *small, pole, flagm], rot=(0, 0, 12))
 
 
+@icon
+def sun():
+    """The sun in the play-screen sky: a glossy disc in a ring of soft rays."""
+    core = cylinder("core", 0.62, 0.34, gradient("su", "#ff8f1a", "#ffe04a", axis="Z", lo=-0.62, hi=0.62, rough=0.16, coat=0.95, emit=0.12), rot=(math.pi / 2, 0, 0), edge=0.16)
+    outline(core, 0.035)
+    ray_mat = gradient("sr", "#ff9f1c", "#ffd84d", axis="Z", lo=-1, hi=1, rough=0.22, coat=0.85, emit=0.2)
+    rays = []
+    for k in range(10):
+        a = math.pi / 2 + 2 * math.pi * k / 10
+        r = slab(f"ray{k}", [(-0.16, 0.0), (0.16, 0.0), (0.0, 0.34)], 0.16, ray_mat, edge=0.05, segs=4, round_corners=0.05)
+        r.location = (0.8 * math.cos(a), 0, 0.8 * math.sin(a))
+        r.rotation_euler = (0, math.pi / 2 - a, 0)
+        outline(r, 0.03)
+        rays.append(r)
+    group([core, *rays], rot=FACE)
+
+
 def main(names):
     out = os.path.join(ROOT, "renders")
     os.makedirs(out, exist_ok=True)

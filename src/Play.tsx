@@ -1033,8 +1033,12 @@ function Sky({ altitude }: { altitude: number }) {
       <i className="sky-dusk" style={{ opacity: dusk }} />
       <i className="sky-night" style={{ opacity: night }} />
       <i className="sky-stars" style={{ opacity: night }} />
-      <i className="sky-sun" style={{ opacity: Math.max(0, 1 - altitude * 1.7), transform: `translateY(${altitude * 16}vh)` }} />
-      <i className="sky-moon" style={{ opacity: night }} />
+      <i className="sky-sun" style={{ opacity: Math.max(0, 1 - altitude * 2.2), transform: `translateY(${altitude * 6}vh)` }}>
+        <Icon name="sun" />
+      </i>
+      <i className="sky-moon" style={{ opacity: night }}>
+        <Icon name="moon" />
+      </i>
       <i className="sky-cloud one" style={{ opacity: Math.max(0, 1 - altitude * 1.6) }} />
       <i className="sky-cloud two" style={{ opacity: Math.max(0, 0.8 - altitude * 1.6) }} />
     </div>

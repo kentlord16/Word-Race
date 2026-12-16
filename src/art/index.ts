@@ -59,6 +59,7 @@ export type ArtName =
   | 'star'
   | 'star-empty'
   | 'stopwatch'
+  | 'sun'
   | 'sweet'
   | 'swords'
   | 'target'
