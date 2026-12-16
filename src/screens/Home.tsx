@@ -24,7 +24,7 @@ import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
-import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow } from '../campaign';
+import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow, unlimitedLives } from '../campaign';
 import { mmss, unlockedLevel, useNow } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
@@ -486,6 +486,7 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
   const streak = city.streak ?? 0;
   const now = useNow();
   const { lives, nextAt } = livesNow(city, now);
+  const canPlay = lives > 0 || unlimitedLives(city, now);
   const level = unlockedLevel(stars);
   const d = districtOf(level);
   const into = (level - 1) % LEVELS_PER_DISTRICT;
@@ -519,7 +520,7 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
           </span>
         )}
       </span>
-      {lives > 0 ? (
+      {canPlay ? (
         <span className="spin-go">PLAY</span>
       ) : (
         // Out of lives: when the next one arrives.

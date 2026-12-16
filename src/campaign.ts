@@ -173,6 +173,17 @@ export function addLife(state: Lives, now: number, n = 1): Lives {
   return { lives, nextAt: lives >= MAX_LIVES ? 0 : cur.nextAt };
 }
 
+// --- Unlimited lives: an hour of levels that spend no lives. ---
+
+export const UNLIMITED_PRICE = 300;
+export const UNLIMITED_MS = 60 * 60_000;
+
+/** Whether unlimited lives are running at `now`. */
+export const unlimitedLives = (city: { unlimitedUntil?: number }, now: number) => (city.unlimitedUntil ?? 0) > now;
+
+/** When unlimited lives end after buying an hour: buying again while they run adds an hour on top. */
+export const unlimitedAfterBuy = (until: number | undefined, now: number) => Math.max(until ?? 0, now) + UNLIMITED_MS;
+
 // --- Hot streak: levels cleared in a row give the next level a head start. ---
 
 /**

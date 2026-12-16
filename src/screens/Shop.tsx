@@ -10,6 +10,8 @@ import { sfx } from '../sound';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { type ArtName } from '../art';
+import { UNLIMITED_PRICE, unlimitedLives } from '../campaign';
+import { mmss, useNow } from './City';
 
 const PRODUCT_ART: Record<ProductId, ArtName> = {
   starter_pack: 'chest-jackpot',
@@ -64,6 +66,8 @@ export interface ShopProps {
   onBuyStyle: (t: TowerStyle) => void;
   onEquipStyle: (t: TowerStyle) => void;
   onShield: () => void;
+  /** An hour of Tower City levels that spend no lives. */
+  onBuyUnlimited: () => void;
   /** Pay for and open a mystery chest; returns what was inside, or null if it couldn't be bought. */
   onMystery: () => MysteryPrize | null;
   /** Buy a real-money product through the app store; resolves true once granted. */
@@ -73,7 +77,19 @@ export interface ShopProps {
   tabs: ReactNode;
 }
 
-export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield, onMystery, onPurchase, onRestore, tabs }: ShopProps) {
+export function Shop({
+  saved,
+  onBuy,
+  onEquip,
+  onBuyStyle,
+  onEquipStyle,
+  onShield,
+  onBuyUnlimited,
+  onMystery,
+  onPurchase,
+  onRestore,
+  tabs,
+}: ShopProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   async function purchase(p: Product) {
@@ -111,7 +127,13 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
     sfx.spin();
     revealTimer.current = window.setTimeout(() => {
       setOpening(prize);
-      sfx.chest(prize.kind === 'theme' || prize.kind === 'style' ? 'jackpot' : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200) ? 'epic' : 'rare');
+      sfx.chest(
+        prize.kind === 'theme' || prize.kind === 'style'
+          ? 'jackpot'
+          : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200)
+            ? 'epic'
+            : 'rare',
+      );
     }, 1300);
   }
   return (
@@ -154,6 +176,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
           {saved.shields >= MAX_SHIELDS ? 'Full' : <Price n={SHIELD_PRICE} />}
         </button>
       </section>
+      <UnlimitedCard saved={saved} onBuy={onBuyUnlimited} />
       <h2 className="section-title">Premium</h2>
       {!saved.starterPack && <StarterOffer p={product('starter_pack')} buy={buyButton} />}
       <section className="shield-card jar-card">
@@ -208,8 +231,8 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
             {buyButton(p)}
             {p.subscription && (
               <p className="sub-terms">
-                Renews monthly at {p.price.replace('/mo', '')} until you cancel. Cancel any time in your App Store or Google Play
-                settings, at least 24 hours before it renews.{' '}
+                Renews monthly at {p.price.replace('/mo', '')} until you cancel. Cancel any time in your App Store or Google Play settings, at least
+                24 hours before it renews.{' '}
                 <a href="./terms.html" target="_blank" rel="noreferrer">
                   Terms of use
                 </a>{' '}
@@ -290,7 +313,16 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
             <li key={t.id} className={`theme-card style-card${equipped ? ' equipped' : ''}`}>
               <span className="style-stack" aria-hidden="true">
                 {t.bricks.slice(0, 4).map((c, i) => (
-                  <i key={i} style={{ '--c': c, '--lip': t.lips[i], '--i': i } as CSSProperties} />
+                  <i
+                    key={i}
+                    style={
+                      {
+                        '--c': c,
+                        '--lip': t.lips[i],
+                        '--i': i,
+                      } as CSSProperties
+                    }
+                  />
                 ))}
               </span>
               <strong>{t.name}</strong>
@@ -338,15 +370,44 @@ function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; on
           {style ? (
             <span className="style-stack big">
               {style.bricks.slice(0, 4).map((c, i) => (
-                <i key={i} style={{ '--c': c, '--lip': style.lips[i], '--i': i } as CSSProperties} />
+                <i
+                  key={i}
+                  style={
+                    {
+                      '--c': c,
+                      '--lip': style.lips[i],
+                      '--i': i,
+                    } as CSSProperties
+                  }
+                />
               ))}
             </span>
           ) : (
-            <Icon name={shaking ? 'chest-epic' : prize.kind === 'coins' ? (prize.amount >= 200 ? 'coins-pile' : 'coins-stack') : prize.kind === 'shield' ? 'shield' : 'palette'} />
+            <Icon
+              name={
+                shaking
+                  ? 'chest-epic'
+                  : prize.kind === 'coins'
+                    ? prize.amount >= 200
+                      ? 'coins-pile'
+                      : 'coins-stack'
+                    : prize.kind === 'shield'
+                      ? 'shield'
+                      : 'palette'
+              }
+            />
           )}
         </span>
         <h2 id="mystery-title">
-          {shaking ? 'Opening…' : prize.kind === 'coins' ? `+${prize.amount} coins` : prize.kind === 'shield' ? 'Streak shield!' : style ? `${style.name} tower!` : `${theme?.name} theme!`}
+          {shaking
+            ? 'Opening…'
+            : prize.kind === 'coins'
+              ? `+${prize.amount} coins`
+              : prize.kind === 'shield'
+                ? 'Streak shield!'
+                : style
+                  ? `${style.name} tower!`
+                  : `${theme?.name} theme!`}
         </h2>
         {!shaking && (
           <>
@@ -364,5 +425,39 @@ function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; on
         )}
       </div>
     </div>
+  );
+}
+
+/** An hour of unlimited lives: the classic coin sink for a campaign map. Counts down live while it runs. */
+function UnlimitedCard({ saved, onBuy }: { saved: Saved; onBuy: () => void }) {
+  const now = useNow();
+  const on = unlimitedLives(saved.city, now);
+  return (
+    <section className="shield-card unlimited-card">
+      <span className="shield-icon" aria-hidden="true">
+        <Icon name="heart" />
+        <b className="inf-badge">∞</b>
+      </span>
+      <div>
+        <strong>Unlimited lives</strong>
+        <small>An hour of Tower City levels that never spend a life.</small>
+        {on && (
+          <span className="unlimited-left" role="timer" aria-live="off">
+            ∞ {mmss((saved.city.unlimitedUntil ?? 0) - now)} left
+          </span>
+        )}
+      </div>
+      <button
+        className="btn primary theme-btn"
+        onClick={onBuy}
+        disabled={saved.coins < UNLIMITED_PRICE}
+        aria-label={`${on ? 'Add another hour' : 'Buy an hour'} for ${UNLIMITED_PRICE} coins`}
+      >
+        {on && <small className="plus-hour">+1 hr</small>}
+        <span>
+          <Price n={UNLIMITED_PRICE} />
+        </span>
+      </button>
+    </section>
   );
 }

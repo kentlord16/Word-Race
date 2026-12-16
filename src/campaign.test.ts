@@ -14,6 +14,9 @@ import {
   stakeStreak,
   starsFor,
   toNextTier,
+  UNLIMITED_MS,
+  unlimitedAfterBuy,
+  unlimitedLives,
 } from './campaign';
 import { ANSWERS } from './words/answers';
 
@@ -113,5 +116,18 @@ describe('hot streak', () => {
     expect(playing).toEqual({ streak: 0, stake: 4 });
     expect(settleStreak(playing.stake, true)).toEqual({ streak: 5, stake: 0 });
     expect(settleStreak(playing.stake, false)).toEqual({ streak: 0, stake: 0 });
+  });
+});
+
+describe('unlimited lives', () => {
+  it('run for an hour, and stack when bought again', () => {
+    const now = 1_000_000;
+    const until = unlimitedAfterBuy(undefined, now);
+    expect(until).toBe(now + UNLIMITED_MS);
+    expect(unlimitedLives({ unlimitedUntil: until }, now + UNLIMITED_MS - 1)).toBe(true);
+    expect(unlimitedLives({ unlimitedUntil: until }, now + UNLIMITED_MS)).toBe(false);
+    expect(unlimitedAfterBuy(until, now + 60_000)).toBe(now + 2 * UNLIMITED_MS);
+    expect(unlimitedAfterBuy(until - 5, until + 10)).toBe(until + 10 + UNLIMITED_MS);
+    expect(unlimitedLives({}, now)).toBe(false);
   });
 });

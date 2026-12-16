@@ -52,6 +52,9 @@ import {
   spendLife,
   stakeStreak,
   starsFor,
+  UNLIMITED_PRICE,
+  unlimitedAfterBuy,
+  unlimitedLives,
 } from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
@@ -92,7 +95,7 @@ import { Done } from './screens/Results';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number }
+  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean }
   | { name: 'city' }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number } }
   | { name: 'badges' }
@@ -336,6 +339,16 @@ export function App() {
     });
   }
 
+  /** An hour of unlimited lives for coins (another hour on top if they're already running). */
+  function buyUnlimited() {
+    if (saved.coins < UNLIMITED_PRICE) return;
+    track('shop_buy', { item: 'unlimited_lives', coins: UNLIMITED_PRICE });
+    sfx.power();
+    setSaved((s) =>
+      s.coins < UNLIMITED_PRICE ? s : { ...s, coins: s.coins - UNLIMITED_PRICE, city: { ...s.city, unlimitedUntil: unlimitedAfterBuy(s.city.unlimitedUntil, Date.now()) } },
+    );
+  }
+
   /** Share a gift-a-life link; the first one each day pays a few coins. */
   async function sendGift() {
     const url = `${shareBase()}#${encodeGift({ name: saved.name.trim(), day: today, from: saved.installId })}`;
@@ -367,7 +380,9 @@ export function App() {
 
   /** Start a Tower City level: costs a life (refunded if you clear it). */
   function startLevel(n: number): boolean {
-    const spent = spendLife(saved.city, Date.now());
+    // Unlimited lives: the level costs nothing, so clearing it gives nothing back either.
+    const free = unlimitedLives(saved.city, Date.now());
+    const spent = free ? livesNow(saved.city, Date.now()) : spendLife(saved.city, Date.now());
     if (!spent) {
       setScreen({ name: 'city' });
       return false;
@@ -375,7 +390,7 @@ export function App() {
     // The hot streak rides on this level: it comes back plus one if the level is cleared.
     setSaved((s) => ({ ...s, city: { ...s.city, ...spent, ...stakeStreak(s.city.streak ?? 0) } }));
     track('level_start', { level: n, streak: saved.city.streak ?? 0 });
-    setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n });
+    setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n, free });
     return true;
   }
 
@@ -391,7 +406,7 @@ export function App() {
     });
   }
 
-  function finish(result: Result, from: Challenge | null) {
+  function finish(result: Result, from: Challenge | null, { freeLevel = false } = {}) {
     const score = scoreOf(result);
     track(result.level ? (score.solved >= goalOf(result) ? 'level_clear' : 'level_fail') : 'game_end', {
       kind: result.kind,
@@ -433,7 +448,7 @@ export function App() {
           ...saved.city,
           ...settleStreak(stake, cleared),
           hotBest: Math.max(saved.city.hotBest ?? 0, cleared ? stake + 1 : 0),
-          ...(cleared && { ...addLife(saved.city, Date.now()), stars: { ...saved.city.stars, [levelN]: Math.max(prevStars, result.stars ?? 1) } }),
+          ...(cleared && { ...(freeLevel ? {} : addLife(saved.city, Date.now())), stars: { ...saved.city.stars, [levelN]: Math.max(prevStars, result.stars ?? 1) } }),
         },
       }),
       xp: saved.xp + xp.total,
@@ -592,7 +607,7 @@ export function App() {
           if (!lv) return finish({ ...result, daily: screen.daily }, screen.challenge);
           const r = { ...result, level: lv.n, floors: lv.lengths };
           const done = scoreOf(r).solved >= lv.lengths.length;
-          finish({ ...r, stars: done ? starsFor(r.boards, r.powers.length) : 0 }, null);
+          finish({ ...r, stars: done ? starsFor(r.boards, r.powers.length) : 0 }, null, { freeLevel: screen.free });
         }}
         onQuit={() => {
           // Leaving a level loses its life and its hot streak.
@@ -733,6 +748,7 @@ export function App() {
           sfx.power();
           setSaved((s) => ({ ...s, coins: s.coins - LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), MAX_LIVES) } }));
         }}
+        onBuyUnlimited={buyUnlimited}
         tabs={tabs}
       />
     );
@@ -759,6 +775,7 @@ export function App() {
     return (
       <Shop
         saved={saved}
+        onBuyUnlimited={buyUnlimited}
         onBuy={(t) => {
           if (saved.coins < t.price || saved.owned.includes(t.id)) return;
           track('shop_buy', { item: `theme:${t.id}`, coins: t.price });

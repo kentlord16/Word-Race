@@ -116,6 +116,8 @@ export interface CityState {
   shown?: number;
   /** The longest hot streak reached. */
   hotBest?: number;
+  /** Unlimited lives run until this time (ms); levels started before it spend no life. */
+  unlimitedUntil?: number;
 }
 
 export interface AnytimeTower {

@@ -7,9 +7,11 @@ import {
   LIFE_PRICE,
   MAX_LIVES,
   TWISTS,
+  UNLIMITED_PRICE,
   districtOf,
   levelFor,
   livesNow,
+  unlimitedLives,
 } from '../campaign';
 import { dailyNumber } from '../game';
 import { GIFT_SEND_COINS } from '../gifts';
@@ -37,6 +39,15 @@ export const mmss = (ms: number) => {
 /** Lives with a live countdown to the next one. */
 export function LivesPill({ saved, now }: { saved: Saved; now: number }) {
   const { lives, nextAt } = livesNow(saved.city, now);
+  if (unlimitedLives(saved.city, now)) {
+    const left = (saved.city.unlimitedUntil ?? 0) - now;
+    return (
+      <span className="lives-pill unlimited" aria-label={`Unlimited lives for ${mmss(left)}`}>
+        <Icon name="heart" /> <b aria-hidden="true">∞</b>
+        <small>{mmss(left)}</small>
+      </span>
+    );
+  }
   return (
     <span className="lives-pill" aria-label={`${lives} of ${MAX_LIVES} lives${nextAt ? `, next in ${mmss(nextAt - now)}` : ''}`}>
       <Icon name="heart" /> <b>{lives}</b>
@@ -52,7 +63,11 @@ function propFor(n: number): { art: ArtName; dist: number; size: number } | null
   const d = districtOf(n);
   const options: readonly ArtName[] = ('props' in d && d.props) || [d.art, 'tree', 'cloud', d.art, 'pine'];
   const art = options[k % options.length];
-  return { art, dist: 6.8 + ((k * 7) % 4) * 0.45, size: art === 'cloud' ? 4 : 3.2 + ((k * 5) % 3) * 0.3 };
+  return {
+    art,
+    dist: 6.8 + ((k * 7) % 4) * 0.45,
+    size: art === 'cloud' ? 4 : 3.2 + ((k * 5) % 3) * 0.3,
+  };
 }
 
 /** Where a level's node sits across the path (rem from the middle). */
@@ -77,6 +92,8 @@ export function useNow() {
 
 interface CityProps {
   saved: Saved;
+  /** An hour of unlimited lives for coins. */
+  onBuyUnlimited: () => void;
   onPlay: (n: number) => void;
   /** The map has shown this level unlocking. */
   onShown: (n: number) => void;
@@ -94,7 +111,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tabs }: CityProps) {
+export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
@@ -145,7 +162,15 @@ export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tab
         {n < last && n % LEVELS_PER_DISTRICT !== 0 && (
           <span className={`trail${stars ? ' done' : ''}${locked ? ' dim' : ''}`} aria-hidden="true">
             {[0.35, 0.45].map((f) => (
-              <i key={f} style={{ '--tx': `${f * (pathX(n + 1) - x)}rem`, '--ty': `${-f * 6.6}rem` } as CSSProperties} />
+              <i
+                key={f}
+                style={
+                  {
+                    '--tx': `${f * (pathX(n + 1) - x)}rem`,
+                    '--ty': `${-f * 6.6}rem`,
+                  } as CSSProperties
+                }
+              />
             ))}
           </span>
         )}
@@ -153,7 +178,12 @@ export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tab
           <Icon
             name={prop.art}
             className={`map-prop${prop.art === 'cloud' ? ' drift' : ''}${locked ? ' dim' : ''}`}
-            style={{ '--px': `${(x > 0 ? -1 : 1) * prop.dist - x}rem`, '--ps': `${prop.size}rem` } as CSSProperties}
+            style={
+              {
+                '--px': `${(x > 0 ? -1 : 1) * prop.dist - x}rem`,
+                '--ps': `${prop.size}rem`,
+              } as CSSProperties
+            }
           />
         )}
         <button
@@ -213,7 +243,16 @@ export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tab
       </header>
       <ol className="city-path">
         {zones.map((z) => (
-          <li key={z.n} className="district-zone" style={{ '--za': tint(z.wash[0], 0.34), '--zb': tint(z.wash[1], 0.24) } as CSSProperties}>
+          <li
+            key={z.n}
+            className="district-zone"
+            style={
+              {
+                '--za': tint(z.wash[0], 0.34),
+                '--zb': tint(z.wash[1], 0.24),
+              } as CSSProperties
+            }
+          >
             <ol className="zone-path">{z.nodes}</ol>
           </li>
         ))}
@@ -228,6 +267,7 @@ export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tab
             onPlay(open);
           }}
           onBuyLives={onBuyLives}
+          onBuyUnlimited={onBuyUnlimited}
           onAdLife={onAdLife}
           onClose={() => setOpen(null)}
         />
@@ -243,22 +283,30 @@ interface LevelSheetProps {
   now: number;
   onPlay: () => void;
   onBuyLives: () => void;
+  onBuyUnlimited: () => void;
   onAdLife?: () => void;
   onClose: () => void;
 }
 
 /** A level's details, and the Play button (or how to get a life). */
-export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClose }: LevelSheetProps) {
+export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClose }: LevelSheetProps) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const level = levelFor(n);
   const palette = styleOf(saved.towerStyle);
   const stars = saved.city.stars[n] ?? 0;
   const { lives, nextAt } = livesNow(saved.city, now);
+  const unlimited = unlimitedLives(saved.city, now);
   const d = DISTRICTS[level.district % DISTRICTS.length];
   const twist = TWISTS[level.twist];
   return (
-    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="pause-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="level-title"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="pause-card level-card-sheet" ref={card}>
         <p className="eyebrow">
           <Icon name={d.art} /> {d.name}
@@ -266,7 +314,15 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
         <h2 id="level-title">Level {n}</h2>
         {level.boss && (
           <p className="level-tag boss">
-            <Icon name="crown" /> Boss level{stars ? '' : <> · +{BOSS_BONUS} <Icon name="coin" /> bonus</>}
+            <Icon name="crown" /> Boss level
+            {stars ? (
+              ''
+            ) : (
+              <>
+                {' '}
+                · +{BOSS_BONUS} <Icon name="coin" /> bonus
+              </>
+            )}
           </p>
         )}
         {level.breather && <p className="level-tag breather">Breather · a quick one</p>}
@@ -280,7 +336,16 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             // Built in your tower style, bottom floor first.
             const k = (level.lengths.length - 1 - i) % palette.bricks.length;
             return (
-              <i key={i} style={{ '--w': len, '--c': palette.bricks[k], '--lip': palette.lips[k] } as CSSProperties}>
+              <i
+                key={i}
+                style={
+                  {
+                    '--w': len,
+                    '--c': palette.bricks[k],
+                    '--lip': palette.lips[k],
+                  } as CSSProperties
+                }
+              >
                 {len}
               </i>
             );
@@ -307,7 +372,20 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           </span>{' '}
           Average 3.5 guesses a floor or fewer, no power-ups
         </p>
-        {lives > 0 ? (
+        {unlimited ? (
+          <>
+            <p className="out-of-lives unlimited-on">
+              Unlimited lives · <b>{mmss((saved.city.unlimitedUntil ?? 0) - now)}</b> left
+            </p>
+            <button className="btn primary big" onClick={onPlay} autoFocus>
+              Play
+              <span className="cost-chip" aria-hidden="true">
+                <Icon name="heart" />∞
+              </span>
+              <span className="sr-only">, unlimited lives</span>
+            </button>
+          </>
+        ) : lives > 0 ? (
           <button className="btn primary big" onClick={onPlay} autoFocus>
             Play
             <span className="cost-chip" aria-hidden="true">
@@ -328,6 +406,10 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             <button className="btn secondary" onClick={onBuyLives} disabled={saved.coins < LIFE_PRICE}>
               Refill lives · <Icon name="coin" />
               {LIFE_PRICE}
+            </button>
+            <button className="btn secondary" onClick={onBuyUnlimited} disabled={saved.coins < UNLIMITED_PRICE}>
+              Unlimited for an hour · <Icon name="coin" />
+              {UNLIMITED_PRICE}
             </button>
           </>
         )}
@@ -373,14 +455,16 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
       >
         <Icon name="envelope" /> Send a friend a life
       </button>
-      <small aria-live="polite">{note ||
+      <small aria-live="polite">
+        {note ||
           (sentToday ? (
             'Sent today · send as many as you like'
           ) : (
             <>
               +{GIFT_SEND_COINS} <Icon name="coin" /> once a day
             </>
-          ))}</small>
+          ))}
+      </small>
     </div>
   );
 }
