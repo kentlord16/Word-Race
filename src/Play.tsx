@@ -153,6 +153,13 @@ export function Play(props: Props) {
   const solvedCount = boards.filter((b) => b.solved).length;
   const boardRef = useRef<HTMLDivElement>(null);
   const [bonusBanner, setBonusBanner] = useState<string | null>(null);
+  // One row left on a climb where a miss ends it: say so, once per word.
+  const [lastCall, setLastCall] = useState(0);
+  useEffect(() => {
+    if (!lastCall) return;
+    const t = setTimeout(() => setLastCall(0), 1700);
+    return () => clearTimeout(t);
+  }, [lastCall]);
   // A hot streak's head start announces itself as the level begins.
   const [hotToast, setHotToast] = useState(!!props.headStart && !resume);
   useEffect(() => {
@@ -558,8 +565,15 @@ export function Play(props: Props) {
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
   const level = Math.floor((floorNow - 1) / TOWER_LENGTHS.length) + 1;
   const revealing = outcome === 'missed' || outcome === 'skipped' || outcome === 'fell';
-  // Tower City: the stars this climb is on course for, from the floors solved so far.
-  const onCourse = solvedCount ? starsFor(boards, powers.length) : Math.max(1, 3 - (powers.length ? 1 : 0) - (revived ? 1 : 0));
+  // The last row on a climb that falls on a miss: the row glows and helpful power-ups pulse.
+  const lastGuess = !!oneShot && !outcome && guesses.length === rows - 1 && rows > 1;
+  useEffect(() => {
+    if (lastGuess && !paused) setLastCall(Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastGuess, boardNumber]);
+  // Tower City: the stars this climb is on course for if the word on screen is solved with the next guess,
+  // so each wrong guess can knock one off.
+  const onCourse = starsFor(outcome ? boards : [...boards, { word: answer, solved: true, guesses: guesses.length + 1 }], powers.length);
 
   return (
     <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
@@ -651,6 +665,10 @@ export function Play(props: Props) {
                 +{coinsForBoard(boards[boards.length - 1])} <Icon name="coin" />
               </span>
             </div>
+          ) : lastCall ? (
+            <div className="toast last" key={lastCall}>
+              Last guess!
+            </div>
           ) : hotToast ? (
             <div className="toast hot">
               <Icon name="flame" /> Hot streak! {props.headStart} letters swept
@@ -684,7 +702,7 @@ export function Play(props: Props) {
               <div
                 role="group"
                 aria-label={guess ? `Guess ${r + 1}: ${guess.toUpperCase()}` : isDraft ? `Typing: ${draft.toUpperCase() || 'empty'}` : undefined}
-                className={`row${won ? ' won' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}${r >= 6 && !letters && !(isDraft && nudge) ? ` rising${r === baseRows ? ' fast' : ''}` : ''}`}
+                className={`row${won ? ' won' : ''}${isDraft && lastGuess ? ' last' : ''}${isDraft && nudge && !nudge.text.startsWith('Letter') ? ' shake' : ''}${r === baseRows ? ' bonus' : ''}${r >= 6 && !letters && !(isDraft && nudge) ? ` rising${r === baseRows ? ' fast' : ''}` : ''}`}
                 key={isDraft && nudge ? `shake-${nudge.id}` : r}
               >
                 {Array.from({ length: answer.length }, (_, i) => {
@@ -781,7 +799,7 @@ export function Play(props: Props) {
             return (
               <button
                 key={p.id}
-                className={`power${gone ? ' spent' : ''}${forSale ? ' for-sale' : ''}`}
+                className={`power${gone ? ' spent' : ''}${forSale ? ' for-sale' : ''}${lastGuess && !used && canUse[p.id] ? ' suggest' : ''}`}
                 onClick={() => applyPower(p.id)}
                 disabled={gone || !playable || !canUse[p.id] || (forSale && !canBuy(p.id))}
                 aria-label={`${p.name}: ${p.help}${gone ? ' (used)' : forSale ? ` (buy another for ${POWER_PRICE} coins)` : ''}`}

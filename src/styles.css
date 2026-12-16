@@ -7026,3 +7026,51 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* ---------- Last guess on a climb ---------- */
+
+/* The last row glows warm, breathing, until it's filled in. */
+.row.last .tile.open,
+.row.last .tile.ghost {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 170, 60, 0.9),
+    0 0 0.7rem rgba(255, 140, 40, 0.45);
+  animation: last-breathe 1.3s ease-in-out infinite;
+}
+
+@keyframes last-breathe {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 200, 90, 1),
+      0 0 1.1rem rgba(255, 150, 40, 0.7);
+  }
+}
+
+.toast.last {
+  background: linear-gradient(180deg, #ffb340, #ff7a2e);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(150, 50, 0, 0.35);
+  animation: toast-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* Power-ups that could still save the word nudge for attention. */
+.power.suggest {
+  animation: power-nudge 1.3s ease-in-out infinite;
+  box-shadow:
+    0 3px 0 var(--white-lip),
+    0 0 0 3px rgba(255, 190, 70, 0.75);
+}
+
+@keyframes power-nudge {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.last .tile.open,
+  .row.last .tile.ghost,
+  .power.suggest {
+    animation: none;
+  }
+}
