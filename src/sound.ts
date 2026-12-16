@@ -105,6 +105,11 @@ export const sfx = {
   },
   /** The wheel clicking past a peg. */
   spin: () => play([[600, 0, 0.03, 0.03, 'square']]),
+  /** A level unlocking on the map: the lock clicks open, then a bright chime. */
+  unlock: () => {
+    play([[1400, 0, 0.03, 0.05, 'square'], [900, 0.04, 0.04, 0.04, 'square'], [1319, 0.12, 0.2, 0.08], [1976, 0.2, 0.35, 0.06, 'triangle']]);
+    buzz([10, 30, 25]);
+  },
   /** A hot streak catching: a quick rising whoosh and a crackle on top. */
   hot: () => {
     play([

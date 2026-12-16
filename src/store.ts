@@ -112,6 +112,8 @@ export interface CityState {
   streak?: number;
   /** The streak riding on the level being played, given back plus one if it's cleared. */
   stake?: number;
+  /** The newest level the map has shown unlocking (it animates the next one). */
+  shown?: number;
 }
 
 export interface AnytimeTower {
@@ -160,7 +162,7 @@ const DEFAULTS: Saved = {
   welcomeGift: 0,
   seenTutorial: false,
   haptics: true,
-  city: { stars: {}, lives: 5, nextAt: 0 },
+  city: { stars: {}, lives: 5, nextAt: 0, shown: 1 },
   noAds: false,
   starterPack: false,
   rivals: {},

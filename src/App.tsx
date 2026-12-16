@@ -678,7 +678,7 @@ export function App() {
               : start(result.kind, againMinutes),
           )
         }
-        onHome={() => betweenGames(result, () => setScreen({ name: 'home' }))}
+        onHome={() => betweenGames(result, () => setScreen(result.level ? { name: 'city' } : { name: 'home' }))}
         onDouble={async () => {
           if (!(await showRewarded('double-coins'))) return false;
           setSaved((s) => ({ ...s, coins: s.coins + screen.coins.total }));
@@ -720,6 +720,7 @@ export function App() {
       <City
         saved={saved}
         onPlay={startLevel}
+        onShown={(n) => setSaved((s) => ({ ...s, city: { ...s.city, shown: Math.max(n, s.city.shown ?? 0) } }))}
         onGift={sendGift}
         onAdLife={async () => {
           if (!(await showRewarded('life'))) return;

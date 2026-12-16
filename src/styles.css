@@ -6713,3 +6713,101 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* ---------- A level unlocking on the map ---------- */
+
+/* The new level pops in once its lock has flown off. */
+.node.current.fresh {
+  animation:
+    node-unlock 0.6s 0.75s cubic-bezier(0.2, 1.6, 0.4, 1) backwards,
+    node-bounce 1.4s 1.4s ease-in-out infinite;
+}
+
+@keyframes node-unlock {
+  0%,
+  1% {
+    opacity: 0.5;
+    filter: grayscale(1);
+    transform: scale(0.6);
+  }
+}
+
+/* A ring of light where the lock was. */
+.node.current.fresh::after {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+  border-radius: 1.5rem;
+  box-shadow: 0 0 0 4px var(--sun);
+  opacity: 0;
+  pointer-events: none;
+  animation: unlock-ring 0.8s 0.75s ease-out;
+}
+
+@keyframes unlock-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* The lock shakes, then flies off. */
+.node .lock-off {
+  position: absolute;
+  width: 1.9rem;
+  height: 1.9rem;
+  opacity: 0;
+  pointer-events: none;
+  animation: lock-off 1s ease-in;
+}
+
+@keyframes lock-off {
+  0%,
+  10% {
+    opacity: 1;
+    transform: none;
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1.6rem, -3.2rem) rotate(40deg) scale(0.7);
+  }
+}
+
+/* You hop up from the level you just cleared. */
+.you-here.arrive {
+  animation:
+    you-arrive 0.75s 0.2s cubic-bezier(0.35, 0, 0.3, 1) backwards,
+    you-bob 1.4s 1s ease-in-out infinite;
+}
+
+@keyframes you-arrive {
+  from {
+    transform: translate(var(--fx), var(--fy));
+  }
+  50% {
+    transform: translate(calc(var(--fx) * 0.45), calc(var(--fy) * 0.45 - 1.8rem)) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node.current.fresh,
+  .you-here.arrive,
+  .node .lock-off,
+  .node.current.fresh::after {
+    animation: none;
+  }
+}

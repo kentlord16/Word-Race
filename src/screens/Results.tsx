@@ -192,7 +192,7 @@ export function Done(props: DoneProps) {
 
   return (
     <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
-      <button className="icon-btn home-btn" onClick={onHome} aria-label="Home">
+      <button className="icon-btn home-btn" onClick={onHome} aria-label={result.level ? 'Back to Tower City' : 'Home'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
         </svg>

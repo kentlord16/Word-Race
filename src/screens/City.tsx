@@ -18,6 +18,7 @@ import { Icon, PlayMark } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 import { Avatar, HotFlames, hotStreakText } from './shared';
+import { sfx } from '../sound';
 
 /** The highest level you can play: one past the furthest cleared. */
 export const unlockedLevel = (stars: Record<number, number>) => {
@@ -52,6 +53,16 @@ function propFor(n: number): { art: ArtName; dist: number; size: number } | null
   return { art, dist: 6.8 + ((k * 7) % 4) * 0.45, size: art === 'cloud' ? 4 : 3.2 + ((k * 5) % 3) * 0.3 };
 }
 
+/** Where a level's node sits across the path (rem from the middle). */
+const pathX = (n: number) => Math.sin(n * 0.8) * 5.5;
+
+/** The you-are-here pin's offset from where it stood beside the level below, to hop up from. */
+function hopFrom(n: number) {
+  // The pin sits on whichever side of its node has more room.
+  const pin = (k: number) => pathX(k) + (pathX(k) > 0 ? -3.75 : 3.75);
+  return { '--fx': `${pin(n - 1) - pin(n)}rem`, '--fy': '6.6rem' };
+}
+
 /** Re-render every second, for countdowns. */
 export function useNow() {
   const [now, setNow] = useState(Date.now());
@@ -65,6 +76,8 @@ export function useNow() {
 interface CityProps {
   saved: Saved;
   onPlay: (n: number) => void;
+  /** The map has shown this level unlocking. */
+  onShown: (n: number) => void;
   onBuyLives: () => void;
   onAdLife?: () => void;
   /** Share a gift-a-life link; resolves to how it went. */
@@ -79,7 +92,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: CityProps) {
+export function City({ saved, onPlay, onShown, onBuyLives, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
@@ -88,6 +101,16 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     current.current?.scrollIntoView({ block: 'center' });
+  }, []);
+  // A newly unlocked level: you hop up from the level you cleared and its lock pops off.
+  // Decided once, so the animation plays through after it's marked as shown.
+  const [fresh] = useState(() => unlocked > 1 && unlocked > (saved.city.shown ?? unlocked) && !!saved.city.stars[unlocked - 1]);
+  useEffect(() => {
+    if (!fresh) return;
+    onShown(unlocked);
+    const t = setTimeout(() => sfx.unlock(), 750);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // One zone per district, washed in its sky colors; its banner sits at the bottom.
@@ -111,14 +134,14 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
     const locked = n > unlocked;
     const boss = n % LEVELS_PER_DISTRICT === 0;
     const level = levelFor(n);
-    const x = Math.sin(n * 0.8) * 5.5;
+    const x = pathX(n);
     const prop = propFor(n);
     nodes.push(
       <li key={n} className="node-row" style={{ '--x': `${x}rem` } as CSSProperties}>
         {n < last && n % LEVELS_PER_DISTRICT !== 0 && (
           <span className={`trail${stars ? ' done' : ''}${locked ? ' dim' : ''}`} aria-hidden="true">
             {[0.35, 0.45].map((f) => (
-              <i key={f} style={{ '--tx': `${f * (Math.sin((n + 1) * 0.8) * 5.5 - x)}rem`, '--ty': `${-f * 6.6}rem` } as CSSProperties} />
+              <i key={f} style={{ '--tx': `${f * (pathX(n + 1) - x)}rem`, '--ty': `${-f * 6.6}rem` } as CSSProperties} />
             ))}
           </span>
         )}
@@ -131,13 +154,14 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
         )}
         <button
           ref={n === unlocked ? current : undefined}
-          className={`node${stars ? ' done' : ''}${n === unlocked ? ' current' : ''}${locked ? ' locked' : ''}${boss ? ' boss' : ''}`}
+          className={`node${stars ? ' done' : ''}${n === unlocked ? ` current${fresh ? ' fresh' : ''}` : ''}${locked ? ' locked' : ''}${boss ? ' boss' : ''}`}
           onClick={() => !locked && setOpen(n)}
           disabled={locked}
           aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} stars` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
         >
           {boss && <Icon name="crown" className="crown" />}
           {locked ? <Icon name="lock" className="node-lock" /> : n}
+          {fresh && n === unlocked && <Icon name="lock" className="lock-off" />}
           {level.twist !== 'none' && !locked && (
             <i className="twist" aria-hidden="true">
               <Icon name={TWISTS[level.twist].art!} />
@@ -146,7 +170,11 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
         </button>
         {n === unlocked && (
           // You are here: your avatar pinned beside the next level, on the side with more room.
-          <span className={`you-here${x > 0 ? ' left' : ''}`} aria-hidden="true">
+          <span
+            className={`you-here${x > 0 ? ' left' : ''}${fresh && n % LEVELS_PER_DISTRICT !== 1 ? ' arrive' : ''}`}
+            style={fresh ? (hopFrom(n) as CSSProperties) : undefined}
+            aria-hidden="true"
+          >
             {saved.name.trim() ? <Avatar name={saved.name.trim()} /> : <Icon name="star" />}
           </span>
         )}
