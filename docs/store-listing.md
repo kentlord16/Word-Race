@@ -30,7 +30,7 @@ word,puzzle,daily,tower,guess,letters,brain,vocabulary,streak,challenge,spelling
 Primary: Games → Word. Secondary: Games → Puzzle.
 
 ## Age rating
-Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads and in-app purchases. The mystery chest is bought with earned coins only (if coins become purchasable with real money, it counts as a loot box: odds are shown in the shop).
+Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads and in-app purchases. The mystery chest is bought with coins, and coins can also be bought, so treat it as a loot box: its odds are shown in the Shop next to it (App Store guideline 3.1.1; Google Play's equivalent).
 
 ## Privacy
 - Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename).
