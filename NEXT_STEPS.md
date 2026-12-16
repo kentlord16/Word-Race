@@ -45,7 +45,9 @@ Latest round (polish): the daily spin has a gold rim of chasing bulbs, a pin poi
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
 chest can drop tower styles; a curation pass over the 6–10 letter answers; level-ups pop a gold level ring; friend
 avatars (colour per name) on rivals, the challenge card and head-to-head results; the fall shows jagged cracks on
-results and on the share picture; the fall screen lets the streak-save card speak alone until it's used.
+results and on the share picture; the fall screen lets the streak-save card speak alone until it's used; a Blender gold medallion behind level
+numbers; a **coin jar** ("piggy bank": 5 coins per solved word saved up to 3,000, opened for $1.99 once it holds
+1,000; rules in `monetize.ts` `JAR`, card in the Shop, a line on results) with its own rendered jar icon.
 
 Round before (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
 (native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
@@ -55,7 +57,7 @@ the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; 
 before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 64 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 66 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,

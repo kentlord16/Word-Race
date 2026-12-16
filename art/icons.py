@@ -1014,6 +1014,37 @@ def coins_pile():
 
 
 @icon
+def coin_jar():
+    """A glass jar of coins with a slot in the lid and one coin dropping in: the coin jar."""
+    import random
+
+    rnd = random.Random(5)
+    # See-through glass done with alpha rather than refraction, so the coins inside stay lit.
+    glass = principled("glass", "#dff3ff", rough=0.05, coat=1.0)
+    glass.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.16
+    prof = [(0.0, -0.95), (0.58, -0.95), (0.72, -0.87), (0.8, -0.62), (0.8, 0.36), (0.72, 0.56), (0.57, 0.67), (0.54, 0.73), (0.54, 0.8)]
+    body = lathe("jar", prof, glass, segs=96)
+    outline(body, 0.035)
+    parts = [body]
+    # Coins heaped inside, up to about the middle.
+    n = 0
+    for layer, (z, count, rmax) in enumerate([(-0.86, 7, 0.44), (-0.7, 7, 0.46), (-0.54, 7, 0.46), (-0.38, 6, 0.44), (-0.24, 5, 0.38), (-0.12, 3, 0.28)]):
+        for k in range(count):
+            a = 2 * math.pi * (k + rnd.random() * 0.6) / count + layer * 0.7
+            r = rmax * (0.25 + 0.75 * rnd.random()) if k else rmax * 0.1
+            tilt = rnd.random() * 40
+            parts.append(place(coin_model(f"j{n}", 0.26, mark=False), (r * math.cos(a), r * math.sin(a), z + rnd.random() * 0.05), (tilt * math.sin(a), -tilt * math.cos(a), rnd.random() * 90)))
+            n += 1
+    lid = cylinder("lid", 0.6, 0.22, candy("#ff5fa2", rough=0.25, coat=0.9), loc=(0, 0, 0.9), edge=0.06)
+    outline(lid, 0.035)
+    slot = box("slot", (0.42, 0.09, 0.06), principled("slot", "#2a0b3a", rough=0.6), loc=(0, 0, 1.0), edge=0.025)
+    parts += [lid, slot]
+    # One coin standing in the slot, half in.
+    parts.append(place(coin_model("drop", 0.4), (0, 0, 1.2), (90, 0, 0)))
+    group(parts, rot=(14, 0, -10))
+
+
+@icon
 def coins_chest():
     """An open chest brimming with coins, for the biggest pack."""
     wood_m = candy("#ff4fa0", rough=0.35, coat=0.5)

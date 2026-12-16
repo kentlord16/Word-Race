@@ -158,7 +158,7 @@ function testAds(): AdProvider {
 
 // --- Purchases ---
 
-export type ProductId = 'remove_ads' | 'coins_small' | 'coins_medium' | 'coins_large' | 'starter_pack' | 'tower_club';
+export type ProductId = 'remove_ads' | 'coins_small' | 'coins_medium' | 'coins_large' | 'starter_pack' | 'tower_club' | 'coin_jar';
 
 export interface Product {
   id: ProductId;
@@ -178,6 +178,8 @@ export const PRODUCTS: Product[] = [
   { id: 'coins_small', name: 'Bag of coins', blurb: '800 coins', price: '$0.99', coins: 800 },
   { id: 'coins_medium', name: 'Chest of coins', blurb: '2,500 coins', price: '$2.99', coins: 2500 },
   { id: 'coins_large', name: 'Vault of coins', blurb: '7,000 coins', price: '$6.99', coins: 7000 },
+  // Pays out whatever the jar holds (see JAR), so it has no fixed coin amount.
+  { id: 'coin_jar', name: 'Coin jar', blurb: 'Every coin in your jar', price: '$1.99' },
   {
     id: 'tower_club',
     name: 'Tower Club',
@@ -187,6 +189,15 @@ export const PRODUCTS: Product[] = [
     removesAds: true,
   },
 ];
+
+/**
+ * The coin jar (a "piggy bank"): every solved word drops a few coins in, up to
+ * a cap. They aren't spendable until the jar is broken open, a small purchase
+ * allowed once it holds `min`. At the cap it's worth well over a coin pack.
+ */
+export const JAR = { perWord: 5, min: 1000, max: 3000 } as const;
+
+export const jarAfter = (jar: number, words: number) => Math.min(JAR.max, jar + Math.max(0, words) * JAR.perWord);
 
 export interface Store {
   available(): boolean;

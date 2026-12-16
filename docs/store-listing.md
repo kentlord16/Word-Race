@@ -72,4 +72,5 @@ Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards
 | coins_small | Consumable | $0.99 |
 | coins_medium | Consumable | $2.99 |
 | coins_large | Consumable | $6.99 |
+| coin_jar | Consumable (pays out the coins saved in the player's coin jar, 1,000–3,000) | $1.99 |
 | tower_club | Auto-renewing subscription (1 month) | $2.99 |

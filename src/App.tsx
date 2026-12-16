@@ -52,6 +52,7 @@ import {
   clubExpiry,
   clubMonthsOwed,
   interstitialDue,
+  jarAfter,
   restorePurchases,
   restoredUnlocks,
   reviewDue,
@@ -77,7 +78,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number }
   | { name: 'city' }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number } }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -85,6 +86,7 @@ type Screen =
 /** What a real-money purchase gives. The Tower Club lasts a month at a time; the store renews it. */
 function grantProduct(s: Saved, p: Product): Saved {
   if (p.subscription) return grantClub(s, 1, Math.max(Date.now(), s.clubUntil) + CLUB_MONTH);
+  if (p.id === 'coin_jar') return { ...s, coins: s.coins + s.jar, jar: 0 };
   return {
     ...s,
     coins: s.coins + (p.coins ?? 0),
@@ -414,6 +416,7 @@ export function App() {
       }),
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
+      jar: jarAfter(saved.jar, score.solved),
       missions: missionsAfter,
       ...(from && { rivals: addRival(saved.rivals, from, score, today) }),
       event: { ...ev, points: ev.points + evGain.points },
@@ -446,7 +449,7 @@ export function App() {
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain } });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar } });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)

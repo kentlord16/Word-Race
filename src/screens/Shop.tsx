@@ -4,7 +4,7 @@ import { THEMES, type Theme } from '../themes';
 import { TOWER_STYLES, type TowerStyle, styleOf } from '../towerStyles';
 import { type Saved } from '../store';
 import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
-import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
+import { JAR, PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
 import { useFocusTrap } from '../useFocusTrap';
 import { sfx } from '../sound';
 import { Icon, Check } from '../Icon';
@@ -18,6 +18,7 @@ const PRODUCT_ART: Record<ProductId, ArtName> = {
   coins_medium: 'coins-pile',
   coins_large: 'coins-chest',
   tower_club: 'crown',
+  coin_jar: 'coin-jar',
 };
 
 const product = (id: ProductId) => PRODUCTS.find((p) => p.id === id)!;
@@ -83,7 +84,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
     setBusy(p.id);
     const ok = await onPurchase(p);
     setBusy(null);
-    setNote(ok ? `Thanks! ${p.name} is yours.` : null);
+    setNote(ok ? (p.id === 'coin_jar' ? 'Smashed open! Every coin is yours.' : `Thanks! ${p.name} is yours.`) : null);
   }
   const ownedProduct = (p: Product) =>
     (p.id === 'remove_ads' && saved.noAds) || (p.id === 'starter_pack' && saved.starterPack) || (!!p.subscription && saved.clubUntil > Date.now());
@@ -155,6 +156,29 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
       </section>
       <h2 className="section-title">Premium</h2>
       {!saved.starterPack && <StarterOffer p={product('starter_pack')} buy={buyButton} />}
+      <section className="shield-card jar-card">
+        <span className="shield-icon" aria-hidden="true">
+          <Icon name="coin-jar" />
+        </span>
+        <div>
+          <strong>Coin jar</strong>
+          <small>
+            {saved.jar >= JAR.max
+              ? 'Full! Open it to keep filling.'
+              : saved.jar >= JAR.min
+                ? 'Ready to open: every coin inside is yours.'
+                : `Every word you solve drops ${JAR.perWord} coins in. Opens at ${JAR.min.toLocaleString()}.`}
+          </small>
+          <span className="jar-bar" role="img" aria-label={`${saved.jar.toLocaleString()} of ${JAR.max.toLocaleString()} coins in the jar`}>
+            <i style={{ transform: `scaleX(${saved.jar / JAR.max})` }} />
+            <u style={{ left: `${(JAR.min / JAR.max) * 100}%` }} />
+            <b>
+              <Icon name="coin" /> {saved.jar.toLocaleString()}
+            </b>
+          </span>
+        </div>
+        {saved.jar >= JAR.min ? buyButton(product('coin_jar')) : <span className="jar-wait">{(JAR.min - saved.jar).toLocaleString()} to go</span>}
+      </section>
       <ul className="coin-packs">
         {(['coins_small', 'coins_medium', 'coins_large'] as const).map((id) => {
           const p = product(id);

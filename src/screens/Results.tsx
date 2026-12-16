@@ -19,6 +19,7 @@ import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
 import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
+import { JAR } from '../monetize';
 import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
@@ -27,6 +28,8 @@ import { Icon } from '../Icon';
 
 export interface DoneProps {
   result: Result;
+  /** The coin jar before and after this game. */
+  jar?: { before: number; after: number };
   challenge: Challenge | null;
   newBest: boolean;
   best?: Score;
@@ -281,6 +284,7 @@ export function Done(props: DoneProps) {
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
+      {props.jar && <JarLine {...props.jar} />}
       {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
       {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
@@ -348,6 +352,22 @@ export function NextMission({ state }: { state: MissionState }) {
           {open.m.reward}
         </b>
       </span>
+    </p>
+  );
+}
+
+/** What this game dropped in the coin jar, and a nudge when it's ready to open. */
+export function JarLine({ before, after }: { before: number; after: number }) {
+  if (after <= before) return null;
+  const nowReady = before < JAR.min && after >= JAR.min;
+  return (
+    <p className={`jar-line${nowReady ? ' ready' : ''}`}>
+      <Icon name="coin-jar" />
+      <span>
+        +{after - before} in your coin jar
+        {nowReady ? ' — ready to open in the Shop!' : after >= JAR.max ? ' — it’s full' : ''}
+      </span>
+      <b>{after.toLocaleString()}</b>
     </p>
   );
 }
