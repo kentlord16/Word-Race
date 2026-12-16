@@ -779,7 +779,7 @@ export function Play(props: Props) {
             </>
           ) : (
             <>
-              <b>Use the colours to close in.</b>{' '}
+              <b>Use the colors to close in.</b>{' '}
               {tower && goal ? `Solve it to build floor 1 — ${goal} floors to the top!` : 'Solve it and the next word drops straight in.'}
             </>
           )}

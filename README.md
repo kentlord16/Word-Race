@@ -45,7 +45,7 @@ Every solved word earns XP: 10 per letter, plus 5 for each guess you had to spar
 
 ## Shop
 
-Coins buy tile themes that recolour the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colour-blind players. Tower styles (Red brick, Sunset, Glass, Gold) rebuild your results tower and share picture in new colours. Tap the coin balance on the home screen to open it. A 🎁 Mystery chest (🪙150) opens to coins (up to 400), a streak shield, or a theme you don't own yet.
+Coins buy tile themes that recolor the board and keyboard: Candy, Ocean, Neon and Gold, plus a free High contrast theme (blue and orange) that's easier for colorblind players. Tower styles (Red brick, Sunset, Glass, Gold) rebuild your results tower and share picture in new colors. Tap the coin balance on the home screen to open it. A 🎁 Mystery chest (🪙150) opens to coins (up to 400), a streak shield, or a theme you don't own yet.
 
 ## Streak shields
 
@@ -92,7 +92,7 @@ Everything goes through `src/monetize.ts`, so the game never knows the provider.
 ## Playing friends
 
 - **Challenge links:** after an anytime tower or a race, "Challenge a friend" opens the share sheet or copies a link. Your friend gets the same words (and, for a race, the same clock) and sees who won. Ties go to whoever needed fewer guesses.
-- **Share picture:** on phones that can share files, sharing attaches a picture of your result: the tower as coloured bricks with blank windows (no letters, so friends aren't spoiled), or a race's row of squares.
+- **Share picture:** on phones that can share files, sharing attaches a picture of your result: the tower as colored bricks with blank windows (no letters, so friends aren't spoiled), or a race's row of squares.
 - **Brag text:** a race shares one square per word (🟩 solved, ⬛ missed); a tower shares the tower itself, a row of bricks per floor.
 - Daily games use the same words for everyone that day, so friends can compare without a link.
 

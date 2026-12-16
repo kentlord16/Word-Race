@@ -19,7 +19,7 @@ Each floor is a hidden word. Guess it in six tries: tiles turn mint for the righ
 🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
 💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
 🏅 BADGES & LEVELS — Over 25 badges, ranks from Rookie to Mythic.
-🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colour-blind players.
+🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colorblind players.
 
 No account needed. Play offline.
 

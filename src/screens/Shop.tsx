@@ -239,7 +239,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
         {busy === 'restore' ? 'Checking…' : 'Restore purchases'}
       </button>
       <h2 className="section-title">Tile themes</h2>
-      <p className="muted shop-note">Recolour your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
+      <p className="muted shop-note">Recolor your board and keyboard. Earn coins from words, combos, chests, missions and the daily spin.</p>
       <ul className="theme-grid">
         {THEMES.map((t) => {
           const owned = t.price === 0 || saved.owned.includes(t.id);
@@ -280,7 +280,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
         })}
       </ul>
       <h2 className="section-title">Tower styles</h2>
-      <p className="muted shop-note">Build your tower in new colours, on results and on the picture you share.</p>
+      <p className="muted shop-note">Build your tower in new colors, on results and on the picture you share.</p>
       <ul className="theme-grid">
         {TOWER_STYLES.map((t) => {
           const owned = t.price === 0 || saved.owned.includes(t.id);
