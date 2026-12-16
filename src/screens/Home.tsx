@@ -71,6 +71,8 @@ export interface HomeProps {
   onWelcome: () => void;
   /** Credit a share (badges); returns how many badges it earned. */
   onShared: () => number;
+  /** Today's tower fell on a streak: how it can still be saved. */
+  streakSave?: StreakSave | null;
   tabs: ReactNode;
 }
 
@@ -249,6 +251,7 @@ export function Home(props: HomeProps) {
         first={saved.games === 0}
         shields={saved.shields}
         share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+        streakSave={props.streakSave}
       />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
@@ -414,6 +417,47 @@ export interface DailyTowerCardProps {
   shields: number;
   /** Lets a finished climb be shared from here, hours later. */
   share?: { name: string; towerStyle: string; onShared: () => number };
+  streakSave?: StreakSave | null;
+}
+
+export interface StreakSave {
+  offer: { via: 'coins'; cost: number } | { via: 'ad' };
+  lost: number;
+  onSave: () => Promise<boolean>;
+}
+
+/** Today's fall can still be covered by a shield, until midnight. */
+function SaveStreak({ offer, lost, onSave }: StreakSave) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="streak-save">
+      <span className="streak-save-icon" aria-hidden="true">
+        <Icon name="shield" />
+      </span>
+      <div>
+        <strong>Save your {lost}-day streak?</strong>
+        <small>Until midnight, a shield can cover today's fall.</small>
+      </div>
+      <button
+        className="claim"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          if (await onSave()) sfx.badge();
+          setBusy(false);
+        }}
+        aria-label={offer.via === 'coins' ? `Save it for ${offer.cost} coins` : 'Save it by watching an ad'}
+      >
+        {offer.via === 'coins' ? (
+          <>
+            {offer.cost} <Icon name="coin" />
+          </>
+        ) : (
+          <>▶ Watch ad</>
+        )}
+      </button>
+    </div>
+  );
 }
 
 /** Brag about today's finished climb, any time before the next one. */
@@ -457,7 +501,7 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
 }
 
 /** Today's climb, the streak, and the last week at a glance. */
-export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share }: DailyTowerCardProps) {
+export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share, streakSave }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -532,6 +576,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
         </>
       ) : (
         <>
+          {streakSave && <SaveStreak {...streakSave} />}
           {share && <ShareDaily today={today} tower={tower} streak={streak} {...share} />}
           <p className="come-back">
             Next tower in <NextTowerIn />

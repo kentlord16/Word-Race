@@ -488,6 +488,14 @@ export function App() {
     return badges;
   }
 
+  // Today's daily tower fell on a streak with no shield held: it can still be saved, today only.
+  const todayResult = saved.history[today];
+  const todayLost = todayResult && !todayResult.top ? streakOf(withoutDay(saved.history, today), today) : 0;
+  const todaySave =
+    todayResult && !todayResult.top && !todayResult.shielded
+      ? streakSaveOffer({ lost: todayLost, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
+      : null;
+
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
@@ -566,13 +574,8 @@ export function App() {
     // After a daily, "again" offers the timed version of the same game.
     const nextBadge = closestBadges(progressOf(saved), saved.badges)[0];
     const againMinutes = result.minutes && !result.daily ? result.minutes : saved.minutes;
-    // A fallen daily tower on a streak, with no shield held: offer to save the streak.
-    const dailyFell = !!result.daily && result.kind === 'tower' && scoreOf(result).solved < DAILY_FLOORS;
     const lostStreak = result.daily && result.kind === 'tower' ? streakOf(withoutDay(saved.history, result.daily), result.daily) : 0;
-    const saveOffer =
-      dailyFell && result.daily === today && !saved.history[today]?.shielded
-        ? streakSaveOffer({ lost: lostStreak, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
-        : null;
+    const saveOffer = result.daily === today && result.kind === 'tower' ? todaySave : null;
     return (
       <Done
         {...screen}
@@ -763,6 +766,7 @@ export function App() {
         setSaved((s) => ({ ...s, coins: s.coins + s.welcomeGift, welcomeGift: 0 }));
       }}
       onShared={() => shared('home').length}
+      streakSave={todaySave && { offer: todaySave, lost: todayLost, onSave: () => saveStreak(today, todaySave.via, todayLost) }}
       onResumeAnytime={() => {
         const a = saved.anytimeTower;
         if (a) setScreen({ name: 'play', kind: 'tower', seed: a.seed, minutes: null, challenge: a.challenge });

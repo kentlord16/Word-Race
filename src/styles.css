@@ -3414,7 +3414,7 @@ button.coin-pill {
   font-size: 0.7rem;
 }
 
-.climb i.star:not(.built) {
+.climb i.star:not(.built):not(.fell) {
   background: rgba(255, 216, 77, 0.35);
   box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.8);
 }
