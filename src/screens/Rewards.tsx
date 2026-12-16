@@ -6,7 +6,7 @@ import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
 import { EventTrack, NextTowerIn, Missions } from './shared';
 import { type EventState } from '../events';
-import { Icon } from '../Icon';
+import { Icon, PlayMark } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
 import { flyCoins } from '../fx';
@@ -217,7 +217,10 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
       ) : (
         <>
           <p className="spin-done">
-            <Icon name="wheel" /> Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''} · next spin in <NextTowerIn />
+            <Icon name="wheel" /> Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''}
+            <small>
+              Next spin in <NextTowerIn />
+            </small>
           </p>
           {bonusLeft && (
             <button
@@ -226,7 +229,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
                 if (await onEarnBonusSpin()) setBonusWheel(true);
               }}
             >
-              ▶ <b>Bonus spin</b> <small>{club ? 'Tower Club perk · once a day' : 'Watch a short ad · once a day'}</small>
+              <PlayMark /> <b>Bonus spin</b> <small>{club ? 'Tower Club perk · once a day' : 'Watch a short ad · once a day'}</small>
             </button>
           )}
         </>

@@ -3,7 +3,7 @@ import { type Kind, bestStreakOf } from '../game';
 import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
-import { Icon, Check } from '../Icon';
+import { Icon, Check, PlayMark } from '../Icon';
 import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
@@ -311,7 +311,9 @@ export function StreakSaveCard({ offer, lost, note, onSave }: { offer: StreakSav
             {offer.cost} <Icon name="coin" />
           </>
         ) : (
-          <>▶ Watch ad</>
+          <>
+            <PlayMark /> Watch ad
+          </>
         )}
       </button>
     </div>

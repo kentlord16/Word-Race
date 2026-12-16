@@ -20,6 +20,15 @@ export function Icon({ name, size, label, className = '', style }: { name: ArtNa
   );
 }
 
+/** A rounded play triangle for "watch an ad" buttons (the ▶ glyph turns into an emoji on some phones). */
+export function PlayMark() {
+  return (
+    <svg className="play-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 4.9c0-1.2 1.3-1.9 2.3-1.3l10 6.4c.9.6.9 1.9 0 2.5l-10 6.4c-1 .6-2.3-.1-2.3-1.3z" />
+    </svg>
+  );
+}
+
 /** A clean vector tick in the text colour, the same on every device (the ✓ glyph isn't). */
 export function Check({ className = '' }: { className?: string }) {
   return (

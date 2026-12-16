@@ -26,7 +26,7 @@ import { xpForBoard } from './levels';
 import { type Chest, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
-import { Icon } from './Icon';
+import { Icon, PlayMark } from './Icon';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
@@ -671,7 +671,7 @@ export function Play(props: Props) {
         {canContinue && (
           <div className="continue-offer">
             <button className="btn primary" onClick={keepClimbing} disabled={adBusy}>
-              ▶ Keep climbing
+              <PlayMark /> Keep climbing
             </button>
             <small>Watch a short ad · once per climb</small>
           </div>

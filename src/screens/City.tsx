@@ -14,7 +14,7 @@ import { dailyNumber } from '../game';
 import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
-import { Icon } from '../Icon';
+import { Icon, PlayMark } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 import { Avatar } from './shared';
@@ -237,7 +237,14 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             </>
           )}
         </p>
-        <p className="muted small">3★ averages 3.5 guesses a floor or fewer, with no power-ups.</p>
+        <p className="muted small star-rule">
+          <span aria-label="Three stars:">
+            <Icon name="star" />
+            <Icon name="star" />
+            <Icon name="star" />
+          </span>{' '}
+          Average 3.5 guesses a floor or fewer, no power-ups
+        </p>
         {lives > 0 ? (
           <button className="btn primary big" onClick={onPlay} autoFocus aria-label="Play, uses 1 life">
             Play
@@ -252,7 +259,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             </p>
             {onAdLife && (
               <button className="btn primary" onClick={onAdLife} autoFocus>
-                ▶ Watch an ad for a life
+                <PlayMark /> Watch an ad for a life
               </button>
             )}
             <button className="btn secondary" onClick={onBuyLives} disabled={saved.coins < LIFE_PRICE}>

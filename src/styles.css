@@ -1859,6 +1859,12 @@ button {
   transform-origin: left;
 }
 
+/* Bars with a count written over them stay a deep mint so the white count reads all the way along. */
+.badge-progress i {
+  background: linear-gradient(90deg, #0f9c74, #17b98c);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+
 .badge-group {
   display: grid;
   gap: 0.6rem;
@@ -1911,7 +1917,9 @@ button {
 
 .badge.earned {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
-  box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.5);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 216, 77, 0.8),
+    0 0 1.2rem rgba(255, 216, 77, 0.14);
 }
 
 .badge.earned .badge-icon {
@@ -3571,6 +3579,32 @@ button.coin-pill {
   color: var(--sun);
 }
 
+/* The level sheet's three-star rule: three small stars, then the rule. */
+.star-rule {
+  text-wrap: balance;
+}
+
+.star-rule span {
+  white-space: nowrap;
+}
+
+.star-rule .icon {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: -0.15em;
+  vertical-align: -0.2em;
+}
+
+/* The play triangle on ad buttons. */
+.play-mark {
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.1em;
+  vertical-align: -0.08em;
+  fill: currentColor;
+}
+
 /* The vector tick: sized to the text, drawn in its colour. */
 .check {
   flex: none;
@@ -3946,6 +3980,12 @@ button.coin-pill {
 
 .spin-done b {
   color: #fff;
+}
+
+.spin-done small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
 }
 
 /* ---------- Streak shields ---------- */

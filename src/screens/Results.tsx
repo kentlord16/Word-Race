@@ -24,7 +24,7 @@ import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
-import { Icon } from '../Icon';
+import { Icon, PlayMark } from '../Icon';
 
 export interface DoneProps {
   result: Result;
@@ -604,7 +604,7 @@ function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Pro
         if (ok) sfx.chest('epic');
       }}
     >
-      ▶ <b>Double your coins</b> · +{amount} <Icon name="coin" /> <small>watch a short ad</small>
+      <PlayMark /> <b>Double your coins</b> · +{amount} <Icon name="coin" /> <small>watch a short ad</small>
     </button>
   );
 }
