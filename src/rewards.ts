@@ -67,6 +67,9 @@ export function withExtras(gain: CoinGain, levelsReached: number[], badges: numb
 /** What another use of a spent power-up costs. */
 export const POWER_PRICE = 60;
 
+/** Keep climbing after a fall, paid in coins instead of watching an ad (still once per climb). */
+export const CONTINUE_PRICE = 150;
+
 // --- Lucky chests: a solve sometimes drops one. ---
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'jackpot';

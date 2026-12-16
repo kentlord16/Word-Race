@@ -5501,6 +5501,26 @@ button.coin-pill {
   font-size: 0.8rem;
 }
 
+/* The coin way to carry on: quieter than the ad button. */
+.continue-offer .coin-continue {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.continue-offer .coin-continue .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-left: 0.1rem;
+}
+
 .test-ad {
   position: fixed;
   inset: 0;

@@ -23,7 +23,7 @@ import {
   scoreGuess,
 } from './game';
 import { xpForBoard } from './levels';
-import { type Chest, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
+import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
 import { Icon, PlayMark } from './Icon';
@@ -345,11 +345,15 @@ export function Play(props: Props) {
   // While the ad plays, the fallen board can't be tapped away or the ad started twice.
   const [adBusy, setAdBusy] = useState(false);
   const canContinue = outcome === 'fell' && !!props.onContinue && !revived && !gaveUp;
-  async function keepClimbing() {
+  async function keepClimbing(how: 'ad' | 'coins') {
     if (!props.onContinue || revived || adBusy) return;
-    setAdBusy(true);
-    const ok = await props.onContinue().finally(() => setAdBusy(false));
-    if (!ok) return;
+    if (how === 'coins') {
+      if (!props.onSpend(CONTINUE_PRICE)) return;
+    } else {
+      setAdBusy(true);
+      const ok = await props.onContinue().finally(() => setAdBusy(false));
+      if (!ok) return;
+    }
     setBoards((bs) => bs.map((b, i) => (i === bs.length - 1 ? { ...b, forgiven: true } : b)));
     setGuesses([]);
     setBoost(NO_BOOST);
@@ -696,7 +700,7 @@ export function Play(props: Props) {
 
         {canContinue && (
           <div className="continue-offer">
-            <button className="btn primary" onClick={keepClimbing} disabled={adBusy}>
+            <button className="btn primary" onClick={() => keepClimbing('ad')} disabled={adBusy}>
               <PlayMark /> Keep climbing
             </button>
             <small>
@@ -708,6 +712,12 @@ export function Play(props: Props) {
                 'Watch a short ad · once per climb'
               )}
             </small>
+            {props.coins >= CONTINUE_PRICE && (
+              <button className="coin-continue" onClick={() => keepClimbing('coins')} disabled={adBusy}>
+                or keep climbing for <Icon name="coin" />
+                {CONTINUE_PRICE}
+              </button>
+            )}
           </div>
         )}
 
