@@ -66,8 +66,8 @@ export interface DoneProps {
   /** A shield saved the streak when this daily tower fell. */
   shielded: boolean;
   againLabel: string;
-  /** The again button costs a life (Tower City levels). */
-  againCostsLife?: boolean;
+  /** Lives the again button spends (Tower City levels): one, or none while unlimited lives run. */
+  againLives?: 1 | '∞';
   /** Tower City hot streak after this level, and the streak this level lost (0 if none). */
   hot?: { streak: number; lost: number };
   onAgain: () => void;
@@ -75,7 +75,7 @@ export interface DoneProps {
 }
 
 export function Done(props: DoneProps) {
-  const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, againCostsLife, onAgain, onHome } = props;
+  const { result, challenge, newBest, best, name, onName, streak, bestStreak, againLabel, againLives, onAgain, onHome } = props;
   const [badges, setBadges] = useState(props.badges);
   useEffect(() => {
     if (!props.badges.length) return;
@@ -324,9 +324,10 @@ export function Done(props: DoneProps) {
         <NextMission state={props.missions} />
         <button className="btn secondary" onClick={onAgain}>
           {againLabel}
-          {againCostsLife && (
+          {againLives && (
             <span className="cost-chip">
-              <Icon name="heart" label="1 life" />1
+              <Icon name="heart" label={againLives === 1 ? '1 life' : 'unlimited lives'} />
+              {againLives}
             </span>
           )}
         </button>

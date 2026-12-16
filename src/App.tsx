@@ -673,7 +673,7 @@ export function App() {
         onSaveStreak={() => (saveOffer ? saveStreak(result.daily!, saveOffer.via, lostStreak) : Promise.resolve(false))}
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
-        againCostsLife={!!result.level}
+        againLives={result.level ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
         againLabel={
           result.level
             ? scoreOf(result).solved >= goalOf(result)

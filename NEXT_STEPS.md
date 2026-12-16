@@ -54,7 +54,11 @@ glossier heart and a three-layer flame; the Home city card shows the district ar
 (and a countdown when out of lives); two Tower City daily missions; the lives-full reminder names your next level; a
 **star meter** in level play (the stars you're on course for, dropping and popping back as floors go); a fallen
 anytime climb or level can carry on for 150 coins as well as by ad (`CONTINUE_PRICE`, still once per climb); Profile
-shows city stars and best hot streak; level shares (text and picture) brag about a hot streak.
+shows city stars and best hot streak; level shares (text and picture) brag about a hot streak. The star meter counts
+each guess as it goes (it shows the stars you'd get if the next guess solves the floor). The last guess of a one-miss
+climb warns you ("Last guess!", the row glows, usable power-ups pulse). **Unlimited lives**: 300 coins buys an hour
+(another hour on top if one's running) of levels that spend no life (`UNLIMITED_PRICE`, `city.unlimitedUntil`); buy it
+from the Shop or the out-of-lives sheet; the map pill and Play chips show ∞ and the time left.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
