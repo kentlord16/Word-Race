@@ -565,16 +565,25 @@ def medallion():
 
 @icon
 def heart():
+    """Lives: a plump candy heart, deep at the point and bright at the lobes, with a glint."""
     pts = []
-    for i in range(48):
-        t = 2 * math.pi * i / 48
+    for i in range(96):
+        t = 2 * math.pi * i / 96
+        # Leave out the cusp between the lobes, so the dip is soft rather than a spike.
+        if t < 0.2 or t > 2 * math.pi - 0.2:
+            continue
         x = 16 * math.sin(t) ** 3
         z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
         pts.append((x / 17, z / 17))
     pts = chaikin(pts, 2)
-    ob = slab("heart", pts, 0.42, candy("#ff3d6e", rough=0.22, coat=0.9), edge=0.2, segs=10)
-    outline(ob, 0.045)
-    group([ob], rot=FACE)
+    body = slab("heart", pts, 0.6, gradient("hrt", "#d10f3f", "#ff5a8c", lo=-1.0, hi=0.9, rough=0.16, coat=1.0), edge=0.29, segs=12)
+    outline(body, 0.045)
+    shine = principled("shine", "#ffffff", rough=0.2, coat=0.0, emit=2.0)
+    glints = [
+        place(sphere("g1", 1.0, shine, scale=(0.2, 0.02, 0.06)), (-0.5, -0.31, 0.38), (0, -38, 0)),
+        place(sphere("g2", 1.0, shine, scale=(0.05, 0.02, 0.05)), (-0.76, -0.27, 0.12), (0, 0, 0)),
+    ]
+    group([body, *glints], rot=FACE)
 
 
 @icon
@@ -607,17 +616,23 @@ def shield():
 
 @icon
 def flame():
-    # An outer flame (orange to red) with a yellow heart.
+    """Streaks: a three-layer candy flame, red at the edge, orange through the middle, a glowing heart."""
     half = [(0, 1.15), (0.18, 0.78), (0.42, 0.62), (0.55, 0.3), (0.72, 0.42), (0.78, 0.05), (0.7, -0.45), (0.4, -0.8), (0, -0.92)]
     left = [(-0.7, -0.45), (-0.78, 0.0), (-0.66, 0.35), (-0.5, 0.18), (-0.38, 0.55), (-0.2, 0.62), (-0.12, 0.95)]
     pts = chaikin(half[:-1] + [(0, -0.92), (-0.4, -0.8)] + left, 3)
-    outer = slab("flame", pts, 0.4, gradient("fl", "#ff3d3d", "#ffb02e", lo=-0.9, hi=1.0, rough=0.25, coat=0.8), edge=0.17, segs=8)
+    outer = slab("flame", pts, 0.4, gradient("fl", "#f0263a", "#ff9a2e", lo=-0.9, hi=1.1, rough=0.2, coat=0.9), edge=0.17, segs=8)
+    # The middle layer: the same flame, smaller, its tip leaning the other way.
+    mid_pts = [(x * 0.74 - 0.02, z * 0.74 - 0.2) for x, z in chaikin([(0, 0.95), (0.3, 0.45), (0.55, 0.2), (0.6, -0.3), (0.38, -0.72), (0, -0.82), (-0.38, -0.72), (-0.6, -0.3), (-0.52, 0.12), (-0.32, 0.05), (-0.22, 0.5)], 3)]
+    mid = slab("mid", mid_pts, 0.36, gradient("fm", "#ff7a1f", "#ffc23a", lo=-0.85, hi=0.6, rough=0.2, coat=0.9, emit=0.12), edge=0.13, segs=7)
+    mid.location.y = -0.1
     core_half = [(0, 0.5), (0.2, 0.2), (0.38, -0.05), (0.38, -0.4), (0.2, -0.62), (0, -0.68)]
     core = chaikin(mirror_half(core_half), 3)
-    inner = slab("core", [(x, z - 0.14) for x, z in core], 0.3, gradient("fc", "#ffc43d", "#fff3a0", lo=-0.8, hi=0.4, rough=0.2, coat=0.8, emit=0.25), edge=0.12, segs=6)
-    inner.location.y = -0.16
+    inner = slab("core", [(x * 0.8, z * 0.8 - 0.3) for x, z in core], 0.3, gradient("fc", "#ffd23d", "#fffbd0", lo=-0.85, hi=0.1, rough=0.2, coat=0.8, emit=0.6), edge=0.11, segs=6)
+    inner.location.y = -0.2
     outline(outer, 0.045)
-    group([outer, inner], rot=(-12, 0, 0))
+    shine = principled("shine", "#ffffff", rough=0.2, coat=0.0, emit=2.0)
+    glint = place(sphere("g", 1.0, shine, scale=(0.05, 0.02, 0.14)), (-0.47, -0.23, -0.08), (0, 18, 0))
+    group([outer, mid, inner, glint], rot=(-12, 0, 0))
 
 
 @icon
