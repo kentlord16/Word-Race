@@ -192,7 +192,7 @@ async function capture(platform) {
 
 // Rendered icons that float around each phone, breaking out of the frame: [name, left %, top %, size % of width, tilt].
 const PROPS = {
-  home: [['coin', -5, 28, 27, -14], ['flame', 78, 42, 25, 10], ['trophy', -6, 76, 26, -8]],
+  home: [['coin', -6, 15, 24, -14], ['flame', 78, 42, 25, 10], ['trophy', -6, 76, 26, -8]],
   climb: [['bulb', -6, 32, 25, -12], ['star', 79, 26, 24, 14], ['plus', 80, 70, 21, 8]],
   fall: [['shield', -6, 34, 26, -10], ['heart', 78, 62, 24, 12]],
   top: [['trophy', -6, 28, 28, -10], ['crown', 76, 44, 27, 12], ['medal', -5, 78, 23, -6]],
