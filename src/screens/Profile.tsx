@@ -148,7 +148,7 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps
                     <span className="badge-progress" aria-label={`${value} of ${b.target}`}>
                       <i style={{ transform: `scaleX(${value / b.target})` }} />
                       <em>
-                        {value}/{b.target}
+                        {value.toLocaleString()}/{b.target.toLocaleString()}
                         {b.unit ? ` ${b.unit}` : ''}
                       </em>
                     </span>

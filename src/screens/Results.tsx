@@ -486,7 +486,7 @@ function ReminderAsk({ onAnswer, top }: { onAnswer: (yes: boolean) => void; top:
 
 export function NewBadges({ badges }: { badges: Badge[] }) {
   return (
-    <section className={`new-badges${badges.length > 2 ? ' many' : ''}`} aria-label="New badges">
+    <section className={`new-badges${badges.length > 2 ? ' many' : ''}${badges.length > 4 ? ' lots' : ''}`} aria-label="New badges">
       <h3>{badges.length === 1 ? 'New badge!' : `${badges.length} new badges!`}</h3>
       <ul>
         {badges.map((b, i) => (

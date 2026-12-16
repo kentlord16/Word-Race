@@ -2061,6 +2061,44 @@ button {
   line-height: 1.25;
 }
 
+/* Five or more (a big first day): three across, names only. The full wording is on the Profile tab. */
+.new-badges.lots ul {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+/* Each takes two of six columns, so a short last row can sit centred. */
+.new-badges.lots li,
+.new-badges.lots li:last-child:nth-child(odd) {
+  grid-column: span 2;
+  width: auto;
+}
+
+.new-badges.lots li:last-child:nth-child(3n + 1) {
+  grid-column: 3 / span 2;
+}
+
+.new-badges.lots li:nth-last-child(2):nth-child(3n + 1) {
+  grid-column: 2 / span 2;
+}
+
+.new-badges.lots li {
+  padding: 0.7rem 0.35rem 0.6rem;
+}
+
+.new-badges.lots li strong {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.new-badges.lots li small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @keyframes badge-in {
   0% {
     opacity: 0;
