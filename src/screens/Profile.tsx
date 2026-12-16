@@ -8,6 +8,7 @@ import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon } from '../Icon';
+import { canRate, openStorePage } from '../native';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
   const lv = levelOf(saved.xp);
@@ -333,6 +334,11 @@ function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProp
             <p className="muted small" aria-live="polite">
               {restoring}
             </p>
+          )}
+          {canRate() && (
+            <button className="btn link" onClick={() => void openStorePage()}>
+              Rate Word Tower
+            </button>
           )}
           <a href="./privacy.html" target="_blank" rel="noreferrer">
             Privacy policy

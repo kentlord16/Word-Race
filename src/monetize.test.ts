@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUB_MONTH, INTERSTITIAL, PRODUCTS, clubMonthsOwed, interstitialDue, restorePurchases, restoredUnlocks } from './monetize';
+import { CLUB_MONTH, INTERSTITIAL, PRODUCTS, REVIEW, clubMonthsOwed, interstitialDue, restorePurchases, restoredUnlocks, reviewDue } from './monetize';
 
 describe('between-games ads', () => {
   const base = { games: 10, lastAt: 0, now: INTERSTITIAL.gapMs, noAds: false, quickPlay: true };
@@ -41,5 +41,21 @@ describe('restore purchases', () => {
   });
   it("says nothing when there's no store to ask", async () => {
     expect(await restorePurchases()).toBeNull();
+  });
+});
+
+describe('store review prompt', () => {
+  const now = Date.UTC(2026, 11, 16);
+  const ok = { games: 12, daysPlayed: 4, asks: 0, lastAt: 0, now, happy: true };
+  it('asks a returning player right after a win', () => {
+    expect(reviewDue(ok)).toBe(true);
+  });
+  it('never asks after a loss, too early, or too often', () => {
+    expect(reviewDue({ ...ok, happy: false })).toBe(false);
+    expect(reviewDue({ ...ok, games: REVIEW.minGames - 1 })).toBe(false);
+    expect(reviewDue({ ...ok, daysPlayed: REVIEW.minDays - 1 })).toBe(false);
+    expect(reviewDue({ ...ok, asks: REVIEW.maxAsks })).toBe(false);
+    expect(reviewDue({ ...ok, asks: 1, lastAt: now - 30 * 86_400_000 })).toBe(false);
+    expect(reviewDue({ ...ok, asks: 1, lastAt: now - REVIEW.gapMs })).toBe(true);
   });
 });

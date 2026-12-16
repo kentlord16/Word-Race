@@ -1,7 +1,7 @@
 // Everything that only exists inside the iOS/Android app. On the web none of
 // this loads; each piece is imported on demand so the web bundle stays small.
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
-import { ADMOB, SITE_URL } from './config';
+import { ADMOB, APP_STORE_ID, SITE_URL } from './config';
 import { setAdProvider } from './monetize';
 import type { Reminder } from './reminders';
 import { setBuzzImpl } from './sound';
@@ -123,6 +123,32 @@ export async function nativeShare(opts: { title: string; text: string; url: stri
   }
   await Share.share({ title: opts.title, text: opts.text, url: opts.url, files, dialogTitle: opts.title });
   return true;
+}
+
+/** Ask the store for its rating card (the OS decides whether it actually shows). */
+export async function requestReview(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const { AppReview } = await import('@capawesome/capacitor-app-review');
+    await AppReview.requestReview();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether there's a store page to send players to for a rating. */
+export const canRate = () => isNative() && (Capacitor.getPlatform() === 'android' || APP_STORE_ID !== '');
+
+/** Open the app's store page to leave a rating. */
+export async function openStorePage() {
+  if (!canRate()) return;
+  try {
+    const { AppReview } = await import('@capawesome/capacitor-app-review');
+    await AppReview.openAppStore(Capacitor.getPlatform() === 'ios' ? { appId: APP_STORE_ID } : {});
+  } catch {
+    // No store app (an emulator, say): nothing to open.
+  }
 }
 
 let permissionAsked = false;

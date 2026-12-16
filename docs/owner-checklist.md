@@ -21,13 +21,17 @@ These need accounts in your name; everything in code is ready to switch on.
    `restore()` on the store too: the Restore purchases buttons (Shop, and Profile → Settings) are already wired and
    give back `remove_ads`/`starter_pack`, and `clubExpiry()` sets `clubUntil` from the subscription's expiry.
 4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
-5. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
-6. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
+5. **Ratings:** the app asks for a store rating after a big win (topping the daily tower, a 3-star level, a won
+   challenge or a new best) for players with 10+ games on 3+ days — at most 3 times, 120 days apart. Once the App
+   Store listing exists, put its Apple ID in `APP_STORE_ID` (`src/config.ts`) to show "Rate Word Tower" in Settings
+   on iOS too (Android shows it already).
+6. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
+7. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
    until this is done a friend who has the app collects a gifted life in their *browser's* save, not the app's.
    To have them open the installed app instead, move the site to its own domain and set up Universal Links
    (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
    `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.
-7. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
+8. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
    soft-launch plan — and Crashlytics), and later Auth + Firestore for
    accounts/leaderboards.
 

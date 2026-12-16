@@ -24,6 +24,7 @@ export type Event =
   | 'gift_collect'
   | 'app_open'
   | 'app_crash'
+  | 'review_prompt'
   | 'tutorial_done'
   | 'share'
   | 'shop_buy';
@@ -91,6 +92,22 @@ export const INTERSTITIAL = { minGames: 5, gapMs: 5 * 60_000 };
 
 export function interstitialDue(opts: { games: number; lastAt: number; now: number; noAds: boolean; quickPlay: boolean }): boolean {
   return opts.quickPlay && !opts.noAds && opts.games >= INTERSTITIAL.minGames && opts.now - opts.lastAt >= INTERSTITIAL.gapMs;
+}
+
+/**
+ * Rules for asking for a store rating: only players who keep coming back, only
+ * right after a win, and rarely (the stores cap it anyway: iOS at 3 a year).
+ */
+export const REVIEW = { minGames: 10, minDays: 3, maxAsks: 3, gapMs: 120 * 86_400_000 };
+
+export function reviewDue(opts: { games: number; daysPlayed: number; asks: number; lastAt: number; now: number; happy: boolean }): boolean {
+  return (
+    opts.happy &&
+    opts.games >= REVIEW.minGames &&
+    opts.daysPlayed >= REVIEW.minDays &&
+    opts.asks < REVIEW.maxAsks &&
+    opts.now - opts.lastAt >= REVIEW.gapMs
+  );
 }
 
 /**

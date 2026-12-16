@@ -41,7 +41,7 @@ import { addRival } from './rivals';
 import { styleOf } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
-import { isNative, scheduleReminders, shareBase, shareLink } from './native';
+import { isNative, requestReview, scheduleReminders, shareBase, shareLink } from './native';
 import { planReminders } from './reminders';
 import {
   type Product,
@@ -52,6 +52,7 @@ import {
   interstitialDue,
   restorePurchases,
   restoredUnlocks,
+  reviewDue,
   showInterstitial,
   showRewarded,
   storeAvailable,
@@ -436,6 +437,18 @@ export function App() {
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
     setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain } });
+
+    // A big win is the moment to ask for a rating — once the celebration has played.
+    const happy = (dailyTower && score.solved >= DAILY_FLOORS) || (cleared && (result.stars ?? 0) >= 3) || won || newBest;
+    const now = Date.now();
+    const daysPlayed = new Set([...Object.keys(saved.history), ...Object.keys(saved.raceHistory)]).size;
+    if (isNative() && reviewDue({ games: next.games, daysPlayed, asks: saved.reviewAsks, lastAt: saved.reviewAskedAt, now, happy })) {
+      setSaved((s) => ({ ...s, reviewAsks: s.reviewAsks + 1, reviewAskedAt: now }));
+      setTimeout(() => {
+        track('review_prompt', { games: next.games });
+        void requestReview();
+      }, 3000);
+    }
   }
 
   /**
