@@ -104,12 +104,6 @@ def render_hero():
             parts += [trunk, crown]
         return parts
 
-    def shadow_catcher():
-        bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, -1.24))
-        p = bpy.context.active_object
-        p.is_shadow_catcher = True
-        return p
-
     os.makedirs(RENDERS, exist_ok=True)
 
     # The hero tower, alone: for the icon, splash and feature graphic.
@@ -117,8 +111,9 @@ def render_hero():
     I._mats.clear()
     parts = floors()
     I.group(parts, rot=(0, 0, -28))
+    # No shadow catcher: the long cast shadow ran off the frame and showed a hard edge.
+    # compose() grounds the tower with a soft contact shadow instead.
     I.fit(margin=1.12)
-    shadow_catcher()
     I.render(os.path.join(RENDERS, "hero.png"))
     print("rendered hero", flush=True)
 
@@ -192,11 +187,12 @@ def sparkle(img, x, y, s, color=(255, 255, 255, 235)):
 
 
 def place(canvas, sprite, cx, cy, height):
-    """Paste a sprite scaled to `height`, centred on (cx, cy)."""
+    """Paste a sprite scaled so its subject is `height` tall, centred on (cx, cy).
+    A grounded sprite's padding (room for its shadow) is left out of the height."""
     from PIL import Image
 
-    k = height / sprite.height
-    sp = sprite.resize((max(1, round(sprite.width * k)), round(height)), Image.LANCZOS)
+    k = height / sprite.info.get("subject_h", sprite.height)
+    sp = sprite.resize((max(1, round(sprite.width * k)), max(1, round(sprite.height * k))), Image.LANCZOS)
     canvas.alpha_composite(sp, (round(cx - sp.width / 2), round(cy - sp.height / 2)))
 
 
@@ -208,6 +204,23 @@ def trimmed(path):
     a = im.getchannel("A").point(lambda v: 0 if v < 14 else v)
     im.putalpha(a)
     return im.crop(a.getbbox())
+
+
+def grounded(obj):
+    """The hero on a soft contact shadow, padded evenly so it stays centred."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    w, h = obj.size
+    pad = round(h * 0.07)
+    out = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    cx, cy = pad + w * 0.5, pad + h * 0.985
+    rx, ry = w * 0.45, h * 0.05
+    ImageDraw.Draw(shadow).ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=(22, 6, 80, 150))
+    out.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(h * 0.022)))
+    out.alpha_composite(obj, (pad, pad))
+    out.info["subject_h"] = h
+    return out
 
 
 def wordmark(text, size, fill="#ffffff", lip="#2a0f86"):
@@ -230,12 +243,12 @@ def compose():
     from PIL import Image
 
     os.makedirs(OUT, exist_ok=True)
-    hero = trimmed(os.path.join(RENDERS, "hero.png"))
+    hero = grounded(trimmed(os.path.join(RENDERS, "hero.png")))
 
-    def icon(size, scale=0.84, rays=True):
+    def icon(size, scale=0.78, rays=True):
         bg = background(size, size, cy=0.46, rays=rays)
         bg.alpha_composite(glow(size, size, size / 2, size * 0.44, size * 0.36))
-        place(bg, hero, size / 2, size * 0.53, size * scale)
+        place(bg, hero, size / 2, size * 0.51, size * scale)
         for x, y, s in [(0.17, 0.2, 0.045), (0.84, 0.3, 0.032), (0.8, 0.12, 0.022), (0.13, 0.62, 0.025)]:
             sparkle(bg, size * x, size * y, size * s)
         return bg
@@ -253,7 +266,7 @@ def compose():
     for n in (192, 512):
         rounded(app.resize((n, n), Image.LANCZOS), 0.22).save(os.path.join(APP, "public", f"icon-{n}.png"))
     # Maskable: full bleed, the tower inside the central safe circle.
-    icon(1024, scale=0.6).resize((512, 512), Image.LANCZOS).convert("RGB").save(os.path.join(APP, "public", "icon-maskable-512.png"))
+    icon(1024, scale=0.56).resize((512, 512), Image.LANCZOS).convert("RGB").save(os.path.join(APP, "public", "icon-maskable-512.png"))
     app.resize((180, 180), Image.LANCZOS).convert("RGB").save(os.path.join(APP, "public", "apple-touch-icon.png"))
 
     android(app)
@@ -263,7 +276,7 @@ def compose():
         s = 2732
         bg = background(s, s, cy=0.45)
         bg.alpha_composite(glow(s, s, s / 2, s * 0.42, s * 0.2))
-        place(bg, hero, s / 2, s * 0.44, s * 0.27)
+        place(bg, hero, s / 2, s * 0.44, s * 0.25)
         wm = wordmark("Word Tower", 190)
         bg.alpha_composite(wm, (round(s / 2 - wm.width / 2), round(s * 0.6)))
         bg.convert("RGB").save(os.path.join(APP, "resources", f"{name}.png"))
@@ -291,7 +304,7 @@ def android(app):
     res = os.path.join(APP, "android", "app", "src", "main", "res")
     if not os.path.isdir(res):
         return
-    hero = trimmed(os.path.join(RENDERS, "hero.png"))
+    hero = grounded(trimmed(os.path.join(RENDERS, "hero.png")))
     dens = {"ldpi": 0.75, "mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
     for d, k in dens.items():
         folder = os.path.join(res, f"mipmap-{d}")
@@ -302,7 +315,7 @@ def android(app):
         bg.save(os.path.join(folder, "ic_launcher_background.png"))
         fg = Image.new("RGBA", (layer * 2, layer * 2), (0, 0, 0, 0))
         fg.alpha_composite(glow(layer * 2, layer * 2, layer, layer * 0.92, layer * 0.5))
-        place(fg, hero, layer, layer * 1.02, layer * 2 * 0.52)
+        place(fg, hero, layer, layer * 1.0, layer * 2 * 0.55)
         fg.resize((layer, layer), Image.LANCZOS).save(os.path.join(folder, "ic_launcher_foreground.png"))
         legacy = round(48 * k)
         small = app.resize((legacy, legacy), Image.LANCZOS)
@@ -377,9 +390,9 @@ def feature_graphic(hero):
     W, H = 1024, 500
     bg = background(W, H, cx=0.72, cy=0.5)
     bg.alpha_composite(glow(W, H, W * 0.72, H * 0.48, 230))
-    place(bg, hero, W * 0.72, H * 0.52, 440)
+    place(bg, hero, W * 0.72, H * 0.5, 410)
     art = os.path.join(APP, "src", "art")
-    for name, x, y, h, rot in [("coin", 0.9, 0.2, 74, -14), ("star", 0.53, 0.16, 62, 12), ("chest-epic", 0.92, 0.78, 96, 0), ("trophy", 0.5, 0.8, 70, -8)]:
+    for name, x, y, h, rot in [("coin", 0.9, 0.2, 74, -14), ("star", 0.53, 0.16, 62, 12), ("chest-epic", 0.92, 0.78, 96, 0), ("trophy", 0.545, 0.83, 66, -8)]:
         sp = Image.open(os.path.join(art, f"{name}.webp")).convert("RGBA").rotate(rot, resample=Image.BICUBIC, expand=True)
         sp = sp.crop(sp.getchannel("A").getbbox())
         place(bg, sp, W * x, H * y, h)
