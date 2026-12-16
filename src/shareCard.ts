@@ -42,6 +42,46 @@ function drawArt(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, cx
 }
 
 /** Draw the card; resolves to a PNG blob, or null if the browser can't. */
+/** The floor that fell: red, tilted, glowing, with two jagged cracks and blank windows. */
+function drawFallen(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, letters: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-8 * Math.PI) / 180);
+  ctx.shadowColor = 'rgba(255, 77, 109, 0.6)';
+  ctx.shadowBlur = 36;
+  ctx.fillStyle = '#a81e3c';
+  roundRect(ctx, -w / 2, -h / 2 + 8, w, h, 16);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ff4d6d';
+  roundRect(ctx, -w / 2, -h / 2, w, h, 16);
+  ctx.fill();
+  const ww = 38;
+  const wg = 10;
+  const wx = -(letters * (ww + wg) - wg) / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let k = 0; k < letters; k++) {
+    roundRect(ctx, wx + k * (ww + wg), -h / 2 + 14, ww, h - 28, 7);
+    ctx.fill();
+  }
+  const cracks: [number, number][][] = [
+    [[-30, -h / 2], [-46, -12], [-28, 2], [-52, 18], [-38, h / 2]],
+    [[120, -h / 2], [136, -14], [118, 0], [140, 16]],
+  ];
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (const [color, width, dx] of [['rgba(255,255,255,0.55)', 4, 3], ['rgba(30,0,20,0.8)', 5, 0]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (const pts of cracks) {
+      ctx.beginPath();
+      pts.forEach(([px, py], k) => (k ? ctx.lineTo(px + dx, py + 1) : ctx.moveTo(px + dx, py + 1)));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export async function shareCard(result: Result, opts: { streak?: number; name?: string; palette?: { bricks: string[]; lips: string[] } } = {}): Promise<Blob | null> {
   const BRICKS = opts.palette?.bricks ?? DEFAULT_BRICKS;
   const LIPS = opts.palette?.lips ?? DEFAULT_LIPS;
@@ -111,6 +151,8 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
     const floorH = 64;
     const baseY = 1130;
     const solvedBoards = result.boards.filter((b) => b.solved);
+    // The word that beat you: drawn cracked and tipping, like on the results screen.
+    const fell = solved < goal ? result.boards.find((b) => !b.solved) : undefined;
     for (let i = 0; i < goal; i++) {
       const y = baseY - (i + 1) * (floorH + 10);
       const w = 560;
@@ -132,6 +174,8 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
           roundRect(ctx, wx + k * (ww + wg), y + 14, ww, floorH - 28, 7);
           ctx.fill();
         }
+      } else if (fell && i === solvedBoards.length) {
+        drawFallen(ctx, x + w / 2 + 34, y + floorH / 2 - 14, w, floorH, fell.word.length);
       } else {
         ctx.strokeStyle = 'rgba(255,255,255,0.3)';
         ctx.lineWidth = 4;
