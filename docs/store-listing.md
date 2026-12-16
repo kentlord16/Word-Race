@@ -64,6 +64,14 @@ Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards
 `npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script; add
 `http://localhost:5199/ ipad` to redo one slot). On iPad the game draws its column larger, so it fills the screen.
 
+## App preview video
+`docs/preview/word-tower-preview.mp4`: 29.6 s of real play (the home screen, a daily tower climbed floor by floor
+with lucky chests and a near miss, then the topped tower and its rewards). 886 × 1920, 30 fps, H.264 with a silent
+AAC track, which is the App Store's preview size for 6.5"–6.9" iPhones; upload it as the first preview there. For
+Google Play, upload the same file to YouTube (unlisted is fine) and paste the link as the promo video. Re-record
+after UI changes with the dev server running: `node scripts/preview.cjs` (needs ffmpeg). Add music in an editor if
+you like; keep it under 30 seconds.
+
 ## In-app products (create in both stores; ids must match src/monetize.ts)
 | Product id | Type | Price |
 |---|---|---|

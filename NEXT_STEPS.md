@@ -47,7 +47,10 @@ chest can drop tower styles; a curation pass over the 6–10 letter answers; lev
 avatars (colour per name) on rivals, the challenge card and head-to-head results; the fall shows jagged cracks on
 results and on the share picture; the fall screen lets the streak-save card speak alone until it's used; a Blender gold medallion behind level
 numbers; a **coin jar** ("piggy bank": 5 coins per solved word saved up to 3,000, opened for $1.99 once it holds
-1,000; rules in `monetize.ts` `JAR`, card in the Shop, a line on results) with its own rendered jar icon.
+1,000; rules in `monetize.ts` `JAR`, card in the Shop, a line on results) with its own rendered jar icon. Since
+then: a 30-second **App Store preview video** of real play (`docs/preview/`, `scripts/preview.cjs`); a sunset sun
+in the climb sky; a you-are-here avatar pin on the City map; new crown, trophy, medal, palette and coin-jar art;
+results show many new badges three across; US spelling and copy fixes.
 
 Round before (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
 (native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
