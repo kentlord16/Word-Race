@@ -6968,3 +6968,61 @@ button.coin-pill {
   height: 1.2rem;
   filter: grayscale(0.6);
 }
+
+/* ---------- Level star meter (Tower City play) ---------- */
+
+.hud-mid {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.star-meter {
+  display: flex;
+  gap: 0.1rem;
+}
+
+.star-meter .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.star-meter .icon:nth-child(2) {
+  margin-top: -0.2rem;
+}
+
+/* Stars pop in as the level starts, and pop back if a good floor wins one back. */
+.star-meter .icon.on {
+  animation: star-back 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+@keyframes star-back {
+  from {
+    transform: scale(0.3);
+  }
+}
+
+/* A star slipping away: it shudders, shrinks and goes dark. */
+.star-meter .icon.lost {
+  animation: star-lost 0.7s ease-in;
+}
+
+@keyframes star-lost {
+  0% {
+    filter: brightness(1.6);
+    transform: scale(1.4);
+  }
+  25% {
+    transform: scale(1.2) rotate(-14deg);
+  }
+  50% {
+    transform: scale(1.1) rotate(12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-meter .icon.on,
+  .star-meter .icon.lost {
+    animation: none;
+  }
+}

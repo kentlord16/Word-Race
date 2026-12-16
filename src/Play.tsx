@@ -23,6 +23,7 @@ import {
   scoreGuess,
 } from './game';
 import { xpForBoard } from './levels';
+import { starsFor } from './campaign';
 import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
@@ -557,6 +558,8 @@ export function Play(props: Props) {
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
   const level = Math.floor((floorNow - 1) / TOWER_LENGTHS.length) + 1;
   const revealing = outcome === 'missed' || outcome === 'skipped' || outcome === 'fell';
+  // Tower City: the stars this climb is on course for, from the floors solved so far.
+  const onCourse = solvedCount ? starsFor(boards, powers.length) : Math.max(1, 3 - (powers.length ? 1 : 0) - (revived ? 1 : 0));
 
   return (
     <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
@@ -574,13 +577,16 @@ export function Play(props: Props) {
             {clock(left)}
           </div>
         ) : (
-          <FloorMeter
-            goal={goal ?? TOWER_LENGTHS.length}
-            solved={solvedCount}
-            bonus={props.bonusFloor}
-            rival={props.target?.rival ? props.target : undefined}
-            lengths={props.lengths}
-          />
+          <div className="hud-mid">
+            <FloorMeter
+              goal={goal ?? TOWER_LENGTHS.length}
+              solved={solvedCount}
+              bonus={props.bonusFloor}
+              rival={props.target?.rival ? props.target : undefined}
+              lengths={props.lengths}
+            />
+            {props.lengths && <StarMeter stars={onCourse} />}
+          </div>
         )}
 
         <div className="solved-count" aria-label={`${solvedCount} ${label}`}>
@@ -967,6 +973,17 @@ function FloorMeter({ goal, solved, bonus, rival, lengths }: FloorMeterProps) {
         />
       ))}
     </div>
+  );
+}
+
+/** A level's stars as the climb goes: each one drops out as it's lost. */
+function StarMeter({ stars }: { stars: number }) {
+  return (
+    <span className="star-meter" role="img" aria-label={`On course for ${stars} ${stars === 1 ? 'star' : 'stars'}`}>
+      {[1, 2, 3].map((n) => (
+        <Icon key={n} name={n <= stars ? 'star' : 'star-empty'} className={n <= stars ? 'on' : 'lost'} />
+      ))}
+    </span>
   );
 }
 
