@@ -17,6 +17,7 @@ import { useFocusTrap } from '../useFocusTrap';
 import { Icon } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
+import { Avatar } from './shared';
 
 /** The highest level you can play: one past the furthest cleared. */
 export const unlockedLevel = (stars: Record<number, number>) => {
@@ -132,6 +133,12 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
             </i>
           )}
         </button>
+        {n === unlocked && (
+          // You are here: your avatar pinned beside the next level, on the side with more room.
+          <span className={`you-here${x > 0 ? ' left' : ''}`} aria-hidden="true">
+            {saved.name.trim() ? <Avatar name={saved.name.trim()} /> : <Icon name="star" />}
+          </span>
+        )}
         {!locked && (
           <span className="node-stars" aria-hidden="true">
             {[1, 2, 3].map((s) => (

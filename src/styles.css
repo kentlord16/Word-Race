@@ -5044,6 +5044,66 @@ button.coin-pill {
   }
 }
 
+/* You are here: a white pin with your avatar, pointing at the next level. */
+.you-here {
+  --dir: 1;
+  position: absolute;
+  top: 0.6rem;
+  left: calc(50% + 2.5rem);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 3px 0 var(--white-lip),
+    0 8px 16px rgba(20, 5, 70, 0.35);
+  animation: you-bob 1.4s ease-in-out infinite;
+}
+
+.you-here::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -0.25rem;
+  z-index: -1;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.15rem;
+  background: #fff;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.you-here.left {
+  --dir: -1;
+  right: calc(50% + 2.5rem);
+  left: auto;
+}
+
+.you-here.left::before {
+  right: -0.25rem;
+  left: auto;
+}
+
+.you-here .rival-avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.05rem;
+}
+
+.you-here .icon {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+@keyframes you-bob {
+  50% {
+    transform: translateX(calc(var(--dir) * -0.3rem));
+  }
+}
+
 .node-stars {
   display: flex;
   gap: 0.05rem;
