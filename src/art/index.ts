@@ -43,6 +43,7 @@ export type ArtName =
   | 'leaf'
   | 'lock'
   | 'medal'
+  | 'medallion'
   | 'megaphone'
   | 'moon'
   | 'no-ads'

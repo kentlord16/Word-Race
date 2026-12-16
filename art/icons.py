@@ -548,6 +548,22 @@ def coin():
 
 
 @icon
+def medallion():
+    # A blank gold medallion seen face-on: the level number sits on it in the app.
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=96, radius1=1, radius2=1, depth=0.28)
+    tops = [f for f in bm.faces if abs(f.normal.z) > 0.9]
+    bmesh.ops.inset_individual(bm, faces=tops, thickness=0.15, depth=-0.04)
+    ob = from_bm("medallion", bm, principled("medalgold", "#ffb81f", rough=0.22, metal=0.65, coat=0.7))
+    bevel(ob, 0.04, 4, 30)
+    smooth(ob, 30)
+    # A domed candy-yellow field so a dark number reads on it.
+    field = sphere("field", 0.85, candy("#ffcf33", rough=0.25, coat=0.9), loc=(0, 0, 0.09), scale=(1, 1, 0.16))
+    outline(ob, 0.04)
+    group([ob, field], rot=(80, 0, 0))
+
+
+@icon
 def heart():
     pts = []
     for i in range(48):

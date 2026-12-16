@@ -2203,13 +2203,12 @@ button {
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--sun) 60%, #e0a800);
+  /* The rendered gold medallion, the number on its domed face. */
+  background: url('./art/medallion.webp') center / contain no-repeat;
   color: var(--ink);
   font-size: 1.35rem;
   font-weight: 700;
-  box-shadow:
-    0 4px 0 #b88a00,
-    inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+  filter: drop-shadow(0 3px 2px rgba(30, 10, 100, 0.3));
 }
 
 .level-ring.big {
@@ -3767,7 +3766,7 @@ button.coin-pill {
   width: 1.7rem;
   height: 1.7rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--sun) 60%, #e0a800);
+  background: url('./art/medallion.webp') center / contain no-repeat;
   color: var(--ink);
   font-style: normal;
   font-weight: 700;

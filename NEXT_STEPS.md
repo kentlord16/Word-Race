@@ -55,7 +55,7 @@ the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; 
 before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 63 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 64 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
