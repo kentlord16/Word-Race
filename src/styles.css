@@ -6929,3 +6929,22 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* Home's city card with no lives left: the wait for the next one instead of PLAY. */
+.lives-wait {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--dim);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lives-wait .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  filter: grayscale(0.6);
+}

@@ -28,7 +28,8 @@ export const unlockedLevel = (stars: Record<number, number>) => {
   return Math.min(n, LEVEL_COUNT);
 };
 
-const mmss = (ms: number) => {
+/** A countdown as m:ss. */
+export const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };

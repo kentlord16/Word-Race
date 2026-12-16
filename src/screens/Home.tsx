@@ -25,7 +25,7 @@ import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow } from '../campaign';
-import { unlockedLevel } from './City';
+import { mmss, unlockedLevel, useNow } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
@@ -251,7 +251,7 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      <CityCard stars={saved.city.stars} streak={saved.city.streak ?? 0} onCity={props.onCity} />
+      <CityCard city={saved.city} onCity={props.onCity} />
 
       <DailyTowerCard
         today={today}
@@ -481,7 +481,11 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
 
 
 /** Tower City on Home: your level, your stars, and how far to the next district. */
-function CityCard({ stars, streak, onCity }: { stars: Record<number, number>; streak: number; onCity: () => void }) {
+function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void }) {
+  const { stars } = city;
+  const streak = city.streak ?? 0;
+  const now = useNow();
+  const { lives, nextAt } = livesNow(city, now);
   const level = unlockedLevel(stars);
   const d = districtOf(level);
   const into = (level - 1) % LEVELS_PER_DISTRICT;
@@ -515,7 +519,16 @@ function CityCard({ stars, streak, onCity }: { stars: Record<number, number>; st
           </span>
         )}
       </span>
-      <span className="spin-go">PLAY</span>
+      {lives > 0 ? (
+        <span className="spin-go">PLAY</span>
+      ) : (
+        // Out of lives: when the next one arrives.
+        <span className="lives-wait">
+          <Icon name="heart" />
+          <span className="sr-only">Out of lives, next in </span>
+          {mmss(nextAt - now)}
+        </span>
+      )}
     </button>
   );
 }
