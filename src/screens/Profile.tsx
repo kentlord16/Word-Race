@@ -364,6 +364,30 @@ function SettingsSheet({ saved, onSetting, onRestore, notif, onClose }: Omit<Bad
 }
 
 /** Friends you've answered challenges from, and how you stand against each. */
+const AVATAR_COLOURS = [
+  ['#ff7ab6', '#d93d82'],
+  ['#ffc84d', '#e09400'],
+  ['#2be0ae', '#12a57b'],
+  ['#7fd4ff', '#3a9bd0'],
+  ['#b99cff', '#7a4dff'],
+  ['#ff9a6b', '#e0602f'],
+];
+
+/** The same friend always gets the same avatar colour. */
+function avatarColour(name: string) {
+  let h = 0;
+  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [a, b] = AVATAR_COLOURS[h % AVATAR_COLOURS.length];
+  return { background: `linear-gradient(180deg, ${a}, ${b})` };
+}
+
+function lastPlayed(day: number) {
+  const ago = dailyNumber() - day;
+  if (ago <= 0) return 'Played today';
+  if (ago === 1) return 'Played yesterday';
+  return `Last played ${dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
 function RivalsList({ rivals }: { rivals: Rivals }) {
   const list = rivalList(rivals);
   if (!list.length) return null;
@@ -377,12 +401,12 @@ function RivalsList({ rivals }: { rivals: Rivals }) {
           const lead = r.wins > r.losses ? 'ahead' : r.wins < r.losses ? 'behind' : 'level';
           return (
             <li key={r.name} className={lead}>
-              <span className="rival-avatar" aria-hidden="true">
+              <span className="rival-avatar" aria-hidden="true" style={avatarColour(r.name)}>
                 {[...r.name][0]?.toUpperCase()}
               </span>
               <span className="rival-name">
                 <b>{r.name}</b>
-                <small>Last played {dateOf(r.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>
+                <small>{lastPlayed(r.last)}</small>
               </span>
               <span className="rival-record" aria-label={`${r.wins} wins, ${r.losses} losses${r.ties ? `, ${r.ties} ties` : ''}`}>
                 {lead === 'ahead' && (
@@ -391,7 +415,7 @@ function RivalsList({ rivals }: { rivals: Rivals }) {
                   </>
                 )}
                 {r.wins}–{r.losses}
-                {r.ties > 0 && <small>–{r.ties}</small>}
+                {r.ties > 0 && <small> · {r.ties === 1 ? '1 tie' : `${r.ties} ties`}</small>}
               </span>
             </li>
           );
