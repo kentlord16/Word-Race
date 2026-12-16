@@ -435,8 +435,8 @@ function SaveStreak({ offer, lost, onSave }: StreakSave) {
         <Icon name="shield" />
       </span>
       <div>
-        <strong>Save your {lost}-day streak?</strong>
-        <small>Until midnight, a shield can cover today's fall.</small>
+        <strong>Save your {lost}‑day streak?</strong>
+        <small>A shield covers today's fall. Until midnight.</small>
       </div>
       <button
         className="claim"

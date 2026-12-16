@@ -240,7 +240,7 @@ export function Done(props: DoneProps) {
             <Icon name="shield" />
           </span>
           <div>
-            <strong>Save your {props.lostStreak}-day streak?</strong>
+            <strong>Save your {props.lostStreak}‑day streak?</strong>
             <small>A shield covers today's fall.</small>
           </div>
           <button

@@ -1408,6 +1408,11 @@ button {
     display: none;
   }
 
+  .screen .actions.sticky .btn {
+    padding-inline: 0.4rem;
+    font-size: 0.95rem;
+  }
+
   .power {
     padding: 0.35rem 0.55rem;
   }
