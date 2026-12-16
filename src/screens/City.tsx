@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  BOSS_BONUS,
   DISTRICTS,
   LEVELS_PER_DISTRICT,
   LEVEL_COUNT,
@@ -262,6 +263,12 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           <Icon name={d.art} /> {d.name}
         </p>
         <h2 id="level-title">Level {n}</h2>
+        {level.boss && (
+          <p className="level-tag boss">
+            <Icon name="crown" /> Boss level{stars ? '' : <> · +{BOSS_BONUS} <Icon name="coin" /> bonus</>}
+          </p>
+        )}
+        {level.breather && <p className="level-tag breather">Breather · a quick one</p>}
         <span className="node-stars big" role="img" aria-label={`${stars} of 3 stars`}>
           {[1, 2, 3].map((s) => (
             <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />

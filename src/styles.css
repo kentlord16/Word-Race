@@ -6811,3 +6811,30 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* Level sheet: a boss or a breather says so under the title. */
+.level-tag {
+  margin-top: -0.3rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.level-tag.boss {
+  background: linear-gradient(180deg, #ffe27a, #ffc21f);
+  color: var(--ink);
+  box-shadow: 0 2px 0 #c48a00;
+}
+
+.level-tag .icon {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+}
+
+.level-tag.breather {
+  color: var(--mint);
+}

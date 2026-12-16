@@ -17,6 +17,10 @@ export interface Level {
   /** Fewer guesses per word ('tight' levels). */
   guessCap?: number;
   district: number;
+  /** The district's last level: the tallest climb, and a big coin prize. */
+  boss: boolean;
+  /** A short, easy level between harder ones. */
+  breather: boolean;
 }
 
 export const TWISTS: Record<Twist, { icon: string; art: ArtName | null; name: string; help: string }> = {
@@ -99,7 +103,7 @@ export function levelFor(n: number): Level {
   const every = Math.max(2, 5 - Math.floor(district / 2));
   let twist: Twist = 'none';
   if (n >= 10 && !boss && !breather && n % every === 0) twist = (['tight', 'pure', 'hard'] as const)[Math.floor(n / every) % 3];
-  return { n, lengths, twist, guessCap: twist === 'tight' ? 5 : undefined, district };
+  return { n, lengths, twist, guessCap: twist === 'tight' ? 5 : undefined, district, boss, breather };
 }
 
 /** Guesses a word on this level gets before power-ups. */
@@ -119,9 +123,12 @@ export function starsFor(boards: Board[], powersUsed: number): number {
   return Math.max(1, stars - penalty);
 }
 
-/** Coins for clearing a level: a first-clear bonus plus 10 for each new star. */
+/** Extra coins for clearing a district's boss level the first time. */
+export const BOSS_BONUS = 100;
+
+/** Coins for clearing a level: a first-clear bonus (more for a boss) plus 10 for each new star. */
 export function levelCoins(n: number, stars: number, previousStars: number): number {
-  const first = previousStars === 0 ? 20 + (n % LEVELS_PER_DISTRICT === 0 ? 100 : 0) : 0;
+  const first = previousStars === 0 ? 20 + (n % LEVELS_PER_DISTRICT === 0 ? BOSS_BONUS : 0) : 0;
   return first + 10 * Math.max(0, stars - previousStars);
 }
 
