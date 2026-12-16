@@ -365,7 +365,7 @@ export function shareText(result: Result, streak = 0): string {
   const { solved } = scoreOf(result);
   const when = result.minutes ? `in ${result.minutes} minutes` : 'today';
   const extras = [
-    result.powers.length ? `${result.powers.map((p) => POWER_UPS.find((x) => x.id === p)!.icon).join('')} used` : 'No power-ups',
+    result.powers.length ? `${result.powers.map((p) => POWER_UPS.find((x) => x.id === p)?.icon ?? '').join('')} used` : 'No power-ups',
     ...(streak > 1 ? [`🔥 ${streak}-day streak`] : []),
   ].join(' · ');
   if (result.kind === 'tower') {

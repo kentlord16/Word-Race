@@ -10,7 +10,10 @@ import {
   MODES,
   type Minutes,
   POWER_UPS,
+  type Result,
+  dailySeed,
   scoreOf,
+  shareText,
   streakOf,
   unit,
 } from '../game';
@@ -27,6 +30,10 @@ import { KIND_INFO, dateOf, NextTowerIn } from './shared';
 import { Icon } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
+import { shareBase, shareLink } from '../native';
+import { shareCard } from '../shareCard';
+import { styleOf } from '../towerStyles';
+import { sfx } from '../sound';
 
 export function Logo() {
   return (
@@ -62,6 +69,8 @@ export interface HomeProps {
   onShop: () => void;
   onResumeAnytime: () => void;
   onWelcome: () => void;
+  /** Credit a share (badges); returns how many badges it earned. */
+  onShared: () => number;
   tabs: ReactNode;
 }
 
@@ -232,7 +241,15 @@ export function Home(props: HomeProps) {
         <span className="spin-go">PLAY</span>
       </button>
 
-      <DailyTowerCard today={today} tower={tower} history={saved.history} onPlay={() => onDaily('tower')} first={saved.games === 0} shields={saved.shields} />
+      <DailyTowerCard
+        today={today}
+        tower={tower}
+        history={saved.history}
+        onPlay={() => onDaily('tower')}
+        first={saved.games === 0}
+        shields={saved.shields}
+        share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+      />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
         <span className="daily-icon" aria-hidden="true">
@@ -395,10 +412,52 @@ export interface DailyTowerCardProps {
   /** Brand-new player: point at the button. */
   first?: boolean;
   shields: number;
+  /** Lets a finished climb be shared from here, hours later. */
+  share?: { name: string; towerStyle: string; onShared: () => number };
+}
+
+/** Brag about today's finished climb, any time before the next one. */
+function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
+  const [note, setNote] = useState<string | null>(null);
+  // Draw the picture up front: iOS only opens the share sheet straight after a tap.
+  const [card, setCard] = useState<Blob | null>(null);
+  const result: Result = { kind: 'tower', seed: dailySeed('tower', today), minutes: null, boards: tower.boards, powers: tower.powers, daily: today };
+  useEffect(() => {
+    let live = true;
+    shareCard(result, { streak, name: name.trim(), palette: styleOf(towerStyle) })
+      .then((b) => live && setCard(b))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today, tower.boards.length, streak, name, towerStyle]);
+
+  async function share() {
+    if (onShared() > 0) sfx.badge();
+    const outcome = await shareLink({ title: 'Word Tower', text: shareText(result, streak), url: shareBase(), image: card, fileName: 'word-tower.png' });
+    setNote(outcome === 'copied' ? 'Copied — paste it anywhere' : outcome === 'failed' ? "Couldn't share from this browser." : null);
+  }
+
+  return (
+    <>
+      <button className="btn secondary share-daily" onClick={share}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12" />
+        </svg>
+        Share today's tower
+      </button>
+      {note && (
+        <p className="share-note" role="status">
+          {note}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Today's climb, the streak, and the last week at a glance. */
-export function DailyTowerCard({ today, tower, history, onPlay, first, shields }: DailyTowerCardProps) {
+export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -472,9 +531,12 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
           </p>
         </>
       ) : (
-        <p className="come-back">
-          Next tower in <NextTowerIn />
-        </p>
+        <>
+          {share && <ShareDaily today={today} tower={tower} streak={streak} {...share} />}
+          <p className="come-back">
+            Next tower in <NextTowerIn />
+          </p>
+        </>
       )}
 
       {streak > 0 && !tower?.done ? (

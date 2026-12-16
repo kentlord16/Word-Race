@@ -18,7 +18,7 @@ import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
 import { type TowerStyle } from '../towerStyles';
-import { isNative, nativeShare, shareBase } from '../native';
+import { shareBase, shareLink } from '../native';
 import { type CoinGain } from '../rewards';
 import { sfx } from '../sound';
 import { EventTrack, Missions, NextTowerIn, useCountUp, Confetti } from './shared';
@@ -158,30 +158,14 @@ export function Done(props: DoneProps) {
       setBadges([...badges, ...earned]);
       sfx.badge();
     }
-    try {
-      if (isNative()) {
-        await nativeShare({ title: tower ? 'Word Tower' : 'Word Tower · Race', text, url, image: card });
-        return;
-      }
-      if (navigator.share) {
-        // Attach the picture where the device can share files.
-        const file = card && new File([card], tower ? 'word-tower.png' : 'word-race.png', { type: 'image/png' });
-        const data = { title: tower ? 'Word Tower' : 'Word Tower · Race', text: `${text}\n${url}` };
-        if (file && navigator.canShare?.({ ...data, files: [file] })) {
-          try {
-            return await navigator.share({ ...data, files: [file] });
-          } catch (e) {
-            // Some browsers refuse files; fall through to plain text.
-            if ((e as Error).name === 'AbortError') return;
-          }
-        }
-        return await navigator.share({ title: data.title, text, url });
-      }
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      setShared('copied');
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') setShared('failed');
-    }
+    const outcome = await shareLink({
+      title: tower ? 'Word Tower' : 'Word Tower · Race',
+      text,
+      url,
+      image: card,
+      fileName: tower ? 'word-tower.png' : 'word-race.png',
+    });
+    if (outcome === 'copied' || outcome === 'failed') setShared(outcome);
   }
 
   const shareLabel =

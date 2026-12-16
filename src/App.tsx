@@ -451,8 +451,8 @@ export function App() {
   }
 
   /** Count a share; returns any badge it earned. */
-  function shared(): Badge[] {
-    track('share', { screen: 'results' });
+  function shared(where: 'results' | 'home' = 'results'): Badge[] {
+    track('share', { screen: where });
     const [next, badges] = award({ ...saved, stats: { ...saved.stats, shares: saved.stats.shares + 1 } }, today);
     setSaved({ ...next, coins: next.coins + badges.length * BADGE_COINS });
     return badges;
@@ -718,6 +718,7 @@ export function App() {
         sfx.chest('epic');
         setSaved((s) => ({ ...s, coins: s.coins + s.welcomeGift, welcomeGift: 0 }));
       }}
+      onShared={() => shared('home').length}
       onResumeAnytime={() => {
         const a = saved.anytimeTower;
         if (a) setScreen({ name: 'play', kind: 'tower', seed: a.seed, minutes: null, challenge: a.challenge });

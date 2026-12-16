@@ -152,15 +152,32 @@ export async function scheduleReminders(reminders: Reminder[], enabled: boolean)
   }
 }
 
-/** Share a link however the device can: the share sheet, else the clipboard. */
-export async function shareLink(opts: { title: string; text: string; url: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+/** Share a link (and a picture, where the device takes files) however the device can: the share sheet, else the clipboard. */
+export async function shareLink(opts: {
+  title: string;
+  text: string;
+  url: string;
+  image?: Blob | null;
+  fileName?: string;
+}): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   try {
     if (isNative()) {
       await nativeShare(opts);
       return 'shared';
     }
     if (navigator.share) {
-      await navigator.share(opts);
+      const file = opts.image && new File([opts.image], opts.fileName ?? 'word-tower.png', { type: 'image/png' });
+      const data = { title: opts.title, text: `${opts.text}\n${opts.url}` };
+      if (file && navigator.canShare?.({ ...data, files: [file] })) {
+        try {
+          await navigator.share({ ...data, files: [file] });
+          return 'shared';
+        } catch (e) {
+          // Some browsers refuse files; fall through to plain text.
+          if ((e as Error).name === 'AbortError') return 'cancelled';
+        }
+      }
+      await navigator.share({ title: opts.title, text: opts.text, url: opts.url });
       return 'shared';
     }
     await navigator.clipboard.writeText(`${opts.text}\n${opts.url}`);
