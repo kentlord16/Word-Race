@@ -19,9 +19,13 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
     ['Words cracked', String(saved.solved)],
     [
       'Daily streak',
-      <>
-        <Icon name="flame" /> {streakOf(saved.history, today)}
-      </>,
+      streakOf(saved.history, today) > 0 ? (
+        <>
+          <Icon name="flame" /> {streakOf(saved.history, today)}
+        </>
+      ) : (
+        '0'
+      ),
     ],
     ['Best streak', String(bestStreakOf(saved.history))],
     ['Towers topped', String(saved.stats.topOuts)],
