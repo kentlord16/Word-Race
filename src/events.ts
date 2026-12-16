@@ -2,11 +2,14 @@
 // word scores its length in points; each week has a theme that doubles one kind
 // of word. Milestones along the track pay coins, lives and a shield.
 import { type Board, type Result } from './game';
+import { type ArtName } from './art';
 
 export interface EventTheme {
   id: string;
   name: string;
   icon: string;
+  /** The rendered icon for this week's theme. */
+  art: ArtName;
   /** One line on what scores double this week. */
   rule: string;
   /** Whether a solved board scores double this week. */
@@ -14,12 +17,12 @@ export interface EventTheme {
 }
 
 export const THEMES: EventTheme[] = [
-  { id: 'lantern', name: 'Lantern Week', icon: '🏮', rule: 'Words of 7+ letters score double', doubles: (b) => b.word.length >= 7 },
-  { id: 'storm', name: 'Storm Week', icon: '⚡', rule: 'Words solved in 3 guesses or fewer score double', doubles: (b) => b.guesses <= 3 },
-  { id: 'candy', name: 'Candy Week', icon: '🍬', rule: 'Race words score double', doubles: (_, r) => r.kind === 'race' },
-  { id: 'skyline', name: 'Skyline Week', icon: '🏙️', rule: 'Tower City levels score double', doubles: (_, r) => !!r.level },
-  { id: 'blaze', name: 'Blaze Week', icon: '🔥', rule: 'Combo words score double', doubles: (b) => (b.combo ?? 1) >= 2 },
-  { id: 'summit', name: 'Summit Week', icon: '🏔️', rule: 'Daily tower words score double', doubles: (_, r) => !!r.daily && r.kind === 'tower' },
+  { id: 'lantern', name: 'Lantern Week', icon: '🏮', art: 'lantern', rule: 'Words of 7+ letters score double', doubles: (b) => b.word.length >= 7 },
+  { id: 'storm', name: 'Storm Week', icon: '⚡', art: 'bolt', rule: 'Words solved in 3 guesses or fewer score double', doubles: (b) => b.guesses <= 3 },
+  { id: 'candy', name: 'Candy Week', icon: '🍬', art: 'sweet', rule: 'Race words score double', doubles: (_, r) => r.kind === 'race' },
+  { id: 'skyline', name: 'Skyline Week', icon: '🏙️', art: 'city', rule: 'Tower City levels score double', doubles: (_, r) => !!r.level },
+  { id: 'blaze', name: 'Blaze Week', icon: '🔥', art: 'flame', rule: 'Combo words score double', doubles: (b) => (b.combo ?? 1) >= 2 },
+  { id: 'summit', name: 'Summit Week', icon: '🏔️', art: 'peak', rule: 'Daily tower words score double', doubles: (_, r) => !!r.daily && r.kind === 'tower' },
 ];
 
 export type Prize = { coins: number } | { lives: number } | { shield: true };

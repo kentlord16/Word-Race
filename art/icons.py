@@ -1592,6 +1592,139 @@ def racecar():
     group([body, glass, wing, strut, stripe, num, *wheels], rot=(0, 0, -20))
 
 
+def tube(name, pts, r, material, closed=False):
+    """A round tube along a path of 3D points (ribs, strings, handles)."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = 4
+    cu.use_fill_caps = True
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, co in zip(sp.points, pts):
+        p.co = (*co, 1)
+    sp.use_cyclic_u = closed
+    ob = link(bpy.data.objects.new(name, cu))
+    ob.data.materials.append(material)
+    ob = to_mesh(ob)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return ob
+
+
+@icon
+def lantern():
+    # A paper lantern lit from inside: a squashed glowing globe with gold ribs and caps.
+    rx, rz = 0.82, 0.64
+    paper = gradient("ln", "#b30d26", "#ff4a2e", lo=-0.7, hi=0.7, rough=0.42, coat=0.35, emit=0.06)
+    body = sphere("body", 1.0, paper, scale=(rx, rx, rz))
+    outline(body, 0.035)
+    ribs = []
+    goldm = gold()
+    for k in range(6):
+        a = math.radians(k * 30 + 15)
+        pts = []
+        for j in range(33):
+            t = math.radians(-80 + 160 * j / 32)
+            x, z = (rx + 0.005) * math.cos(t), rz * math.sin(t)
+            pts.append((x * math.cos(a), x * math.sin(a), z))
+        ribs.append(tube(f"rib{k}", pts, 0.022, goldm))
+        ribs.append(tube(f"rib{k}b", [(-x, -y, z) for x, y, z in pts], 0.022, goldm))
+    top = cylinder("top", 0.34, 0.16, goldm, loc=(0, 0, rz - 0.02), edge=0.04)
+    bot = cylinder("bot", 0.3, 0.14, goldm, loc=(0, 0, -rz + 0.02), edge=0.04)
+    loop = torus("loop", 0.14, 0.035, goldm, loc=(0, 0, rz + 0.2), rot=(math.radians(90), 0, 0))
+    string = cylinder("string", 0.03, 0.22, goldm, loc=(0, 0, -rz - 0.16), edge=0)
+    tassel = lathe("tassel", [(0.0, 0.0), (0.08, 0.0), (0.13, -0.15), (0.17, -0.42), (0.0, -0.42)], candy("#ff3b4e", rough=0.45, coat=0.3))
+    tassel.location = (0, 0, -rz - 0.26)
+    knot = sphere("knot", 0.08, goldm, loc=(0, 0, -rz - 0.27))
+    for o in (top, bot, tassel):
+        outline(o, 0.025)
+    group([body, *ribs, top, bot, loop, string, tassel, knot], rot=(8, 0, 0))
+
+
+def stripes(name, a, b, scale=3.0, angle=0.6, **kw):
+    """Two-colour candy stripes running diagonally across an object."""
+    m = principled(name + a + b, a, **kw)
+    nt = m.node_tree
+    p = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Rotation"].default_value = (0, angle, 0)
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.inputs["Scale"].default_value = scale
+    wave.inputs["Distortion"].default_value = 0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "EASE"
+    els = ramp.color_ramp.elements
+    els[0].position, els[1].position = 0.45, 0.55
+    els[0].color = (*rgb(a), 1)
+    els[1].color = (*rgb(b), 1)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], wave.inputs["Vector"])
+    nt.links.new(wave.outputs["Fac"], ramp.inputs[0])
+    nt.links.new(ramp.outputs["Color"], p.inputs["Base Color"])
+    return m
+
+
+@icon
+def sweet():
+    # A wrapped sweet: a striped ball with a twisted wrapper fanning out each side.
+    ball = sphere("ball", 0.62, stripes("cs", "#ff4f9a", "#fff2f8", scale=2.2, angle=0.7, rough=0.18, coat=1.0), scale=(1.12, 0.9, 0.9))
+    outline(ball, 0.035)
+    wrap = candy("#ff8cc6", rough=0.25, coat=0.9)
+    ends = []
+    for side in (-1, 1):
+        prof = [(0.0, 0.0), (0.13, 0.0), (0.16, 0.12), (0.3, 0.34), (0.48, 0.52), (0.52, 0.6), (0.0, 0.6)]
+        e = lathe(f"end{side}", prof, wrap, segs=12)
+        e.rotation_euler = (0, math.radians(90 * side), 0)
+        e.location = (side * 0.62, 0, 0)
+        e.scale = (1, 1, 1)
+        smooth(e, 20)
+        outline(e, 0.03)
+        ends.append(e)
+        knot = sphere(f"knot{side}", 0.15, wrap, loc=(side * 0.66, 0, 0), scale=(0.8, 1, 1))
+        ends.append(knot)
+    group([ball, *ends], rot=(0, -18, 0))
+
+
+@icon
+def peak():
+    # Twin snowy mountains with a flag on the summit.
+    def mountain(name, r, h, low, high, loc):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r, radius2=0.04, depth=h)
+        m = from_bm(name, bm, gradient(name, low, high, lo=-h / 2, hi=h / 2, rough=0.26, coat=0.8))
+        m.location = (loc[0], loc[1], loc[2] + h / 2)
+        bevel(m, 0.06, 4, 30)
+        smooth(m, 50)
+        outline(m, 0.035)
+        # A snow cap whose lower edge drips in soft waves.
+        snow_h = h * 0.36
+        cap_r = r * 0.34 + 0.03
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=cap_r, radius2=0.05, depth=snow_h)
+        slope = r / h
+        for v in bm.verts:
+            if v.co.z < 0:
+                # Push the rim down in waves, and out so it stays on the mountain's surface.
+                a = math.atan2(v.co.y, v.co.x)
+                v.co.z -= 0.08 + 0.09 * math.sin(a * 7)
+                rad = slope * (snow_h / 2 - v.co.z) * 1.05 + 0.03
+                v.co.x, v.co.y = rad * math.cos(a), rad * math.sin(a)
+        s = from_bm(name + "snow", bm, candy("#ffffff", rough=0.3, coat=0.7))
+        s.location = (loc[0], loc[1], loc[2] + h - snow_h / 2 + 0.01)
+        bevel(s, 0.04, 4, 30)
+        smooth(s, 50)
+        return [m, s]
+
+    big = mountain("big", 1.0, 1.7, "#2448c8", "#5f93ff", (0.15, 0, -0.85))
+    small = mountain("small", 0.7, 1.1, "#128c74", "#3fd6a6", (-0.7, 0.35, -0.85))
+    pole = cylinder("pole", 0.025, 0.5, silver(), loc=(0.15, 0, 0.1 + 0.25 + 0.75), edge=0)
+    flagm = slab("flag", [(0, 0), (0.38, -0.1), (0, -0.22)], 0.05, candy("#ff3d6e", rough=0.3, coat=0.7), edge=0.02, segs=3, round_corners=0.02)
+    flagm.location = (0.17, 0, 1.33)
+    outline(flagm, 0.02)
+    group([*big, *small, pole, flagm], rot=(0, 0, 12))
+
 
 def main(names):
     out = os.path.join(ROOT, "renders")

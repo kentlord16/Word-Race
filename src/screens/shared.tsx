@@ -196,10 +196,10 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
   const pct = (n: number) => `${Math.min(100, (n / EVENT_TOP) * 100)}%`;
   const next = MILESTONES.find((m) => m.at > state.points);
   return (
-    <section className={`event-track${gain ? ' compact' : ''}`} aria-labelledby="event-title">
+    <section className={`event-track${gain ? ' compact' : ''}`} data-event={theme.id} aria-labelledby="event-title">
       <header>
         <h2 id="event-title" className="section-title">
-          <Icon name="rosette" /> {theme.name}
+          <Icon name={theme.art} /> {theme.name}
         </h2>
         <span className="missions-count">{left === 1 ? 'Last day!' : `${left} days left`}</span>
       </header>

@@ -530,8 +530,8 @@ function EventChip({ saved, today, onOpen }: { saved: Saved; today: number; onOp
   const ready = claimable(ev).length;
   const left = daysLeft(today);
   return (
-    <button className={`event-chip${ready ? ' ready' : ''}`} onClick={onOpen}>
-      <Icon name="rosette" className="event-chip-icon" />
+    <button className={`event-chip${ready ? ' ready' : ''}`} data-event={theme.id} onClick={onOpen}>
+      <Icon name={theme.art} className="event-chip-icon" />
       <span className="event-chip-text">
         <strong>{theme.name}</strong>
         <small>
