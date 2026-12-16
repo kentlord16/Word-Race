@@ -32,7 +32,7 @@ export const DISTRICTS = [
   { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'] },
   { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'] },
   { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'] },
-  { name: 'Harbour Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
+  { name: 'Harbor Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
   { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'] },
   { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'] },
   { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'] },
