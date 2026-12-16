@@ -25,14 +25,15 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `tutorial_done` | The first-word coaching finishes | — |
 | `game_start` | A tower or race starts | `kind`, `daily` or `challenge` |
 | `game_end` | A tower or race ends | `kind`, `daily`, `solved`, `powers` |
-| `level_start` | A Tower City level starts (spends a life) | `level` |
+| `level_start` | A Tower City level starts (spends a life unless unlimited lives are running) | `level`, `streak` |
+| `star_chest` | A star chest opened on the map | `chest`, `coins`, `unlimited_min` |
 | `level_clear` / `level_fail` | A level ends | `level`, `solved`, `stars`, `powers` |
 | `share` | Results shared | `screen` |
 | `spin` | Daily or bonus spin claimed | `coins`, `xp`, `bonus` |
 | `mission_claim` | A daily mission (or the all-done bonus) claimed | `mission` |
 | `event_claim` | A weekly-event milestone claimed | `milestone`, `prize` |
 | `gift_send` / `gift_collect` | A gift-a-life link shared / collected | — |
-| `shop_buy` | Something bought with coins | `item`, `coins` |
+| `shop_buy` | Something bought with coins (`item` includes `unlimited_lives`, `shield`, `mystery`) | `item`, `coins` |
 | `ad_offer` / `ad_reward` | A reward ad was offered / paid out | `placement` (`continue`, `double-coins`, `life`, `bonus-spin`) |
 | `ad_interstitial` | A between-games ad was shown | — |
 | `purchase_attempt` / `purchase_done` | A real-money purchase started / went through | `id` |
@@ -63,7 +64,7 @@ for 2–4 weeks before a full release. The numbers that decide whether the game 
 |---|---|
 | Coins per game, combos, chests, spin prizes | `src/rewards.ts` |
 | XP curve | `src/levels.ts` |
-| Level shapes, twists, stars, lives | `src/campaign.ts` |
+| Level shapes, twists, stars, lives, unlimited lives, hot streak, star chest | `src/campaign.ts` |
 | Weekly event themes and milestones | `src/events.ts` |
 | Daily missions | `src/missions.ts` |
 | Ad frequency (`INTERSTITIAL`) and products | `src/monetize.ts` |

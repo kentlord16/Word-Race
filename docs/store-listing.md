@@ -13,7 +13,7 @@ Build a tower, one word at a time.
 Each floor is a hidden word. Guess it in six tries (seven for the longest words): tiles turn mint for the right letter in the right spot, orange for the right letter in the wrong spot. Solve it and a new floor goes up, one letter longer than the last. Miss, and the whole tower comes tumbling down.
 
 🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak.
-🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level, and clear them in a row to build a hot streak that sweeps letters off your keyboard.
+🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level, and clear them in a row to build a hot streak that sweeps letters off your keyboard. Every 20 stars fills a star chest.
 ⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
 🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
 🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
