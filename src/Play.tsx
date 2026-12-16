@@ -722,7 +722,7 @@ export function Play(props: Props) {
         )}
       </section>
 
-      <div className="subbar">
+      <div className={`subbar${oneShot ? ' solo' : ''}`}>
         <div className="powers" role="group" aria-label="Power-ups, one of each per game" hidden={props.noPowers}>
           {POWER_UPS.map((p) => {
             const used = powers.includes(p.id);

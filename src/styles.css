@@ -813,6 +813,10 @@ button {
   font-size: 0.95rem;
 }
 
+.subbar.solo {
+  justify-content: center;
+}
+
 .skip {
   display: flex;
   align-items: center;
@@ -3513,7 +3517,7 @@ button.coin-pill {
   padding: 1.6rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
   width: calc(100% + 2.5rem);
   /* Fades in over the first rem, then solid, so nothing shows through behind the mission line. */
-  background: linear-gradient(180deg, rgba(59, 26, 163, 0), rgba(59, 26, 163, 0.97) 1.3rem);
+  background: linear-gradient(180deg, rgba(59, 26, 163, 0), rgb(59, 26, 163) 1.3rem);
 }
 
 .actions.sticky .btn {
