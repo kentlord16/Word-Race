@@ -37,7 +37,7 @@ import {
   streakSaveOffer,
   WELCOME_BACK_COINS,
 } from './rewards';
-import { LEVEL_COUNT, LIFE_COINS, LIFE_PRICE, MAX_LIVES, addLife, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
+import { LEVEL_COUNT, LIFE_COINS, LIFE_PRICE, MAX_LIVES, addLife, districtOf, livesNow, levelCoins, levelFor, spendLife, starsFor } from './campaign';
 import { City } from './screens/City';
 import { addRival } from './rivals';
 import { styleOf, TOWER_STYLES } from './towerStyles';
@@ -553,6 +553,7 @@ export function App() {
         guessCap={lv?.guessCap}
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
+        skyFrom={lv ? districtOf(lv.n).dusk : undefined}
         onContinue={climb && !dailyTower && !screen.challenge ? () => showRewarded('continue') : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}

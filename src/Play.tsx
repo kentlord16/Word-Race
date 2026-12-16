@@ -91,6 +91,8 @@ interface Props {
   noPowers?: boolean;
   /** A label for the board info line, e.g. "Level 12". */
   levelLabel?: string;
+  /** Time of day the climb starts at, 0 (morning) to 1 (night): Tower City districts each have their own. */
+  skyFrom?: number;
   /** Offer to carry on after the tower falls (watch an ad); once per climb. Resolves true if earned. */
   onContinue?: () => Promise<boolean>;
   /** Brand-new player: coach them through the first word. */
@@ -527,7 +529,9 @@ export function Play(props: Props) {
   const comboNow = comboFor(run);
   const lostCombo = (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
   // How high the climb is, 0 to 1, for the sky behind a tower.
-  const altitude = tower ? (goal ? Math.min(1, solvedCount / goal) : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length) : 0;
+  const climbed = goal ? Math.min(1, solvedCount / goal) : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length;
+  const skyFrom = props.skyFrom ?? 0;
+  const altitude = tower ? skyFrom + (1 - skyFrom) * climbed : 0;
   const showGo = timed && count === 0 && total - left < GO_FLASH;
   const label = tower ? (solvedCount === 1 ? 'floor' : 'floors') : 'solved';
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);

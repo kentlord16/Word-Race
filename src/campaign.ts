@@ -28,19 +28,20 @@ export const TWISTS: Record<Twist, { icon: string; art: ArtName | null; name: st
 
 /**
  * Each district: its banner colors (`sky`), the softer wash behind its stretch of the map (`wash`, picked to sit well
- * on violet) and, for some, its own scenery (`props`) beside the path.
+ * on violet), the time of day its levels start at (`dusk`, 0 morning to 1 night) and, for some, its own scenery
+ * (`props`) beside the path.
  */
 export const DISTRICTS = [
-  { name: 'Sandbox Square', art: 'beachball' as ArtName, icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'], wash: ['#4aa3ff', '#7f5cff'] },
-  { name: 'Brick Lane', art: 'bricks' as ArtName, icon: '🧱', sky: ['#ff9a6b', '#a44be0'], wash: ['#ff7a59', '#c04bd6'] },
-  { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'], wash: ['#22c98a', '#5b6cf0'], props: ['tulip', 'tree', 'leaf', 'tulip', 'pine'] as ArtName[] },
-  { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'], wash: ['#56c8ff', '#4a6cf0'], props: ['city', 'cloud', 'tree', 'city', 'cloud'] as ArtName[] },
-  { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'], wash: ['#ff3fc8', '#7a2bd6'], props: ['moon', 'city', 'sparkle', 'lantern', 'city'] as ArtName[] },
-  { name: 'Harbor Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'], wash: ['#14c8c0', '#2a4cc8'], props: ['anchor', 'cloud', 'lantern', 'anchor', 'cloud'] as ArtName[] },
-  { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'], wash: ['#2fd67a', '#16a8a0'], props: ['leaf', 'tree', 'cloud', 'tulip', 'pine'] as ArtName[] },
-  { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'], wash: ['#d8dcff', '#8fa0ff'], props: ['cloud', 'sparkle', 'cloud', 'moon', 'cloud'] as ArtName[] },
-  { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'], wash: ['#120a50', '#05082a'], props: ['sparkle', 'moon', 'star', 'sparkle', 'cloud'] as ArtName[] },
-  { name: 'Golden Summit', art: 'crown' as ArtName, icon: '👑', sky: ['#ffd34d', '#b8860b'], wash: ['#ffb02e', '#ff6a8a'], props: ['crown', 'peak', 'coins-pile', 'sparkle', 'peak'] as ArtName[] },
+  { name: 'Sandbox Square', art: 'beachball' as ArtName, icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'], wash: ['#4aa3ff', '#7f5cff'], dusk: 0 },
+  { name: 'Brick Lane', art: 'bricks' as ArtName, icon: '🧱', sky: ['#ff9a6b', '#a44be0'], wash: ['#ff7a59', '#c04bd6'], dusk: 0.25 },
+  { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'], wash: ['#22c98a', '#5b6cf0'], props: ['tulip', 'tree', 'leaf', 'tulip', 'pine'] as ArtName[], dusk: 0 },
+  { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'], wash: ['#56c8ff', '#4a6cf0'], props: ['city', 'cloud', 'tree', 'city', 'cloud'] as ArtName[], dusk: 0.1 },
+  { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'], wash: ['#ff3fc8', '#7a2bd6'], props: ['moon', 'city', 'sparkle', 'lantern', 'city'] as ArtName[], dusk: 0.72 },
+  { name: 'Harbor Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'], wash: ['#14c8c0', '#2a4cc8'], props: ['anchor', 'cloud', 'lantern', 'anchor', 'cloud'] as ArtName[], dusk: 0.45 },
+  { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'], wash: ['#2fd67a', '#16a8a0'], props: ['leaf', 'tree', 'cloud', 'tulip', 'pine'] as ArtName[], dusk: 0 },
+  { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'], wash: ['#d8dcff', '#8fa0ff'], props: ['cloud', 'sparkle', 'cloud', 'moon', 'cloud'] as ArtName[], dusk: 0.15 },
+  { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'], wash: ['#120a50', '#05082a'], props: ['sparkle', 'moon', 'star', 'sparkle', 'cloud'] as ArtName[], dusk: 0.8 },
+  { name: 'Golden Summit', art: 'crown' as ArtName, icon: '👑', sky: ['#ffd34d', '#b8860b'], wash: ['#ffb02e', '#ff6a8a'], props: ['crown', 'peak', 'coins-pile', 'sparkle', 'peak'] as ArtName[], dusk: 0.38 },
 ];
 export const LEVELS_PER_DISTRICT = 25;
 
