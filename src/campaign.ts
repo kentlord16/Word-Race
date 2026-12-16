@@ -188,6 +188,9 @@ export const unlimitedAfterBuy = (until: number | undefined, now: number, ms = U
 
 export const STAR_CHEST = 20;
 
+/** All the stars on the map. */
+export const starTotal = (stars: Record<number, number>) => Object.values(stars).reduce((a, b) => a + b, 0);
+
 /**
  * The star chest after `opened` chests: stars in the one filling now (up to STAR_CHEST)
  * and how many full ones are waiting. Stars only ever go up, so a chest never empties.

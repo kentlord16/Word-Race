@@ -24,7 +24,7 @@ import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
-import { LEVELS_PER_DISTRICT, LEVEL_COUNT, districtOf, hotTier } from '../campaign';
+import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
 
 export interface DoneProps {
@@ -70,6 +70,8 @@ export interface DoneProps {
   againLives?: 1 | '∞';
   /** Tower City hot streak after this level, and the streak this level lost (0 if none). */
   hot?: { streak: number; lost: number };
+  /** Map stars before and after this level, and star chests opened: new stars fill the chest. */
+  chest?: { before: number; after: number; opened: number };
   onAgain: () => void;
   onHome: () => void;
 }
@@ -222,6 +224,7 @@ export function Done(props: DoneProps) {
       </p>
       {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
       {props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
+      {props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
       {result.daily && (
         <p className="daily-tag">
           Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
@@ -648,6 +651,30 @@ function HotLine({ streak, lost }: { streak: number; lost: number }) {
         </b>
         <small>Next level: {text.detail}</small>
         <small className="hot-next">{text.next}</small>
+      </span>
+    </p>
+  );
+}
+
+/** New stars drop into the star chest: its bar fills as they land, and it says when the chest is full. */
+function ChestLine({ before, after, opened }: { before: number; after: number; opened: number }) {
+  const from = starChest(before, opened);
+  const to = starChest(after, opened);
+  const [fill, setFill] = useState(from.ready ? STAR_CHEST : from.stars);
+  useEffect(() => {
+    const t = setTimeout(() => setFill(to.stars), 1900);
+    return () => clearTimeout(t);
+  }, [to.stars]);
+  const full = to.ready > 0;
+  return (
+    <p className={`chest-line${full ? ' full' : ''}`}>
+      <Icon name="chest-star" />
+      <span className="chest-line-text">
+        <b>{full ? 'Star chest full!' : `+${after - before} toward the star chest`}</b>
+        <span className="chest-line-bar" aria-hidden="true">
+          <i style={{ transform: `scaleX(${fill / STAR_CHEST})` }} />
+        </span>
+        <small>{full ? 'Open it on the map' : `${to.stars} of ${STAR_CHEST} stars`}</small>
       </span>
     </p>
   );

@@ -55,6 +55,7 @@ import {
   UNLIMITED_PRICE,
   starChest,
   starChestPrize,
+  starTotal,
   unlimitedAfterBuy,
   unlimitedLives,
 } from './campaign';
@@ -99,7 +100,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean }
   | { name: 'city' }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number } }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -354,8 +355,7 @@ export function App() {
   /** Open the next full star chest on the map; returns what was inside, or null if none is full. */
   function openStarChest() {
     const k = saved.city.chests ?? 0;
-    const total = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
-    if (!starChest(total, k).ready) return null;
+    if (!starChest(starTotal(saved.city.stars), k).ready) return null;
     const prize = starChestPrize(k);
     track('star_chest', { chest: k + 1, coins: prize.coins, unlimited_min: prize.unlimitedMin });
     setSaved((s) =>
@@ -511,7 +511,10 @@ export function App() {
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, ...(levelN && { hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake } }) });
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, ...(levelN && {
+        hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake },
+        chest: { before: starTotal(saved.city.stars), after: starTotal(next.city.stars), opened: saved.city.chests ?? 0 },
+      }) });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)
