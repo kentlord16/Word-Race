@@ -42,10 +42,10 @@ export const SLICE = 360 / WHEEL.length;
 
 export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (coins: number, xp: number) => void; onClose: () => void }) {
   const card = useRef<HTMLDivElement>(null);
-  useFocusTrap(card);
   const [turn, setTurn] = useState(0);
   const [prize, setPrize] = useState<number | null>(null);
   const [spinning, setSpinning] = useState(false);
+  useFocusTrap(card, true, spinning ? undefined : onClose);
   const bonus = spinBonusFor(streak);
 
   function spin() {

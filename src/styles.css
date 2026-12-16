@@ -4714,16 +4714,22 @@ button.coin-pill {
   gap: 0.2rem;
 }
 
+.level-floors {
+  margin-top: 0.3rem;
+}
+
 .level-floors i {
   display: grid;
   place-items: center;
   width: calc(1.3rem + var(--w) * 1.2rem);
-  height: 1.3rem;
-  border-radius: 0.4rem;
-  background: rgba(255, 255, 255, 0.2);
-  font-size: 0.75rem;
+  height: 1.4rem;
+  border-radius: 0.45rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c));
+  box-shadow: 0 3px 0 var(--lip);
+  color: var(--ink);
+  font-size: 0.78rem;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .muted.small {

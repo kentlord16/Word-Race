@@ -235,8 +235,8 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
 
 function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; onClose: () => void }) {
   const card = useRef<HTMLDivElement>(null);
-  useFocusTrap(card);
   const shaking = prize === 'shaking';
+  useFocusTrap(card, true, shaking ? undefined : onClose);
   const theme = !shaking && prize.kind === 'theme' ? THEMES.find((t) => t.id === prize.id) : undefined;
   return (
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="mystery-title">

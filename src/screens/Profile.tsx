@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useFocusTrap } from '../useFocusTrap';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
@@ -267,13 +267,8 @@ export function Transfer() {
 /** Sound, vibration and the rest, kept out of the way of the profile itself. */
 function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProps, 'tabs'> & { onClose: () => void }) {
   const card = useRef<HTMLDivElement>(null);
-  useFocusTrap(card);
+  useFocusTrap(card, true, onClose);
   const [restoring, setRestoring] = useState<'busy' | string | null>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
   const toggles: { key: 'hardMode' | 'sound' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
     { key: 'sound', name: 'Sound' },
     { key: 'haptics', name: 'Vibration', help: 'On phones that support it.' },

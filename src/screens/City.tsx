@@ -15,6 +15,7 @@ import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
 import { Icon } from '../Icon';
+import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 
 /** The highest level you can play: one past the furthest cleared. */
@@ -187,8 +188,9 @@ interface LevelSheetProps {
 /** A level's details, and the Play button (or how to get a life). */
 export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClose }: LevelSheetProps) {
   const card = useRef<HTMLDivElement>(null);
-  useFocusTrap(card);
+  useFocusTrap(card, true, onClose);
   const level = levelFor(n);
+  const palette = styleOf(saved.towerStyle);
   const stars = saved.city.stars[n] ?? 0;
   const { lives, nextAt } = livesNow(saved.city, now);
   const d = DISTRICTS[level.district % DISTRICTS.length];
@@ -206,11 +208,15 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
           ))}
         </span>
         <div className="level-floors" aria-label={`${level.lengths.length} floors: ${level.lengths.join(', ')} letters`}>
-          {[...level.lengths].reverse().map((len, i) => (
-            <i key={i} style={{ '--w': len } as CSSProperties}>
-              {len}
-            </i>
-          ))}
+          {[...level.lengths].reverse().map((len, i) => {
+            // Built in your tower style, bottom floor first.
+            const k = (level.lengths.length - 1 - i) % palette.bricks.length;
+            return (
+              <i key={i} style={{ '--w': len, '--c': palette.bricks[k], '--lip': palette.lips[k] } as CSSProperties}>
+                {len}
+              </i>
+            );
+          })}
         </div>
         <p className="muted">
           {level.lengths.length} floors · {Math.min(...level.lengths)}–{Math.max(...level.lengths)} letters
@@ -277,10 +283,10 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
       </button>
       <small aria-live="polite">{note ||
           (sentToday ? (
-            'Sent today · send more, the coins are once a day'
+            'Sent today · send as many as you like'
           ) : (
             <>
-              +{GIFT_SEND_COINS} <Icon name="coin" /> for your first gift each day
+              +{GIFT_SEND_COINS} <Icon name="coin" /> once a day
             </>
           ))}</small>
     </div>
