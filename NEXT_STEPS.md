@@ -49,32 +49,11 @@ share picture, hard mode, month calendar, guess chart, welcome-back gift, first-
 **Idea for soft launch:** test sending brand-new players to Tower City level 1 first instead of the daily tower
 (a 3-to-9 climb that ends on one miss is a hard first game). Compare day-1 retention.
 
-## Launch checklist — needs the owner
+## Owner checklist
 
-These need accounts in your name; everything in code is ready to switch on.
-
-1. **Apple Developer Program** ($99/yr) and **Google Play Console** ($25 once). Then:
-   - Pick the real app id (now `app.wordtower` in `capacitor.config.ts`; must match both stores and the native
-     projects: Xcode bundle id, `android/app/build.gradle` applicationId).
-   - Build and run on devices: `npm run ios` (Mac + Xcode) / `npm run android` (Android Studio). These native builds
-     have **not** been compiled yet (no Xcode/Android SDK in the cloud session) — expect small fixes on first build.
-2. **AdMob account:** create the two apps and four ad units (rewarded + interstitial, iOS + Android). Put the ids in
-   `src/config.ts` (set `testing: false`), the app ids in `android/app/src/main/AndroidManifest.xml` and
-   `ios/App/App/Info.plist`, and fill AdMob's privacy & messaging (consent form) settings.
-3. **In-app purchases:** create the products listed in `docs/store-listing.md` in both stores. Recommended: RevenueCat
-   (`@revenuecat/purchases-capacitor`) — implement `setStore(...)` in `src/native.ts` (the `Store` interface in
-   `src/monetize.ts`), and keep `grantProduct` in `App.tsx` as the single place rewards are granted. Restore purchases
-   for `remove_ads`/`starter_pack`, and set `clubUntil` from the subscription's expiry.
-4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
-5. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
-6. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
-   until this is done a friend who has the app collects a gifted life in their *browser's* save, not the app's.
-   To have them open the installed app instead, move the site to its own domain and set up Universal Links
-   (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
-   `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.
-7. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
-   soft-launch plan — and Crashlytics), and later Auth + Firestore for
-   accounts/leaderboards.
+Everything that needs the owner's accounts (Apple / Google developer accounts, AdMob, in-app purchases, privacy
+policy details, domain and app links, analytics service, repo rename) is archived in `docs/owner-checklist.md`.
+Don't start those without the owner.
 
 ## Backlog (highest value first)
 
