@@ -150,7 +150,7 @@ export function Done(props: DoneProps) {
   const [card, setCard] = useState<Blob | null>(null);
   useEffect(() => {
     let live = true;
-    shareCard(result, { streak: dailyTower ? streak : 0, name: name.trim(), palette: props.towerStyle })
+    shareCard(result, { streak: dailyTower ? streak : 0, hot: top ? props.hot?.streak : 0, name: name.trim(), palette: props.towerStyle })
       .then((b) => live && setCard(b))
       .catch(() => {});
     return () => {

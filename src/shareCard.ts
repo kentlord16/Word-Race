@@ -82,7 +82,10 @@ function drawFallen(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: nu
   ctx.restore();
 }
 
-export async function shareCard(result: Result, opts: { streak?: number; name?: string; palette?: { bricks: string[]; lips: string[] } } = {}): Promise<Blob | null> {
+export async function shareCard(
+  result: Result,
+  opts: { streak?: number; hot?: number; name?: string; palette?: { bricks: string[]; lips: string[] } } = {},
+): Promise<Blob | null> {
   const BRICKS = opts.palette?.bricks ?? DEFAULT_BRICKS;
   const LIPS = opts.palette?.lips ?? DEFAULT_LIPS;
   try {
@@ -226,8 +229,10 @@ export async function shareCard(result: Result, opts: { streak?: number; name?: 
   }
 
   // Footer.
-  const streak = !!opts.streak && opts.streak > 1;
-  const footer = [streak ? `${opts.streak}-day streak` : '', opts.name ? `by ${opts.name}` : ''].filter(Boolean).join('  ·  ');
+  // A daily streak, or a Tower City hot streak, gets the flame.
+  const flameText = opts.streak && opts.streak > 1 ? `${opts.streak}-day streak` : opts.hot && opts.hot > 1 ? `${opts.hot} levels in a row` : '';
+  const streak = !!flameText;
+  const footer = [flameText, opts.name ? `by ${opts.name}` : ''].filter(Boolean).join('  ·  ');
   if (footer) {
     ctx.font = `600 40px ${FONT}`;
     const icon = streak && flame ? 56 : 0;
