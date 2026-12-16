@@ -503,7 +503,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
       : tower && (floors > 0 || tower.guesses.length > 0)
         ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
-        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · bonus floor ${bonusFloorFor(today) + 1}`;
+        : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · bonus\u00a0floor\u00a0${bonusFloorFor(today) + 1}`;
 
   return (
     <section className={`daily-tower${tower?.done ? ' done' : ''}`} aria-labelledby="daily-tower-title">
