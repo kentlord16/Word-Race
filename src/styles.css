@@ -750,6 +750,17 @@ button {
   font-weight: 600;
   text-transform: uppercase;
   box-shadow: 0 3px 0 var(--white-lip);
+  /* Clearing for a new word is quick... */
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* ...while a new colour waits for the tiles to flip. */
+.key.hit,
+.key.near,
+.key.miss {
   transition:
     background 0.2s 0.35s,
     color 0.2s 0.35s,

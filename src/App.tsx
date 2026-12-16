@@ -116,6 +116,13 @@ async function restoreInto(setSaved: (f: (s: Saved) => Saved) => void): Promise<
   return ids.length ? 'Your purchases are restored.' : 'No past purchases on this account.';
 }
 
+/** History as it stood before a day was played (to see the streak that day ended). */
+function withoutDay(history: Saved['history'], day: number): Saved['history'] {
+  const rest = { ...history };
+  delete rest[day];
+  return rest;
+}
+
 /** Ads between games are off for anyone who bought them away or is in the Tower Club. */
 const hasNoAds = (s: Saved) => s.noAds || s.clubUntil > Date.now();
 
@@ -544,6 +551,7 @@ export function App() {
         nextBadge={nextBadge}
         nextBadgeValue={nextBadge?.value(progressOf(saved)) ?? 0}
         streak={streakOf(saved.history, today)}
+        lostStreak={result.daily && result.kind === 'tower' ? streakOf(withoutDay(saved.history, result.daily), result.daily) : 0}
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
         againCostsLife={!!result.level}

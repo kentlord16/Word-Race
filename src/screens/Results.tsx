@@ -47,6 +47,8 @@ export interface DoneProps {
   nextBadgeValue: number;
   name: string;
   onName: (name: string) => void;
+  /** The daily streak this fallen tower ended (0 if there wasn't one). */
+  lostStreak: number;
   onShared: () => Badge[];
   /** Watch an ad to double this game's coins; resolves true when granted. */
   onDouble?: () => Promise<boolean>;
@@ -235,7 +237,9 @@ export function Done(props: DoneProps) {
               : 'Streak started — come back tomorrow!'
             : props.shielded
               ? `Shield used — your ${streak}-day streak is safe!`
-              : 'Streak reset. A new tower goes up tomorrow.'}
+              : props.lostStreak > 0
+                ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
+                : 'Reach the top tomorrow to start a streak.'}
         </p>
       )}
 
