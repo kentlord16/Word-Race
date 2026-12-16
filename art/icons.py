@@ -1189,11 +1189,29 @@ def palette():
             x, z = 0.72 + (x - 0.72) * k2, -0.5 + (z + 0.5) * k2
         pts.append((x, z))
     board = slab("board", chaikin(pts, 1), 0.16, candy("#ffe3b8", rough=0.4, coat=0.5), edge=0.06, segs=5)
+    # A real thumb hole, cut through the board.
+    cutter = cylinder("hole", 0.15, 1.0, candy("#000000"), loc=(0.5, 0, -0.38), rot=(math.pi / 2, 0, 0), edge=0)
+    cutter.hide_render = True
+    cut = board.modifiers.new("hole", "BOOLEAN")
+    cut.operation = "DIFFERENCE"
+    cut.object = cutter
+    board.modifiers.move(len(board.modifiers) - 1, 0)
     blobs = []
     for i, (c, x, z) in enumerate([("#ff5fa2", -0.62, 0.12), ("#ffd84d", -0.28, 0.46), ("#2be0ae", 0.18, 0.5), ("#4f8bff", 0.58, 0.22), ("#9b6bff", -0.46, -0.36), ("#ff8a3d", 0.02, -0.1)]):
         blobs.append(sphere(f"blob{i}", 0.2, candy(c, rough=0.15, coat=1.0), loc=(x, -0.1, z), scale=(1.0, 0.55, 0.85)))
     outline(board, 0.035)
-    group([board, *blobs], rot=FACE)
+    # A brush resting across the lower right, its tip dipped in pink.
+    handle = cylinder("brush", 0.055, 1.1, candy("#7b3fe4", rough=0.3, coat=0.8), edge=0.02)
+    ferrule = cylinder("ferrule", 0.07, 0.2, silver(), loc=(0, 0, 0.62), edge=0.02)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=0.075, radius2=0.0, depth=0.32)
+    tip = from_bm("tip", bm, candy("#ff5fa2", rough=0.3, coat=0.6))
+    tip.location = (0, 0, 0.86)
+    smooth(tip)
+    for o in (handle, ferrule, tip):
+        outline(o, 0.02)
+    brush = empty("brushpivot", [handle, ferrule, tip], loc=(0.35, -0.24, -0.2), rot=(0, 52, 0))
+    group([board, *blobs, cutter, brush], rot=FACE)
 
 
 
