@@ -39,7 +39,16 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Latest round: Tower City (500 levels, stars, lives, breathers and bosses), reward ads and a between-games ad with a
+Latest round (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
+(`art/`, see `art/README.md`; 61 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
+that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
+Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
+version); Restore purchases in the Shop too; a featured starter-pack card and coin packs in a row; weekly events
+with their own icons and colours; a crash screen instead of a blank page; Escape closes every dialog; portrait lock
+and light status bar on phones; the iOS privacy manifest.
+
+Before that: Tower City (500 levels, stars, lives, breathers and bosses), reward ads and a between-games ad with a
 test provider, purchases layer (store not connected), local analytics, native iOS/Android projects (Capacitor),
 local reminders, progress transfer codes, privacy policy draft, store listing and screenshots, weekly event track,
 gift-a-life links, rivals, tower styles, an accessibility pass (axe clean), and three code-review rounds with every
