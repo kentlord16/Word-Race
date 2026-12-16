@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planReminders } from './reminders';
+import { planReminders, reminderAskDue, REMINDER_ASK } from './reminders';
 import { load } from './store';
 import { dailyNumber } from './game';
 
@@ -28,5 +28,23 @@ describe('reminders', () => {
     expect(ids).toEqual([1, 2, 3]);
     const full = planReminders(s, noon).find((r) => r.id === 3)!;
     expect(full.at).toBe(noon + 60_000 + 20 * 60_000);
+  });
+});
+
+describe('asking about reminders', () => {
+  const ok = { permission: 'prompt', enabled: true, asks: 0, lastDay: 0, today: 30 };
+  it('asks before the system prompt has been used', () => {
+    expect(reminderAskDue(ok)).toBe(true);
+  });
+  it('never asks once the system has an answer, or with reminders off', () => {
+    expect(reminderAskDue({ ...ok, permission: 'granted' })).toBe(false);
+    expect(reminderAskDue({ ...ok, permission: 'denied' })).toBe(false);
+    expect(reminderAskDue({ ...ok, permission: 'unavailable' })).toBe(false);
+    expect(reminderAskDue({ ...ok, enabled: false })).toBe(false);
+  });
+  it('asks again only after a week, and at most twice', () => {
+    expect(reminderAskDue({ ...ok, asks: 1, lastDay: 30 - REMINDER_ASK.gapDays + 1 })).toBe(false);
+    expect(reminderAskDue({ ...ok, asks: 1, lastDay: 30 - REMINDER_ASK.gapDays })).toBe(true);
+    expect(reminderAskDue({ ...ok, asks: REMINDER_ASK.maxAsks })).toBe(false);
   });
 });

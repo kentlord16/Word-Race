@@ -5891,3 +5891,41 @@ button.coin-pill {
 .streak-line.saved {
   animation: badge-in 0.55s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
+
+.reminder-buttons {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+}
+
+.reminder-buttons .btn.link {
+  width: auto;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+.reminder-ask .claim {
+  animation: none;
+}
+
+@media (max-width: 370px) {
+  .streak-save {
+    flex-wrap: wrap;
+  }
+
+  .streak-save > div {
+    flex: 1 1 calc(100% - 3.5rem);
+  }
+
+  .streak-save > .claim,
+  .streak-save > .reminder-buttons {
+    margin-left: auto;
+  }
+
+  .reminder-buttons {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}

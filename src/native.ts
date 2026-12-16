@@ -151,9 +151,33 @@ export async function openStorePage() {
   }
 }
 
-let permissionAsked = false;
+export type NotifPermission = 'granted' | 'denied' | 'prompt' | 'unavailable';
 
-/** Replace the scheduled reminders with these (asks for permission the first time). */
+/** Whether reminder notifications may be shown ('prompt': not asked yet). */
+export async function notificationPermission(): Promise<NotifPermission> {
+  if (!isNative()) return 'unavailable';
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.checkPermissions();
+    return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** Show the system's notification prompt (only ever after the player said yes in the game's own card). */
+export async function askNotificationPermission(): Promise<NotifPermission> {
+  if (!isNative()) return 'unavailable';
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.requestPermissions();
+    return display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** Replace the scheduled reminders with these (never asks for permission itself). */
 export async function scheduleReminders(reminders: Reminder[], enabled: boolean) {
   if (!isNative()) return;
   const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -161,11 +185,7 @@ export async function scheduleReminders(reminders: Reminder[], enabled: boolean)
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
     if (!enabled) return;
-    let { display } = await LocalNotifications.checkPermissions();
-    if (display === 'prompt' && !permissionAsked) {
-      permissionAsked = true;
-      display = (await LocalNotifications.requestPermissions()).display;
-    }
+    const { display } = await LocalNotifications.checkPermissions();
     if (display !== 'granted') return;
     const now = Date.now();
     await LocalNotifications.schedule({

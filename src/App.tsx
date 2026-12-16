@@ -42,8 +42,8 @@ import { addRival } from './rivals';
 import { styleOf } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
-import { isNative, requestReview, scheduleReminders, shareBase, shareLink } from './native';
-import { planReminders } from './reminders';
+import { type NotifPermission, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
+import { planReminders, reminderAskDue } from './reminders';
 import {
   type Product,
   CLUB_MONTH,
@@ -199,12 +199,19 @@ export function App() {
     return () => clearTimeout(t);
   }, [saved]);
 
+  // Whether reminders may notify (native only); checked again on coming back, in case it changed in Settings.
+  const [notif, setNotif] = useState<NotifPermission>('unavailable');
+  useEffect(() => {
+    void notificationPermission().then(setNotif);
+  }, []);
+
   // Coming back to an open app on a new day counts as being seen that day.
   useEffect(() => {
     const onShow = () => {
       if (document.hidden) return;
       const d = dailyNumber();
       setSaved((s) => (s.lastSeen < d ? { ...s, lastSeen: d } : s));
+      void notificationPermission().then(setNotif);
     };
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
@@ -480,6 +487,19 @@ export function App() {
     return true;
   }
 
+  /** The player answered the game's own "remind me?" card; a yes brings up the system prompt. */
+  async function answerReminders(yes: boolean) {
+    track('reminder_ask', { yes });
+    setSaved((s) => ({ ...s, reminderAsks: s.reminderAsks + 1, reminderAskDay: today }));
+    if (yes) setNotif(await askNotificationPermission());
+  }
+
+  /** Settings: turning reminders on asks the system, if it hasn't been asked yet. */
+  function changeSetting(patch: Partial<Saved>) {
+    update(patch);
+    if (patch.reminders && notif === 'prompt') void askNotificationPermission().then(setNotif);
+  }
+
   /** Count a share; returns any badge it earned. */
   function shared(where: 'results' | 'home' = 'results'): Badge[] {
     track('share', { screen: where });
@@ -582,6 +602,11 @@ export function App() {
         name={saved.name}
         onName={(name) => update({ name })}
         onShared={shared}
+        reminderAsk={
+          result.daily && result.kind === 'tower' && reminderAskDue({ permission: notif, enabled: saved.reminders, asks: saved.reminderAsks, lastDay: saved.reminderAskDay, today })
+            ? answerReminders
+            : undefined
+        }
         missions={missions}
         onClaim={claimMission}
         today={today}
@@ -748,7 +773,8 @@ export function App() {
       <Badges
         saved={saved}
         tabs={tabs}
-        onSetting={(patch) => update(patch)}
+        onSetting={changeSetting}
+        notif={notif}
         onRestore={() => restoreInto(setSaved)}
       />
     );

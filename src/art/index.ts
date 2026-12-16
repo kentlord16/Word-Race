@@ -10,6 +10,7 @@ export type ArtName =
   | 'anchor'
   | 'bag'
   | 'beachball'
+  | 'bell'
   | 'bolt'
   | 'books'
   | 'bricks'

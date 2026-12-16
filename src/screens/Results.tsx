@@ -52,6 +52,8 @@ export interface DoneProps {
   /** How the lost streak can be saved right now, if it can. */
   streakSave?: { via: 'coins'; cost: number } | { via: 'ad' } | null;
   onSaveStreak?: () => Promise<boolean>;
+  /** Offer reminders (the game's own card, before the system prompt); called with the answer. */
+  reminderAsk?: (yes: boolean) => void;
   onShared: () => Badge[];
   /** Watch an ad to double this game's coins; resolves true when granted. */
   onDouble?: () => Promise<boolean>;
@@ -264,6 +266,7 @@ export function Done(props: DoneProps) {
           </button>
         </div>
       )}
+      {dailyTower && props.reminderAsk && !props.streakSave && <ReminderAsk onAnswer={props.reminderAsk} top={top} />}
 
       {challenge && (
         <div className="versus">
@@ -440,6 +443,29 @@ export function AlmostThere({ badge, value }: { badge: Badge; value: number }) {
         </span>
       </div>
     </section>
+  );
+}
+
+/** "Remind me?" — the game's own question, so the phone's one-time prompt comes when it's wanted. */
+function ReminderAsk({ onAnswer, top }: { onAnswer: (yes: boolean) => void; top: boolean }) {
+  return (
+    <div className="streak-save reminder-ask">
+      <span className="streak-save-icon" aria-hidden="true">
+        <Icon name="bell" />
+      </span>
+      <div>
+        <strong>{top ? 'Keep the streak going?' : 'Get back up tomorrow?'}</strong>
+        <small>An evening nudge for each day's tower, and one before a streak runs out.</small>
+      </div>
+      <span className="reminder-buttons">
+        <button className="claim" onClick={() => onAnswer(true)}>
+          Remind me
+        </button>
+        <button className="btn link" onClick={() => onAnswer(false)}>
+          Not now
+        </button>
+      </span>
+    </div>
   );
 }
 

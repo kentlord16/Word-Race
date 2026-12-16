@@ -1743,6 +1743,29 @@ def sun():
     group([core, *rays], rot=FACE)
 
 
+@icon
+def bell():
+    """Reminders: a glossy gold bell with a clapper, tipped as if ringing."""
+    body = lathe(
+        "bell",
+        [(0.0, 0.92), (0.2, 0.9), (0.36, 0.82), (0.46, 0.6), (0.52, 0.3), (0.6, 0.0), (0.74, -0.32), (0.9, -0.5), (0.92, -0.58), (0.86, -0.62), (0.0, -0.62)],
+        gradient("bl", "#e97a00", "#ffcf33", axis="Z", lo=-0.7, hi=0.9, rough=0.18, coat=0.95),
+    )
+    bevel(body, 0.03, 3, 30)
+    outline(body, 0.035)
+    knob = sphere("knob", 0.14, gradient("kn", "#e97a00", "#ffcf33", axis="Z", lo=-0.15, hi=0.15, rough=0.2, coat=0.9), loc=(0, 0, 1.0))
+    outline(knob, 0.025)
+    clapper = sphere("clapper", 0.17, candy("#ff5fa2", rough=0.2, coat=0.9), loc=(0.12, 0, -0.74))
+    outline(clapper, 0.025)
+    # Two little motion arcs on either side.
+    arcs = []
+    for side in (-1, 1):
+        a = torus(f"arc{side}", 1.12, 0.055, candy("#fff7ec", rough=0.25, coat=0.8, emit=0.2), loc=(0, 0, 0.18), rot=(math.pi / 2, math.radians(25 if side > 0 else -155), 0), arc=math.radians(50))
+        outline(a, 0.02)
+        arcs.append(a)
+    group([body, knob, clapper, *arcs], rot=(-12, 14, 8))
+
+
 def main(names):
     out = os.path.join(ROOT, "renders")
     os.makedirs(out, exist_ok=True)

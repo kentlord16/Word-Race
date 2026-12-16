@@ -26,6 +26,7 @@ export type Event =
   | 'app_crash'
   | 'review_prompt'
   | 'streak_saved'
+  | 'reminder_ask'
   | 'tutorial_done'
   | 'share'
   | 'shop_buy';

@@ -47,3 +47,13 @@ export function planReminders(saved: Saved, now: number): Reminder[] {
   }
   return out;
 }
+
+/**
+ * The game's own "remind me?" card comes before the system prompt (which can
+ * only be shown once): after a daily tower, at most twice, a week apart.
+ */
+export const REMINDER_ASK = { maxAsks: 2, gapDays: 7 };
+
+export function reminderAskDue(o: { permission: string; enabled: boolean; asks: number; lastDay: number; today: number }): boolean {
+  return o.permission === 'prompt' && o.enabled && o.asks < REMINDER_ASK.maxAsks && o.today - o.lastDay >= REMINDER_ASK.gapDays;
+}

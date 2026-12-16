@@ -8,7 +8,7 @@ import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon } from '../Icon';
-import { canRate, openStorePage } from '../native';
+import { type NotifPermission, canRate, openStorePage } from '../native';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
   const lv = levelOf(saved.xp);
@@ -91,9 +91,11 @@ export interface BadgesProps {
   onSetting: (patch: Partial<Saved>) => void;
   /** Ask the store for past purchases; resolves to a line to show the player. */
   onRestore: () => Promise<string>;
+  /** Whether the phone lets reminders notify. */
+  notif?: NotifPermission;
 }
 
-export function Badges({ saved, tabs, onSetting, onRestore }: BadgesProps) {
+export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps) {
   const progress = progressOf(saved);
   const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
   const [settings, setSettings] = useState(false);
@@ -112,7 +114,7 @@ export function Badges({ saved, tabs, onSetting, onRestore }: BadgesProps) {
           </svg>
         </button>
       </header>
-      {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} onClose={() => setSettings(false)} />}
+      {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} notif={notif} onClose={() => setSettings(false)} />}
       <ProfileSummary saved={saved} />
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
@@ -270,7 +272,7 @@ export function Transfer() {
 }
 
 /** Sound, vibration and the rest, kept out of the way of the profile itself. */
-function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProps, 'tabs'> & { onClose: () => void }) {
+function SettingsSheet({ saved, onSetting, onRestore, notif, onClose }: Omit<BadgesProps, 'tabs'> & { onClose: () => void }) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const [restoring, setRestoring] = useState<'busy' | string | null>(null);
@@ -278,7 +280,11 @@ function SettingsSheet({ saved, onSetting, onRestore, onClose }: Omit<BadgesProp
   const toggles: { key: 'hardMode' | 'sound' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
     { key: 'sound', name: 'Sound' },
     { key: 'haptics', name: 'Vibration', help: 'On phones that support it.' },
-    { key: 'reminders', name: 'Reminders', help: 'Daily tower and streak nudges.' },
+    {
+      key: 'reminders',
+      name: 'Reminders',
+      help: saved.reminders && notif === 'denied' ? "Notifications are off for Word Tower: turn them on in your phone's Settings." : 'Daily tower and streak nudges.',
+    },
     { key: 'hardMode', name: 'Hard mode', help: 'Revealed letters must be used. +25% XP.' },
   ];
   return (
