@@ -7,7 +7,7 @@ import { levelOf } from '../levels';
 import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf } from './shared';
 import { type Rivals, rivalList } from '../rivals';
-import { Icon } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
@@ -142,7 +142,7 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps
                   <small>{b.desc}</small>
                   {day ? (
                     <span className="badge-date">
-                      ✓ {dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      <Check /> {dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </span>
                   ) : b.target > 1 ? (
                     <span className="badge-progress" aria-label={`${value} of ${b.target}`}>
@@ -210,7 +210,7 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
           const cls = r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
           return (
             <span key={i} className={`mday ${cls}${day === today ? ' today' : ''}`} title={r ? (r.top ? 'Top' : r.shielded ? 'Shielded' : `${r.floors} floors`) : undefined}>
-              {r?.top ? '✓' : r?.shielded ? <Icon name="shield" /> : r ? r.floors : d}
+              {r?.top ? <Check /> : r?.shielded ? <Icon name="shield" /> : r ? r.floors : d}
             </span>
           );
         })}

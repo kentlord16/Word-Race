@@ -3,7 +3,7 @@ import { type Kind, bestStreakOf } from '../game';
 import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
-import { Icon } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
@@ -80,6 +80,7 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
           const def = defOf(m.id);
           const finished = isDone(state, i);
           const claimed = state.claimed[i];
+          const got = Math.min(state.progress[i] ?? 0, m.goal);
           return (
             <li key={m.id} className={`${finished ? 'complete' : ''}${claimed ? ' claimed' : ''}${highlight.includes(i) ? ' fresh' : ''}`}>
               <span className="mission-icon" aria-hidden="true">
@@ -87,16 +88,16 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
               </span>
               <span className="mission-body">
                 <strong>{def.text(m.goal)}</strong>
-                <span className="badge-progress" aria-label={`${state.progress[i]} of ${m.goal}`}>
-                  <i style={{ transform: `scaleX(${state.progress[i] / m.goal})` }} />
+                <span className="badge-progress" aria-label={`${got} of ${m.goal}`}>
+                  <i style={{ transform: `scaleX(${got / m.goal})` }} />
                   <em>
-                    {state.progress[i]}/{m.goal}
+                    {got}/{m.goal}
                   </em>
                 </span>
               </span>
               {claimed ? (
-                <span className="mission-claimed" aria-label="Claimed">
-                  ✓
+                <span className="mission-claimed" role="img" aria-label="Claimed">
+                  <Check />
                 </span>
               ) : finished ? (
                 <button
@@ -235,7 +236,7 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
             </button>
           ) : (
             <span key={i} className={`event-node${done ? ' done' : ''}`} style={{ left: pct(m.at) }} title={`${m.at} pts · ${prizeText(m.prize)}`}>
-              {done ? '✓' : <Icon name={prizeArt(m.prize)} />}
+              {done ? <Check /> : <Icon name={prizeArt(m.prize)} />}
             </span>
           );
         })}

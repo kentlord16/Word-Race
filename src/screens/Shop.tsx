@@ -7,7 +7,7 @@ import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
 import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
 import { useFocusTrap } from '../useFocusTrap';
 import { sfx } from '../sound';
-import { Icon } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { type ArtName } from '../art';
 
@@ -94,7 +94,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
       onClick={() => purchase(p)}
       aria-label={ownedProduct(p) ? `${p.name}: owned` : `Buy ${p.name} for ${p.price}`}
     >
-      {ownedProduct(p) ? '✓' : p.price}
+      {ownedProduct(p) ? <Check /> : p.price}
     </button>
   );
   const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
@@ -231,7 +231,9 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
               <strong>{t.name}</strong>
               <small>{t.blurb}</small>
               {equipped ? (
-                <span className="theme-state">✓ In use</span>
+                <span className="theme-state">
+                  <Check /> In use
+                </span>
               ) : owned ? (
                 <button className="btn secondary theme-btn" onClick={() => onEquip(t)}>
                   Use
@@ -270,7 +272,9 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
               <strong>{t.name}</strong>
               <small>{t.blurb}</small>
               {equipped ? (
-                <span className="theme-state">✓ In use</span>
+                <span className="theme-state">
+                  <Check /> In use
+                </span>
               ) : owned ? (
                 <button className="btn secondary theme-btn" onClick={() => onEquipStyle(t)}>
                   Use

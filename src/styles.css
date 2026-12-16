@@ -3461,6 +3461,29 @@ button.coin-pill {
   color: var(--sun);
 }
 
+/* The vector tick: sized to the text, drawn in its colour. */
+.check {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-state .check,
+.badge-date .check {
+  stroke-width: 3.8;
+}
+
+.theme-btn .check {
+  width: 1.3em;
+  height: 1.3em;
+}
+
 /* ---------- Results: pinned actions ---------- */
 
 .done .home-btn {

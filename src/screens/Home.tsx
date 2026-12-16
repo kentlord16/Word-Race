@@ -27,7 +27,7 @@ import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
 import { KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
-import { Icon } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
 import { shareBase, shareLink } from '../native';
@@ -263,8 +263,8 @@ export function Home(props: HomeProps) {
           <small>{race ? 'New race tomorrow' : `Same words for everyone · ${DAILY_RACE_MINUTES} min`}</small>
         </span>
         {race ? (
-          <span className="daily-check" aria-label="Done for today">
-            ✓
+          <span className="daily-check" role="img" aria-label="Done for today">
+            <Check />
           </span>
         ) : (
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -571,7 +571,7 @@ export function StreakTarget({ today, history }: { today: number; history: Recor
   const date = dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   return (
     <p className="streak-target">
-      <Icon name="medal" /> <b>{target}-day streak</b> on {date}
+      <Icon name="medal" /> Hit a <b>{target}-day streak</b> by {date}
       {streak > 0 && <small> · {target - streak} to go</small>}
     </p>
   );
@@ -591,7 +591,7 @@ export function Week({ today, history }: { today: number; history: Record<number
             aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : r.shielded ? 'kept by a shield' : `${r.floors} floors`) : 'not played'}`}
           >
             <span>{label}</span>
-            <b>{r?.top ? '✓' : r?.shielded ? <Icon name="shield" /> : r ? r.floors : '·'}</b>
+            <b>{r?.top ? <Check /> : r?.shielded ? <Icon name="shield" /> : r ? r.floors : '·'}</b>
           </li>
         );
       })}
