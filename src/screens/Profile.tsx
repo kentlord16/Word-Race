@@ -353,6 +353,9 @@ function SettingsSheet({ saved, onSetting, onRestore, notif, onClose }: Omit<Bad
           <a href="./privacy.html" target="_blank" rel="noreferrer">
             Privacy policy
           </a>
+          <a href="./terms.html" target="_blank" rel="noreferrer">
+            Terms of use
+          </a>
         </section>
         <p className="version">Word Tower {__APP_VERSION__}</p>
       </div>

@@ -20,7 +20,8 @@ These need accounts in your name; everything in code is ready to switch on.
    `src/monetize.ts`), and keep `grantProduct` in `App.tsx` as the single place rewards are granted. Implement
    `restore()` on the store too: the Restore purchases buttons (Shop, and Profile → Settings) are already wired and
    give back `remove_ads`/`starter_pack`, and `clubExpiry()` sets `clubUntil` from the subscription's expiry.
-4. **Privacy policy:** fill the placeholders in `public/privacy.html`; it's served at `<site>/privacy.html`.
+4. **Privacy policy and terms:** fill the placeholders in `public/privacy.html` and `public/terms.html`; they're served
+   at `<site>/privacy.html` and `<site>/terms.html`.
 5. **Ratings:** the app asks for a store rating after a big win (topping the daily tower, a 3-star level, a won
    challenge or a new best) for players with 10+ games on 3+ days — at most 3 times, 120 days apart. Once the App
    Store listing exists, put its Apple ID in `APP_STORE_ID` (`src/config.ts`) to show "Rate Word Tower" in Settings

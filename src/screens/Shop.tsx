@@ -182,6 +182,19 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
               <small>{p.blurb}</small>
             </span>
             {buyButton(p)}
+            {p.subscription && (
+              <p className="sub-terms">
+                Renews monthly at {p.price.replace('/mo', '')} until you cancel. Cancel any time in your App Store or Google Play
+                settings, at least 24 hours before it renews.{' '}
+                <a href="./terms.html" target="_blank" rel="noreferrer">
+                  Terms of use
+                </a>{' '}
+                ·{' '}
+                <a href="./privacy.html" target="_blank" rel="noreferrer">
+                  Privacy policy
+                </a>
+              </p>
+            )}
           </li>
         ))}
       </ul>

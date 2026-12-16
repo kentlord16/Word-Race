@@ -34,6 +34,9 @@ Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads an
 
 ## Privacy
 - Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename).
+- Terms of use (EULA) URL: https://kentlord16.github.io/Word-Race/terms.html — Apple asks for it with any
+  subscription: put it in the App Store description or the EULA field. The Shop shows the renewal terms and both links
+  under Tower Club.
 - App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
 - Google Play Data safety: similar; declare AdMob's advertising ID use.
 - iOS privacy manifest: `ios/App/App/PrivacyInfo.xcprivacy` says the game's own code doesn't track or collect

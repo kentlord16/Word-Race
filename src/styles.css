@@ -5932,3 +5932,21 @@ button.coin-pill {
     gap: 0.4rem;
   }
 }
+
+/* The subscription's renewal terms, right where it's bought (App Store rule 3.1.2). */
+.premium-item.club {
+  flex-wrap: wrap;
+}
+
+.sub-terms {
+  flex-basis: 100%;
+  margin: 0.1rem 0.2rem 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.sub-terms a {
+  color: #fff;
+  text-decoration: underline;
+}
