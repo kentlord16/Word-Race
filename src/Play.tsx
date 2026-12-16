@@ -536,6 +536,7 @@ export function Play(props: Props) {
 
   return (
     <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
+      <h1 className="sr-only">{props.daily ? (tower ? 'Daily tower' : 'Daily race') : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
       {tower && <Sky altitude={altitude} />}
       <header className="hud">
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">

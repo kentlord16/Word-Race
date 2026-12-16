@@ -491,7 +491,7 @@ function ReminderAsk({ onAnswer, top }: { onAnswer: (yes: boolean) => void; top:
 export function NewBadges({ badges }: { badges: Badge[] }) {
   return (
     <section className={`new-badges${badges.length > 2 ? ' many' : ''}${badges.length > 4 ? ' lots' : ''}`} aria-label="New badges">
-      <h3>{badges.length === 1 ? 'New badge!' : `${badges.length} new badges!`}</h3>
+      <h2>{badges.length === 1 ? 'New badge!' : `${badges.length} new badges!`}</h2>
       <ul>
         {badges.map((b, i) => (
           <li key={b.id} style={{ '--n': i } as CSSProperties}>
@@ -560,7 +560,7 @@ export function GotAway({ boards, unfinished }: { boards: Board[]; unfinished?: 
   if (count === 0) return null;
   return (
     <section className="got-away">
-      <h3>{count === 1 ? 'The one that got away' : 'The ones that got away'}</h3>
+      <h2>{count === 1 ? 'The one that got away' : 'The ones that got away'}</h2>
       <div className="recap">
         {missed.map((b, i) => (
           <span key={i}>{b.word}</span>

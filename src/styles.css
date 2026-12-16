@@ -728,7 +728,7 @@ button {
   margin-top: 0.5rem;
 }
 
-.got-away h3 {
+.got-away h2 {
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--soft);
@@ -2069,7 +2069,7 @@ button {
   margin: 0.5rem 0;
 }
 
-.new-badges h3 {
+.new-badges h2 {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -4651,7 +4651,8 @@ button.coin-pill {
 .coach-go {
   padding: 0.05rem 0.4rem;
   border-radius: 0.4rem;
-  background: var(--pink);
+  /* The GO key's own colors. */
+  background: linear-gradient(180deg, #f2478f, #c92669);
   color: #fff;
   font-weight: 700;
 }
