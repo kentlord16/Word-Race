@@ -1,8 +1,8 @@
 // Store screenshots: plays the app in a browser and saves framed, captioned
-// shots at App Store and Google Play sizes into docs/screenshots/.
+// shots at App Store (iPhone and iPad) and Google Play sizes into docs/screenshots/.
 //
 //   npx vite --port 5199 --strictPort   (in another terminal)
-//   node scripts/screenshots.cjs [http://localhost:5199/]
+//   node scripts/screenshots.cjs [http://localhost:5199/] [ios|android|ipad]
 //
 // Uses the Playwright that ships with the browser image; install `playwright`
 // as a dev dependency if it isn't found.
@@ -19,6 +19,8 @@ const PLATFORMS = {
   ios: { viewport: { width: 430, height: 932 }, scale: 3, out: { width: 1290, height: 2796 } },
   // Google Play phone: 1080 × 2160 (Play allows at most 2:1).
   android: { viewport: { width: 360, height: 720 }, scale: 3, out: { width: 1080, height: 2160 } },
+  // 13" iPad slot: 2064 × 2752 (needed while the iOS app runs on iPad).
+  ipad: { viewport: { width: 1032, height: 1376 }, scale: 2, out: { width: 2064, height: 2752 }, tablet: true },
 };
 
 const CAPTIONS = {
@@ -202,7 +204,11 @@ const FONT_URL = dataUrl(path.join(__dirname, '..', 'art', 'fonts', 'Fredoka-Bol
 
 /** Put each shot in a phone frame under a big caption, at the store's size. */
 async function frame(platform, shots) {
-  const { out } = PLATFORMS[platform];
+  const { out, tablet } = PLATFORMS[platform];
+  // Caption size and device frame for each slot (sizes in CSS px of a half-size page).
+  const look = tablet
+    ? { font: 66, width: '72%', radius: 40, inner: 30, pad: 14 }
+    : { font: platform === 'ios' ? 44 : 38, width: '78%', radius: 44, inner: 34, pad: 10 };
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: out.width / 2, height: out.height / 2 }, deviceScaleFactor: 2 });
   const order = ['home', 'climb', 'fall', 'top', 'city', 'race', 'rewards'];
@@ -222,10 +228,10 @@ async function frame(platform, shots) {
         background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.1) 0deg 11.25deg,transparent 11.25deg 22.5deg);
         -webkit-mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%);mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%)}
       h1,.phone{position:relative;z-index:1}
-      h1{margin:0;font-size:${platform === 'ios' ? 44 : 38}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+      h1{margin:0;font-size:${look.font}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
       h1 span{color:#ffd84d}
-      .phone{width:78%;border-radius:44px;padding:10px;background:#1b0d4a;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
-      .phone img{display:block;width:100%;border-radius:34px}
+      .phone{width:${look.width};border-radius:${look.radius}px;padding:${look.pad}px;background:#1b0d4a;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
+      .phone img{display:block;width:100%;border-radius:${look.inner}px}
       .prop{position:absolute;z-index:2;filter:drop-shadow(0 10px 12px rgba(20,5,70,.45))}
     </style></head><body><h1>${a}<br><span>${b}</span></h1><div class="phone"><img src="${src}"></div>${props}</body></html>`);
     await page.waitForLoadState('networkidle').catch(() => {});

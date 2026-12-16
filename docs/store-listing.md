@@ -55,11 +55,11 @@ legacy launcher icons, and the Android notification icon `ic_stat_icon`) and the
 Ready to upload in `docs/screenshots/`:
 - `ios/` — 1290 × 2796, the 6.9"/6.7" iPhone slot (App Store Connect scales these for smaller iPhones).
 - `android/` — 1080 × 2160 phone screenshots for Google Play.
+- `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
 Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards. Regenerate after UI changes with
-`npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script).
-If the iOS app ships with iPad support (Capacitor's default), App Store Connect also asks for 13" iPad shots
-(2064 × 2752); add an `ipad` entry to `PLATFORMS` in the script, or turn iPad off in Xcode (Targeting: iPhone).
+`npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script; add
+`http://localhost:5199/ ipad` to redo one slot). On iPad the game draws its column larger, so it fills the screen.
 
 ## In-app products (create in both stores; ids must match src/monetize.ts)
 | Product id | Type | Price |
