@@ -7,7 +7,9 @@ import { type Saved } from '../store';
 import { EventTrack, NextTowerIn, Missions } from './shared';
 import { type EventState } from '../events';
 import { Icon } from '../Icon';
+import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
+import { flyCoins } from '../fx';
 
 /** Today's free spin, waiting on the home screen. */
 export interface SpinCardProps {
@@ -134,7 +136,14 @@ export function Wheel({ streak, onDone, onClose }: { streak: number; onDone: (co
                 `+${xp} XP`
               )}
             </p>
-            <button className="btn primary big" onClick={claim} autoFocus>
+            <button
+              className="btn primary big"
+              onClick={() => {
+                if (coins) flyCoins(document.querySelector('.wheel-prize'), Math.min(14, 6 + Math.round(coins / 30)));
+                claim();
+              }}
+              autoFocus
+            >
               Collect
             </button>
           </>
@@ -181,7 +190,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
       <header className="badges-head">
         <h1>Rewards</h1>
         <span className="badges-count">
-          <Icon name="coin" /> {saved.coins.toLocaleString()}
+          <Icon name="coin" /> <CoinCount value={saved.coins} />
         </span>
       </header>
       {!spun || wheelOpen ? (

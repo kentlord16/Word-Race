@@ -8,6 +8,7 @@ import { PRODUCTS, type Product, type ProductId, storeAvailable } from '../monet
 import { useFocusTrap } from '../useFocusTrap';
 import { sfx } from '../sound';
 import { Icon } from '../Icon';
+import { CoinCount } from '../CoinCount';
 import { type ArtName } from '../art';
 
 const PRODUCT_ART: Record<ProductId, ArtName> = {
@@ -78,7 +79,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
       <header className="badges-head">
         <h1>Shop</h1>
         <span className="badges-count">
-          <Icon name="coin" /> {saved.coins.toLocaleString()}
+          <Icon name="coin" /> <CoinCount value={saved.coins} />
         </span>
       </header>
       <section className="shield-card mystery-card">

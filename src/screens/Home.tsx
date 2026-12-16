@@ -25,6 +25,7 @@ import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
 import { KIND_INFO, dateOf, NextTowerIn } from './shared';
 import { Icon } from '../Icon';
+import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
 
 export function Logo() {
@@ -106,7 +107,9 @@ export function Home(props: HomeProps) {
 
       <div className="home-top">
         <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins} coins. Open the shop`}>
-          <Icon name="coin" className="pill-icon" /> <b>{saved.coins.toLocaleString()}</b>
+          <Icon name="coin" className="pill-icon" /> <b>
+            <CoinCount value={saved.coins} />
+          </b>
           <span className="coin-plus" aria-hidden="true">
             +
           </span>
