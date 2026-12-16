@@ -454,7 +454,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields }
           <div className="start-wrap">
             {first && (
               <span className="start-here" aria-hidden="true">
-                👇 Start here
+                Start here
               </span>
             )}
             <button className="btn primary big" onClick={onPlay}>

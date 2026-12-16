@@ -129,7 +129,9 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
       ) : (
         <p className="missions-bonus">
           {state.bonusClaimed ? (
-            '🎉 All missions cleared — new ones tomorrow'
+            <>
+              <Icon name="sparkle" /> All missions cleared · new ones tomorrow
+            </>
           ) : (
             <>
               Clear all three for a <Icon name="gift" /> +{ALL_DONE_BONUS} bonus

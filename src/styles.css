@@ -3454,6 +3454,22 @@ button.coin-pill {
   animation: bob 1.4s ease-in-out infinite;
 }
 
+/* A little tail so the bubble points at the button. */
+.start-here::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.42rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  background: var(--sun);
+  border-radius: 0 0 0.18rem 0;
+  box-shadow: 2px 2px 0 #d9a900;
+  transform: rotate(45deg);
+  z-index: -1;
+}
+
 @keyframes bob {
   50% {
     transform: translateY(-4px);

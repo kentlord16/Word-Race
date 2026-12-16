@@ -269,13 +269,20 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
           setNote(
             how === 'failed'
               ? "Couldn't share the link — try again"
-              : `${how === 'copied' ? 'Link copied! Send it to a friend.' : 'Sent!'}${sentToday ? '' : ` +${GIFT_SEND_COINS} 🪙`}`,
+              : `${how === 'copied' ? 'Link copied! Send it to a friend.' : 'Sent!'}${sentToday ? '' : ` +${GIFT_SEND_COINS} coins`}`,
           );
         }}
       >
         <Icon name="envelope" /> Send a friend a life
       </button>
-      <small aria-live="polite">{note || (sentToday ? 'Sent today · send more, the coins are once a day' : `+${GIFT_SEND_COINS} 🪙 for your first gift each day`)}</small>
+      <small aria-live="polite">{note ||
+          (sentToday ? (
+            'Sent today · send more, the coins are once a day'
+          ) : (
+            <>
+              +{GIFT_SEND_COINS} <Icon name="coin" /> for your first gift each day
+            </>
+          ))}</small>
     </div>
   );
 }
