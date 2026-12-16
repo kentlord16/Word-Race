@@ -39,7 +39,13 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Latest round (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
+Latest round (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
+(native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
+shield's worth of coins, or an ad once a week) on results and on Home until midnight; event prizes evenly spaced
+on the track; tidier results (short again-labels, new badges in a grid, "Share my score" for races); iPad draws
+the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`.
+
+Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
 (`art/`, see `art/README.md`; 61 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
