@@ -185,6 +185,21 @@ async function capture(platform) {
   return shots;
 }
 
+// Rendered icons that float around each phone, breaking out of the frame: [name, left %, top %, size % of width, tilt].
+const PROPS = {
+  home: [['coin', -5, 28, 27, -14], ['flame', 78, 42, 25, 10], ['trophy', -6, 76, 26, -8]],
+  climb: [['bulb', -6, 32, 25, -12], ['star', 79, 26, 24, 14], ['plus', 80, 70, 21, 8]],
+  fall: [['shield', -6, 34, 26, -10], ['heart', 78, 62, 24, 12]],
+  top: [['trophy', -6, 28, 28, -10], ['crown', 76, 44, 27, 12], ['medal', -5, 78, 23, -6]],
+  city: [['star', 79, 26, 23, 12], ['chest-epic', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
+  race: [['bolt', -6, 28, 24, -12], ['stopwatch', 77, 48, 26, 10], ['flag-checkered', -5, 78, 23, -8]],
+  rewards: [['wheel', 77, 28, 27, 10], ['chest-jackpot', -7, 54, 28, -10], ['coins-pile', 75, 78, 28, 6]],
+};
+
+const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+const ART_DIR = path.join(__dirname, '..', 'src', 'art');
+const FONT_URL = dataUrl(path.join(__dirname, '..', 'art', 'fonts', 'Fredoka-Bold.ttf'), 'font/ttf');
+
 /** Put each shot in a phone frame under a big caption, at the store's size. */
 async function frame(platform, shots) {
   const { out } = PLATFORMS[platform];
@@ -195,16 +210,24 @@ async function frame(platform, shots) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;
     const [a, b] = CAPTIONS[name];
+    const props = (PROPS[name] || [])
+      .map(([art, x, y, size, tilt]) => `<img class="prop" src="${dataUrl(path.join(ART_DIR, `${art}.webp`), 'image/webp')}" style="left:${x}%;top:${y}%;width:${size}%;transform:rotate(${tilt}deg)">`)
+      .join('');
     await page.setContent(`<!doctype html><html><head><style>
-      @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
+      @font-face{font-family:Fredoka;src:url(${FONT_URL}) format('truetype');font-weight:700}
       html,body{margin:0;height:100%}
-      body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4%;padding-top:7%;box-sizing:border-box;
+      body{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4%;padding-top:7%;box-sizing:border-box;
         background:radial-gradient(120% 80% at 50% 0%,#8a4dff 0%,#5a2bd8 45%,#3a1d8f 100%);font-family:Fredoka,system-ui,sans-serif;color:#fff;overflow:hidden}
+      body::before{content:'';position:absolute;inset:-50%;z-index:0;
+        background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.1) 0deg 11.25deg,transparent 11.25deg 22.5deg);
+        -webkit-mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%);mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%)}
+      h1,.phone{position:relative;z-index:1}
       h1{margin:0;font-size:${platform === 'ios' ? 44 : 38}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
       h1 span{color:#ffd84d}
       .phone{width:78%;border-radius:44px;padding:10px;background:#1b0d4a;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
       .phone img{display:block;width:100%;border-radius:34px}
-    </style></head><body><h1>${a}<br><span>${b}</span></h1><div class="phone"><img src="${src}"></div></body></html>`);
+      .prop{position:absolute;z-index:2;filter:drop-shadow(0 10px 12px rgba(20,5,70,.45))}
+    </style></head><body><h1>${a}<br><span>${b}</span></h1><div class="phone"><img src="${src}"></div>${props}</body></html>`);
     await page.waitForLoadState('networkidle').catch(() => {});
     await sleep(300);
     const file = path.join(OUT, platform, `${i + 1}-${name}.jpg`);
