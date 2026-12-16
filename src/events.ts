@@ -91,8 +91,9 @@ export const currentEvent = (state: EventState | null | undefined, day: number) 
 export const claimable = (state: EventState) =>
   MILESTONES.flatMap((m, i) => (state.points >= m.at && !state.claimed.includes(i) ? [i] : []));
 
+/** A prize in words, for labels, tooltips and analytics. */
 export function prizeText(p: Prize): string {
-  if ('coins' in p) return `${p.coins} 🪙`;
-  if ('lives' in p) return `${p.lives} ❤️`;
-  return '🛡️ Shield';
+  if ('coins' in p) return `${p.coins} coins`;
+  if ('lives' in p) return p.lives === 1 ? '1 life' : `${p.lives} lives`;
+  return 'a streak shield';
 }

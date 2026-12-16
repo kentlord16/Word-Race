@@ -529,7 +529,7 @@ export function GotAway({ boards, unfinished }: { boards: Board[]; unfinished?: 
         ))}
         {unfinished && (
           <span className="timed-out" title="Time ran out on this one">
-            ⏱ {unfinished}
+            <Icon name="stopwatch" /> {unfinished}
           </span>
         )}
       </div>

@@ -2031,6 +2031,13 @@ button {
   grid-template-columns: 1fr 1fr;
 }
 
+/* An odd one out sits centred under the pairs. */
+.new-badges.many li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 0.25rem);
+}
+
 .new-badges.many li {
   grid-template-columns: 1fr;
   justify-items: center;
