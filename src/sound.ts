@@ -48,6 +48,11 @@ const buzz = (ms: number | number[]) => {
 };
 
 export const sfx = {
+  /** A soft blip for interface buttons; tabs also give a light tick. */
+  ui: (feel = false) => {
+    play([[760, 0, 0.035, 0.022], [1020, 0.025, 0.045, 0.016]]);
+    if (feel) buzz(3);
+  },
   tap: () => {
     play([[520, 0, 0.05, 0.04, 'triangle']]);
     buzz(4);

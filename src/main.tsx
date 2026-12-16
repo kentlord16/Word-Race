@@ -7,11 +7,23 @@ import { CrashGuard } from './Crash';
 import { load } from './store';
 import { Capacitor } from '@capacitor/core';
 import { initNative } from './native';
+import { sfx } from './sound';
 
 void initNative();
 
 // iOS only shows :active (the pressed look on keys and buttons) once a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
+
+// Every interface button answers with a soft blip (the game keyboard has its own sounds).
+document.addEventListener(
+  'click',
+  (e) => {
+    const el = e.target instanceof Element ? e.target.closest('button, a[href]') : null;
+    if (!el || el.closest('.keyboard') || (el as HTMLButtonElement).disabled) return;
+    sfx.ui(!!el.closest('.tabbar'));
+  },
+  { capture: true },
+);
 
 // Offline play once the game has been opened (production builds only).
 // The native app serves its files locally, so it doesn't need (or want) the worker.
