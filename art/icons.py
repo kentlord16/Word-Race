@@ -711,49 +711,78 @@ def chest_jackpot():
 
 @icon
 def trophy():
-    g = gold()
-    cup = lathe(
-        "cup",
-        [(0.0, 0.0), (0.12, 0.0), (0.2, 0.05), (0.42, 0.25), (0.6, 0.55), (0.68, 0.95), (0.7, 1.12), (0.62, 1.12), (0.58, 0.95), (0.5, 0.6), (0.0, 0.42)],
-        g,
-    )
-    stem = lathe("stem", [(0.0, -0.45), (0.13, -0.45), (0.09, -0.3), (0.07, -0.05), (0.14, 0.02), (0.0, 0.05)], g)
-    base = box("base", (0.75, 0.55, 0.22), candy("#7b3fe4", rough=0.3, coat=0.8), loc=(0, 0, -0.6), edge=0.06)
-    h1 = torus("h1", 0.27, 0.06, g, loc=(-0.66, 0, 0.72), rot=(math.radians(90), 0, 0), arc=math.pi * 1.1)
+    """A candy-gold cup with a white star, on a violet plinth."""
+    g = gradient("tc", "#ff9500", "#ffe03a", axis="Z", lo=-0.2, hi=1.15, rough=0.2, metal=0.35, coat=0.9)
+    trim = gradient("tt", "#ffaa1f", "#ffe98a", axis="Z", lo=-0.6, hi=1.2, rough=0.16, metal=0.45, coat=0.9)
+    # A smooth bowl: the profile is sampled from a curve so the lathe has no facets.
+    prof = [(0.0, 0.42)]
+    for k in range(25):
+        t = k / 24
+        prof.append((0.08 + 0.62 * math.sin(t * math.pi / 2) ** 0.9, 0.05 + 1.05 * t ** 1.25))
+    prof += [(0.71, 1.12), (0.64, 1.12), (0.6, 1.0), (0.0, 0.62)]
+    cup = lathe("cup", prof, g, segs=96)
+    smooth(cup, 60)
+    outline(cup, 0.03)
+    lip = torus("lip", 0.68, 0.05, trim, loc=(0, 0, 1.12))
+    stem = lathe("stem", [(0.0, -0.32), (0.12, -0.32), (0.08, -0.2), (0.065, -0.02), (0.13, 0.04), (0.1, 0.1), (0.0, 0.1)], g, segs=64)
+    collar = cylinder("collar", 0.3, 0.1, trim, loc=(0, 0, -0.36), edge=0.04)
+    outline(collar, 0.02)
+    base = box("base", (0.8, 0.56, 0.24), gradient("tb", "#6a2fd6", "#9a6cff", axis="Z", lo=-0.12, hi=0.12, rough=0.3, coat=0.8), loc=(0, 0, -0.53), edge=0.07)
+    outline(base, 0.03)
+    h1 = torus("h1", 0.27, 0.065, g, loc=(-0.66, 0, 0.74), arc=math.pi * 1.1)
     h1.rotation_euler = (math.radians(90), math.radians(-81), 0)
-    h2 = torus("h2", 0.27, 0.06, g, loc=(0.66, 0, 0.72), rot=(math.radians(90), math.radians(99), 0), arc=math.pi * 1.1)
-    st = slab("st", star_points(5, 0.22, 0.1), 0.1, candy("#ffffff", rough=0.2, coat=0.6), edge=0.03, segs=4)
-    st.location = (0, -0.64, 0.72)
-    st.rotation_euler = (math.radians(-8), 0, 0)
-    for o in (cup, base):
-        outline(o, 0.035)
-    group([cup, stem, base, h1, h2, st], rot=(0, 0, 0), loc=(0, 0, -0.3))
+    h2 = torus("h2", 0.27, 0.065, g, loc=(0.66, 0, 0.74), arc=math.pi * 1.1)
+    h2.rotation_euler = (math.radians(90), math.radians(99), 0)
+    for h in (h1, h2):
+        outline(h, 0.02)
+    st = slab("st", star_points(5, 0.3, 0.14), 0.08, candy("#ffffff", rough=0.2, coat=0.8), edge=0.03, segs=4)
+    st.location = (0, -0.63, 0.72)
+    st.rotation_euler = (math.radians(-12), 0, 0)
+    outline(st, 0.02)
+    group([cup, lip, stem, collar, base, h1, h2, st], rot=(6, 0, 0), loc=(0, 0, -0.3))
 
 
 @icon
 def crown():
-    g = gold()
-    band = lathe("band", [(0.72, -0.35), (0.78, -0.3), (0.8, 0.05), (0.72, 0.05), (0.7, -0.3)], g, segs=64)
-    spikes = []
-    for i in range(5):
-        a = math.radians(90 + (i - 2) * 38)
-        x, y = 0.74 * math.cos(a) * -1, -0.74 * math.sin(a)
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.2, radius2=0.03, depth=0.6)
-        sp = from_bm("spike", bm, g)
-        sp.location = (x, y, 0.3)
-        sp.rotation_euler = (0, 0, 0)
-        for p in sp.data.polygons:
-            p.use_smooth = True
-        spikes.append(sp)
-        spikes.append(sphere("ball", 0.09, g, loc=(x, y, 0.64)))
-    gems = [
-        sphere("g0", 0.12, principled("ruby", "#ff3d6e", rough=0.05, coat=1.0, transmission=0.3), loc=(0, -0.8, -0.15), scale=(1, 0.6, 1)),
-        sphere("g1", 0.08, principled("sapph", "#3fa2ff", rough=0.05, coat=1.0), loc=(-0.42, -0.68, -0.15), scale=(1, 0.6, 1)),
-        sphere("g2", 0.08, principled("sapph", "#3fa2ff", rough=0.05, coat=1.0), loc=(0.42, -0.68, -0.15), scale=(1, 0.6, 1)),
-    ]
-    outline(band, 0.03)
-    group([band, *spikes, *gems], rot=(0, 0, 0))
+    """A candy-gold crown with eight points, pearls on the tips and jewels round the band."""
+    body_m = gradient("cr", "#ff9500", "#ffe03a", axis="Z", lo=-0.4, hi=0.6, rough=0.22, metal=0.35, coat=0.9)
+    trim_m = gradient("ct", "#ffb21f", "#ffe98a", axis="Z", lo=-0.45, hi=0.1, rough=0.16, metal=0.45, coat=0.9)
+    # The crown wall: a ring whose top edge rises into eight points.
+    bm = bmesh.new()
+    segs, points = 192, 8
+    bottom, top = [], []
+    for i in range(segs):
+        a = 2 * math.pi * i / segs
+        f = (i * points / segs) % 1.0
+        h = (1 - abs(2 * f - 1)) ** 1.35
+        x, y = 0.74 * math.sin(a), -0.74 * math.cos(a)
+        bottom.append(bm.verts.new((x, y, -0.36)))
+        top.append(bm.verts.new((x, y, 0.06 + 0.5 * h)))
+    for i in range(segs):
+        j = (i + 1) % segs
+        bm.faces.new((bottom[i], bottom[j], top[j], top[i]))
+    wall = from_bm("wall", bm, body_m)
+    sol = wall.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness = 0.07
+    sol.offset = 0
+    bevel(wall, 0.02, 3, 50)
+    smooth(wall, 50)
+    outline(wall, 0.022)
+    parts = [wall]
+    # A rounded rim round the bottom.
+    rim = torus("rim", 0.75, 0.065, trim_m, loc=(0, 0, -0.36))
+    outline(rim, 0.02)
+    parts.append(rim)
+    for k in range(points):
+        a = 2 * math.pi * (k + 0.5) / points
+        parts.append(sphere(f"pearl{k}", 0.075, candy("#fff4e0", rough=0.12, coat=1.0), loc=(0.74 * math.sin(a), -0.74 * math.cos(a), 0.6)))
+    # Jewels set in the band, the big ruby at the front.
+    for k, (ang, col, r) in enumerate([(0, "#ff2e63", 0.12), (-0.62, "#2f9bff", 0.085), (0.62, "#2f9bff", 0.085), (-1.2, "#2bd99f", 0.07), (1.2, "#2bd99f", 0.07)]):
+        g = sphere(f"jewel{k}", r, principled("jw" + col, col, rough=0.05, coat=1.0, emit=0.15), loc=(0.79 * math.sin(ang), -0.79 * math.cos(ang), -0.15), scale=(1, 0.55, 1))
+        g.rotation_euler = (0, 0, ang)
+        outline(g, 0.015)
+        parts.append(g)
+    group(parts, rot=(10, 0, 0))
 
 
 @icon
@@ -841,9 +870,13 @@ def city():
 
 @icon
 def medal():
-    ribbon_l = slab("rl", [(-0.55, 1.1), (-0.15, 1.1), (0.15, 0.1), (-0.2, 0.1)], 0.08, candy("#2f5fe8", rough=0.45, coat=0.3), edge=0.02, segs=3)
-    ribbon_r = slab("rr", [(0.15, 1.1), (0.55, 1.1), (0.2, 0.1), (-0.15, 0.1)], 0.08, candy("#f0305a", rough=0.45, coat=0.3), edge=0.02, segs=3)
-    ribbon_l.location.y = ribbon_r.location.y = 0.12
+    # Two satin ribbons in a V behind the medal (matte, so they keep their colour under the lights).
+    ribbon_l = slab("rl", [(-0.55, 1.1), (-0.15, 1.1), (0.15, 0.1), (-0.2, 0.1)], 0.08, gradient("rbl", "#1f4fd8", "#4f86ff", axis="Z", lo=0.1, hi=1.1, rough=0.6, coat=0.0), edge=0.02, segs=3)
+    ribbon_r = slab("rr", [(0.15, 1.1), (0.55, 1.1), (0.2, 0.1), (-0.15, 0.1)], 0.08, gradient("rbr", "#e0245a", "#ff5f8f", axis="Z", lo=0.1, hi=1.1, rough=0.6, coat=0.0), edge=0.02, segs=3)
+    ribbon_l.location.y = 0.16
+    ribbon_r.location.y = 0.08
+    outline(ribbon_l, 0.025)
+    outline(ribbon_r, 0.025)
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=96, radius1=0.62, radius2=0.62, depth=0.18)
     tops = [f for f in bm.faces if abs(f.normal.z) > 0.9]
