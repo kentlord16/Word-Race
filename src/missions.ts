@@ -1,6 +1,6 @@
 // Daily missions: three small goals a day, the same for everyone, each paying
 // coins when claimed, plus a bonus for clearing all three.
-import { type Result, scoreOf } from './game';
+import { type Result, goalOf, scoreOf } from './game';
 import type { ArtName } from './art';
 
 export interface MissionDef {
@@ -32,7 +32,7 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: 'long',
-    art: 'city',
+    art: 'tiles',
     icon: '📏',
     goals: [1, 2],
     mode: 'sum',
@@ -83,6 +83,24 @@ export const MISSIONS: MissionDef[] = [
     mode: 'max',
     text: (n) => `Climb ${n} floors in one tower`,
     measure: (r) => (r.kind === 'tower' ? scoreOf(r).solved : 0),
+  },
+  {
+    id: 'levels',
+    art: 'city',
+    icon: '🏙️',
+    goals: [1, 2],
+    mode: 'sum',
+    text: (n) => (n === 1 ? 'Clear a Tower City level' : `Clear ${n} Tower City levels`),
+    measure: (r) => (r.level && scoreOf(r).solved >= goalOf(r) ? 1 : 0),
+  },
+  {
+    id: 'three-stars',
+    art: 'sparkle',
+    icon: '✨',
+    goals: [1],
+    mode: 'sum',
+    text: () => 'Earn 3 stars on a Tower City level',
+    measure: (r) => (r.level && (r.stars ?? 0) >= 3 ? 1 : 0),
   },
 ];
 

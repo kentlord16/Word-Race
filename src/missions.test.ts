@@ -21,7 +21,15 @@ describe('daily missions', () => {
   it('measures games', () => {
     const r = race([b('crane', true, { combo: 2, chest: 20, guesses: 1 }), b('vintage', true, { guesses: 2 }), b('fuzzy', false)]);
     const m = (id: string) => MISSIONS.find((x) => x.id === id)!.measure(r);
-    expect([m('words'), m('combo'), m('long'), m('chests'), m('quick'), m('pure'), m('race'), m('floor')]).toEqual([2, 2, 1, 1, 2, 0, 2, 0]);
+    expect([m('words'), m('combo'), m('long'), m('chests'), m('quick'), m('pure'), m('race'), m('floor'), m('levels')]).toEqual([2, 2, 1, 1, 2, 0, 2, 0, 0]);
+  });
+
+  it('counts Tower City levels cleared and three-star clears', () => {
+    const boards = [b('cat', true), b('lamp', true), b('crane', true)];
+    const level = (extra: Partial<Result>): Result => ({ kind: 'tower', seed: 'lvl4', minutes: null, powers: [], boards, level: 4, floors: [3, 4, 5], ...extra });
+    const m = (id: string, r: Result) => MISSIONS.find((x) => x.id === id)!.measure(r);
+    expect([m('levels', level({ stars: 3 })), m('three-stars', level({ stars: 3 })), m('three-stars', level({ stars: 2 }))]).toEqual([1, 1, 0]);
+    expect(m('levels', level({ floors: [3, 4, 5, 6], stars: 0 }))).toBe(0);
   });
 
   it('adds progress, caps it at the goal, and reports what a game completed', () => {
