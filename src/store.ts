@@ -1,7 +1,7 @@
 import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
 import type { EventState } from './events';
-import type { Rivals } from './rivals';
+import type { Rival, Rivals } from './rivals';
 import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
@@ -175,6 +175,8 @@ const DEFAULTS: Saved = {
   jar: 0,
 };
 
+const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 export function load(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -191,6 +193,12 @@ export function load(): Saved {
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
+      // Only well-formed rivals: one bad entry (from a hand-edited code, say) shouldn't break the Profile tab.
+      rivals: Object.fromEntries(
+        Object.entries(isObj(raw.rivals) ? raw.rivals : {}).filter(
+          ([, r]) => isObj(r) && typeof (r as Rival).name === 'string' && ['wins', 'losses', 'ties', 'last'].every((k) => typeof (r as Record<string, unknown>)[k] === 'number'),
+        ),
+      ) as Rivals,
       // Anyone who has already played doesn't need the coaching.
       seenTutorial: raw.seenTutorial ?? (raw.games ?? raw.races ?? 0) > 0,
       // Words cracked before XP existed still count for something.
@@ -243,8 +251,6 @@ export async function exportCode(): Promise<string> {
   if (!canZip) return PLAIN_PREFIX + toB64(bytes);
   return CODE_PREFIX + toB64(await pipe(bytes, new CompressionStream('gzip')));
 }
-
-const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A sanity check before a pasted save replaces this one: the parts the game reads at start-up have the right shape. */
 function looksLikeSave(d: unknown): boolean {

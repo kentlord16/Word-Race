@@ -15,7 +15,7 @@ export const THEMES: Theme[] = [
   { id: 'candy', name: 'Candy', price: 300, preview: ['#ff7ab6', '#7fd4ff', '#3a2a7a'], blurb: 'Bubblegum and sky' },
   { id: 'ocean', name: 'Ocean', price: 600, preview: ['#3ee0d0', '#ff8f70', '#16264a'], blurb: 'Lagoon and coral' },
   { id: 'neon', name: 'Neon', price: 1000, preview: ['#b6ff3b', '#ff4fd8', '#120a2e'], blurb: 'Glowing lime and magenta' },
-  { id: 'gold', name: 'Gold', price: 2500, preview: ['#ffd34d', '#e3e6f0', '#2a1640'], blurb: 'Solid gold. For high rollers' },
+  { id: 'gold', name: 'Gold', price: 2500, preview: ['#ffd34d', '#e3e6f0', '#2a1640'], blurb: 'Solid gold, for high rollers' },
 ];
 
 export const themeOf = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];

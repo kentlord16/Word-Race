@@ -52,7 +52,7 @@ function StarterOffer({ p, buy }: { p: Product; buy: (p: Product, className?: st
 const Price = ({ n }: { n: number }) => (
   <>
     <Icon name="coin" />
-    {n}
+    {n.toLocaleString()}
   </>
 );
 
@@ -266,7 +266,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
                 <button className="btn primary theme-btn" onClick={() => onBuy(t)} disabled={short > 0}>
                   {short > 0 ? (
                     <>
-                      <Price n={t.price} /> · need {short}
+                      <Price n={t.price} /> · need {short.toLocaleString()}
                     </>
                   ) : (
                     <>
@@ -307,7 +307,7 @@ export function Shop({ saved, onBuy, onEquip, onBuyStyle, onEquipStyle, onShield
                 <button className="btn primary theme-btn" onClick={() => onBuyStyle(t)} disabled={short > 0}>
                   {short > 0 ? (
                     <>
-                      <Price n={t.price} /> · need {short}
+                      <Price n={t.price} /> · need {short.toLocaleString()}
                     </>
                   ) : (
                     <>

@@ -174,7 +174,7 @@ export interface Product {
 
 export const PRODUCTS: Product[] = [
   { id: 'starter_pack', name: 'Starter pack', blurb: '1,000 coins, 2 shields and no ads between games', price: '$2.99', coins: 1000, shields: 2, removesAds: true },
-  { id: 'remove_ads', name: 'Remove ads', blurb: 'No ads between games, ever. Optional reward ads stay', price: '$3.99', removesAds: true },
+  { id: 'remove_ads', name: 'Remove ads', blurb: 'No ads between games, ever. Optional reward ads stay.', price: '$3.99', removesAds: true },
   { id: 'coins_small', name: 'Bag of coins', blurb: '800 coins', price: '$0.99', coins: 800 },
   { id: 'coins_medium', name: 'Chest of coins', blurb: '2,500 coins', price: '$2.99', coins: 2500 },
   { id: 'coins_large', name: 'Vault of coins', blurb: '7,000 coins', price: '$6.99', coins: 7000 },
@@ -183,7 +183,7 @@ export const PRODUCTS: Product[] = [
   {
     id: 'tower_club',
     name: 'Tower Club',
-    blurb: 'No ads, a shield and 500 coins every month, a bonus spin every day',
+    blurb: 'No ads, a shield and 500 coins every month, and a bonus spin every day.',
     price: '$2.99/mo',
     subscription: true,
     removesAds: true,
