@@ -24,7 +24,7 @@ import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
-import { LEVELS_PER_DISTRICT, LEVEL_COUNT, districtOf } from '../campaign';
+import { LEVELS_PER_DISTRICT, LEVEL_COUNT, districtOf, hotTier } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
 
 export interface DoneProps {
@@ -621,6 +621,8 @@ function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Pro
 /** A cleared level heats up the hot streak; a fallen one puts it out. */
 function HotLine({ streak, lost }: { streak: number; lost: number }) {
   const text = hotStreakText(streak);
+  // This clear reached a new tier: its flame lights up.
+  const hotter = lost === 0 && hotTier(streak) > hotTier(streak - 1);
   // It heats up with a whoosh as it lands (after the stars).
   useEffect(() => {
     if (lost > 0) return;
@@ -636,10 +638,13 @@ function HotLine({ streak, lost }: { streak: number; lost: number }) {
       </span>
     </p>
   ) : (
-    <p className="hot-line">
-      <HotFlames streak={streak} />
+    <p className={`hot-line${hotter ? ' hotter' : ''}`}>
+      <HotFlames streak={streak} ignite={hotter} />
       <span className="hot-text">
-        <b>{text.title}</b>
+        <b>
+          {text.title}
+          {hotter && <em className="hotter-tag">Hotter!</em>}
+        </b>
         <small>Next level: {text.detail}</small>
         <small className="hot-next">{text.next}</small>
       </span>

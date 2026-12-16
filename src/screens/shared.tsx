@@ -43,12 +43,12 @@ const AVATAR_COLOURS = [
 
 /** A friend's initial on a candy disc; the same name always gets the same colour. */
 /** The Tower City hot streak at a glance: three flames, lit tier by tier. */
-export function HotFlames({ streak }: { streak: number }) {
+export function HotFlames({ streak, ignite = false }: { streak: number; ignite?: boolean }) {
   const tier = hotTier(streak);
   return (
     <span className={`hot-flames t${tier}`} aria-hidden="true">
       {HOT_TIERS.map((t, i) => (
-        <Icon key={t.wins} name="flame" className={i < tier ? 'on' : ''} />
+        <Icon key={t.wins} name="flame" className={i < tier ? `on${ignite && i === tier - 1 ? ' ignite' : ''}` : ''} />
       ))}
     </span>
   );
