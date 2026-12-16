@@ -4971,9 +4971,47 @@ button.coin-pill {
   width: 3rem;
   height: 3rem;
   border-radius: 0.9rem;
-  background: #7fd4ff;
-  box-shadow: 0 4px 0 #3a9bd0;
+  background: linear-gradient(160deg, var(--a, #7fd4ff), var(--b, #5aa9ff));
+  box-shadow: 0 4px 0 rgba(20, 5, 70, 0.35);
   font-size: 1.7rem;
+}
+
+/* How far through this district, and the next one's name. */
+.district-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+.district-bar {
+  flex: 1 1 3rem;
+  min-width: 2.5rem;
+  max-width: 5.5rem;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--dim);
+}
+
+.district-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--mint), var(--sun));
+  transform-origin: left;
+}
+
+.district-progress small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 340px) {
+  .district-bar {
+    display: none;
+  }
 }
 
 .city-screen {

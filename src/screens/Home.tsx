@@ -24,7 +24,7 @@ import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
-import { LEVEL_COUNT, LIFE_COINS, MAX_LIVES, livesNow } from '../campaign';
+import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow } from '../campaign';
 import { unlockedLevel } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
@@ -251,18 +251,7 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      <button className="city-card" onClick={props.onCity}>
-        <span className="city-skyline" aria-hidden="true">
-          <Icon name="city" />
-        </span>
-        <span className="daily-text">
-          <strong>Tower City</strong>
-          <small>
-            Level {unlockedLevel(saved.city.stars)} of {LEVEL_COUNT} · <Icon name="star" /> {Object.values(saved.city.stars).reduce((a, b) => a + b, 0)}
-          </small>
-        </span>
-        <span className="spin-go">PLAY</span>
-      </button>
+      <CityCard stars={saved.city.stars} onCity={props.onCity} />
 
       <DailyTowerCard
         today={today}
@@ -490,6 +479,40 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
   );
 }
 
+
+/** Tower City on Home: your level, your stars, and how far to the next district. */
+function CityCard({ stars, onCity }: { stars: Record<number, number>; onCity: () => void }) {
+  const level = unlockedLevel(stars);
+  const d = districtOf(level);
+  const into = (level - 1) % LEVELS_PER_DISTRICT;
+  const left = LEVELS_PER_DISTRICT - into;
+  const next = DISTRICTS[(Math.floor((level - 1) / LEVELS_PER_DISTRICT) + 1) % DISTRICTS.length];
+  const last = level + left > LEVEL_COUNT;
+  return (
+    <button className="city-card" onClick={onCity}>
+      <span className="city-skyline" aria-hidden="true" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
+        <Icon name={d.art} />
+      </span>
+      <span className="daily-text">
+        <strong>Tower City</strong>
+        <small>
+          Level {level} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
+        </small>
+        {!last && (
+          <span className="district-progress">
+            <span className="district-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${into / LEVELS_PER_DISTRICT})` }} />
+            </span>
+            <small>
+              {left} to {next.name}
+            </small>
+          </span>
+        )}
+      </span>
+      <span className="spin-go">PLAY</span>
+    </button>
+  );
+}
 /** Today's climb, the streak, and the last week at a glance. */
 export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share, streakSave }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
