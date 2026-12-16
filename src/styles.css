@@ -3345,7 +3345,8 @@ button.coin-pill {
   margin: 0.75rem -1.25rem calc(-1 * (env(safe-area-inset-bottom) + 1.25rem));
   padding: 1.6rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
   width: calc(100% + 2.5rem);
-  background: linear-gradient(180deg, rgba(59, 26, 163, 0), rgba(59, 26, 163, 0.92) 35%);
+  /* Fades in over the first rem, then solid, so nothing shows through behind the mission line. */
+  background: linear-gradient(180deg, rgba(59, 26, 163, 0), rgba(59, 26, 163, 0.97) 1.3rem);
 }
 
 .actions.sticky .btn {
