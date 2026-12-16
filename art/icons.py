@@ -1164,14 +1164,21 @@ def no_ads():
     """Remove ads: an "AD" screen behind a red no-entry sign."""
     screen = slab("screen", [(-0.62, -0.46), (0.62, -0.46), (0.62, 0.46), (-0.62, 0.46)], 0.22, candy("#3f7bff", rough=0.25, coat=0.8), edge=0.08, segs=6, round_corners=0.16)
     screen.location.y = 0.1
-    ad = text("ad", "AD", 0.62, 0.05, candy("#ffffff", rough=0.3, coat=0.5))
-    ad.location = (0, -0.06, -0.02)
+    # A and D set apart, so the slash runs between them rather than through them.
+    letters = []
+    for ch, x in (("A", -0.3), ("D", 0.3)):
+        t = text("ad" + ch, ch, 0.66, 0.06, candy("#ffffff", rough=0.3, coat=0.5))
+        t.location = (x, -0.06, -0.03)
+        outline(t, 0.018)
+        letters.append(t)
     ring = torus("ring", 0.86, 0.11, candy("#ff3d5a", rough=0.2, coat=0.9), loc=(0, -0.12, 0), rot=(math.radians(90), 0, 0))
-    bar = box("bar", (1.72, 0.2, 0.2), candy("#ff3d5a", rough=0.2, coat=0.9), loc=(0, -0.12, 0), edge=0.08)
+    # A slimmer slash than the ring, outlined, so the letters still read either side of it.
+    bar = box("bar", (1.66, 0.15, 0.15), candy("#ff3d5a", rough=0.2, coat=0.9), loc=(0, -0.16, 0), edge=0.07)
     bar.rotation_euler = (0, math.radians(45), 0)
     outline(screen, 0.035)
     outline(ring, 0.03)
-    group([screen, ad, ring, bar], rot=FACE)
+    outline(bar, 0.025)
+    group([screen, *letters, ring, bar], rot=FACE)
 
 
 @icon
