@@ -5,7 +5,7 @@ import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
 import { type Saved, exportCode, importCode } from '../store';
-import { progressOf, dateOf } from './shared';
+import { progressOf, dateOf, Avatar } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon, Check } from '../Icon';
 import { type NotifPermission, canRate, openStorePage } from '../native';
@@ -364,23 +364,6 @@ function SettingsSheet({ saved, onSetting, onRestore, notif, onClose }: Omit<Bad
 }
 
 /** Friends you've answered challenges from, and how you stand against each. */
-const AVATAR_COLOURS = [
-  ['#ff7ab6', '#d93d82'],
-  ['#ffc84d', '#e09400'],
-  ['#2be0ae', '#12a57b'],
-  ['#7fd4ff', '#3a9bd0'],
-  ['#b99cff', '#7a4dff'],
-  ['#ff9a6b', '#e0602f'],
-];
-
-/** The same friend always gets the same avatar colour. */
-function avatarColour(name: string) {
-  let h = 0;
-  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const [a, b] = AVATAR_COLOURS[h % AVATAR_COLOURS.length];
-  return { background: `linear-gradient(180deg, ${a}, ${b})` };
-}
-
 function lastPlayed(day: number) {
   const ago = dailyNumber() - day;
   if (ago <= 0) return 'Played today';
@@ -401,9 +384,7 @@ function RivalsList({ rivals }: { rivals: Rivals }) {
           const lead = r.wins > r.losses ? 'ahead' : r.wins < r.losses ? 'behind' : 'level';
           return (
             <li key={r.name} className={lead}>
-              <span className="rival-avatar" aria-hidden="true" style={avatarColour(r.name)}>
-                {[...r.name][0]?.toUpperCase()}
-              </span>
+              <Avatar name={r.name} />
               <span className="rival-name">
                 <b>{r.name}</b>
                 <small>{lastPlayed(r.last)}</small>

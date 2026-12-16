@@ -25,6 +25,27 @@ export const KIND_INFO: Record<Kind, { title: string; icon: string; art: ArtName
 export const dateOf = (day: number) => new Date(2026, 10, 15 + day);
 
 /** Time until local midnight, when the next daily goes up. Updates every minute. */
+const AVATAR_COLOURS = [
+  ['#ff7ab6', '#d93d82'],
+  ['#ffc84d', '#e09400'],
+  ['#2be0ae', '#12a57b'],
+  ['#7fd4ff', '#3a9bd0'],
+  ['#b99cff', '#7a4dff'],
+  ['#ff9a6b', '#e0602f'],
+];
+
+/** A friend's initial on a candy disc; the same name always gets the same colour. */
+export function Avatar({ name, className = '' }: { name: string; className?: string }) {
+  let h = 0;
+  for (const ch of name.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [a, b] = AVATAR_COLOURS[h % AVATAR_COLOURS.length];
+  return (
+    <span className={`rival-avatar ${className}`} aria-hidden="true" style={{ background: `linear-gradient(180deg, ${a}, ${b})` }}>
+      {[...name][0]?.toUpperCase()}
+    </span>
+  );
+}
+
 export function NextTowerIn() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

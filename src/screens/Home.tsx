@@ -26,7 +26,7 @@ import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
-import { KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
+import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
@@ -192,6 +192,7 @@ export function Home(props: HomeProps) {
             <Icon name={KIND_INFO[challenge.kind].art} /> You've been challenged
           </p>
           <p className="card-big">
+            {challenge.name && <Avatar name={challenge.name} className="inline" />}
             {challenge.name || 'A friend'} {challenge.kind === 'tower' ? 'built' : 'solved'}{' '}
             <b>{unit(challenge.kind, challenge.solved)}</b>
             {challenge.minutes ? ` in ${challenge.minutes} minutes` : ' of 7'}
