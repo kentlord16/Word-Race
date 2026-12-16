@@ -3424,18 +3424,21 @@ button.coin-pill {
 
 .climb i.star::after,
 .floor-meter i.star::after {
-  content: '⭐';
+  content: '';
   position: absolute;
-  top: -1.05rem;
+  top: -1.15rem;
   left: 50%;
-  font-size: 0.85rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: url('./art/star.webp') center / contain no-repeat;
   transform: translateX(-50%);
   animation: star-bob 1.6s ease-in-out infinite;
 }
 
 .floor-meter i.star::after {
-  top: -0.85rem;
-  font-size: 0.7rem;
+  top: -0.95rem;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .climb i.star:not(.built):not(.fell) {
