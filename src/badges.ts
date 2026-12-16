@@ -1,5 +1,6 @@
 // Achievements. Each badge reads one number from the player's stats and
 // unlocks when it reaches the badge's target, so progress bars come for free.
+import type { ArtName } from './art';
 import { DAILY_FLOORS, type Result, type Score, baseGuesses, compareScores, scoreOf } from './game';
 
 export interface Stats {
@@ -60,6 +61,8 @@ export interface Badge {
   id: string;
   group: Group;
   icon: string;
+  /** Rendered icon (src/art); `icon` is the emoji fallback for share text. */
+  art: ArtName;
   name: string;
   desc: string;
   target: number;
@@ -72,41 +75,41 @@ const best = (p: Progress, key: string) => p.best[key]?.solved ?? 0;
 
 export const BADGES: Badge[] = [
   // Daily
-  { id: 'top-out', group: 'Daily', icon: '🏆', name: 'Top Out', desc: 'Reach the top of a daily tower', target: 1, value: (p) => p.stats.topOuts },
-  { id: 'flawless', group: 'Daily', icon: '💎', name: 'Flawless', desc: 'Reach the top with no power-ups', target: 1, value: (p) => p.stats.flawless },
-  { id: 'streak-3', group: 'Daily', icon: '🔥', name: 'On a Roll', desc: 'Reach the top 3 days in a row', target: 3, unit: 'days', value: (p) => p.bestStreak },
-  { id: 'streak-7', group: 'Daily', icon: '🌟', name: 'Week Warrior', desc: 'Reach the top 7 days in a row', target: 7, unit: 'days', value: (p) => p.bestStreak },
-  { id: 'streak-14', group: 'Daily', icon: '🚀', name: 'Fortnight', desc: 'Reach the top 14 days in a row', target: 14, unit: 'days', value: (p) => p.bestStreak },
-  { id: 'streak-30', group: 'Daily', icon: '👑', name: 'Unstoppable', desc: 'Reach the top 30 days in a row', target: 30, unit: 'days', value: (p) => p.bestStreak },
-  { id: 'race-streak', group: 'Daily', icon: '📅', name: 'Regular', desc: 'Play the daily race 7 days in a row', target: 7, unit: 'days', value: (p) => p.stats.raceStreak },
-  { id: 'double', group: 'Daily', icon: '🎯', name: 'Daily Double', desc: 'Finish both dailies in one day', target: 1, value: (p) => p.stats.doubles },
+  { id: 'top-out', group: 'Daily', art: 'trophy', icon: '🏆', name: 'Top Out', desc: 'Reach the top of a daily tower', target: 1, value: (p) => p.stats.topOuts },
+  { id: 'flawless', group: 'Daily', art: 'gem', icon: '💎', name: 'Flawless', desc: 'Reach the top with no power-ups', target: 1, value: (p) => p.stats.flawless },
+  { id: 'streak-3', group: 'Daily', art: 'flame', icon: '🔥', name: 'On a Roll', desc: 'Reach the top 3 days in a row', target: 3, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-7', group: 'Daily', art: 'star', icon: '🌟', name: 'Week Warrior', desc: 'Reach the top 7 days in a row', target: 7, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-14', group: 'Daily', art: 'rocket', icon: '🚀', name: 'Fortnight', desc: 'Reach the top 14 days in a row', target: 14, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'streak-30', group: 'Daily', art: 'crown', icon: '👑', name: 'Unstoppable', desc: 'Reach the top 30 days in a row', target: 30, unit: 'days', value: (p) => p.bestStreak },
+  { id: 'race-streak', group: 'Daily', art: 'calendar', icon: '📅', name: 'Regular', desc: 'Play the daily race 7 days in a row', target: 7, unit: 'days', value: (p) => p.stats.raceStreak },
+  { id: 'double', group: 'Daily', art: 'target', icon: '🎯', name: 'Daily Double', desc: 'Finish both dailies in one day', target: 1, value: (p) => p.stats.doubles },
 
   // Tower
-  { id: 'first-floor', group: 'Tower', icon: '🧱', name: 'First Floor', desc: 'Solve your first word', target: 1, value: (p) => p.solved },
-  { id: 'ten-letters', group: 'Tower', icon: '📏', name: 'Nine Letters', desc: 'Solve a 9-letter word', target: 9, unit: 'letters', value: (p) => p.stats.longest },
-  { id: 'sky-high', group: 'Tower', icon: '🏙️', name: 'Sky High', desc: 'Reach the top of an anytime tower', target: 1, value: (p) => p.stats.anytimeTops },
-  { id: 'level-two', group: 'Tower', icon: '🛸', name: 'Tower Rival', desc: "Beat a friend's tower challenge", target: 1, value: (p) => p.stats.towerWins },
+  { id: 'first-floor', group: 'Tower', art: 'tower', icon: '🧱', name: 'First Floor', desc: 'Solve your first word', target: 1, value: (p) => p.solved },
+  { id: 'ten-letters', group: 'Tower', art: 'tiles', icon: '📏', name: 'Nine Letters', desc: 'Solve a 9-letter word', target: 9, unit: 'letters', value: (p) => p.stats.longest },
+  { id: 'sky-high', group: 'Tower', art: 'city', icon: '🏙️', name: 'Sky High', desc: 'Reach the top of an anytime tower', target: 1, value: (p) => p.stats.anytimeTops },
+  { id: 'level-two', group: 'Tower', art: 'swords', icon: '🛸', name: 'Tower Rival', desc: "Beat a friend's tower challenge", target: 1, value: (p) => p.stats.towerWins },
 
   // Race
-  { id: 'speed-demon', group: 'Race', icon: '⚡', name: 'Speed Demon', desc: 'Solve a word in under 10 seconds', target: 1, value: (p) => (p.stats.fastest > 0 && p.stats.fastest < 10_000 ? 1 : 0) },
-  { id: 'sprinter', group: 'Race', icon: '🏃', name: 'Sprinter', desc: 'Solve 3 words in the first 30 seconds', target: 3, unit: 'words', value: (p) => p.stats.quickStart },
-  { id: 'fast-lane', group: 'Race', icon: '🏎️', name: 'Fast Lane', desc: 'Solve 8 words in a 3-minute race', target: 8, unit: 'words', value: (p) => best(p, 'race-3') },
-  { id: 'marathoner', group: 'Race', icon: '🏅', name: 'Marathoner', desc: 'Solve 12 words in a 5-minute race', target: 12, unit: 'words', value: (p) => best(p, 'race-5') },
+  { id: 'speed-demon', group: 'Race', art: 'bolt', icon: '⚡', name: 'Speed Demon', desc: 'Solve a word in under 10 seconds', target: 1, value: (p) => (p.stats.fastest > 0 && p.stats.fastest < 10_000 ? 1 : 0) },
+  { id: 'sprinter', group: 'Race', art: 'stopwatch', icon: '🏃', name: 'Sprinter', desc: 'Solve 3 words in the first 30 seconds', target: 3, unit: 'words', value: (p) => p.stats.quickStart },
+  { id: 'fast-lane', group: 'Race', art: 'flag-checkered', icon: '🏎️', name: 'Fast Lane', desc: 'Solve 8 words in a 3-minute race', target: 8, unit: 'words', value: (p) => best(p, 'race-3') },
+  { id: 'marathoner', group: 'Race', art: 'medal', icon: '🏅', name: 'Marathoner', desc: 'Solve 12 words in a 5-minute race', target: 12, unit: 'words', value: (p) => best(p, 'race-5') },
 
   // Head to head
-  { id: 'first-win', group: 'Head to head', icon: '🥊', name: 'Challenger', desc: 'Win a head-to-head challenge', target: 1, value: (p) => p.stats.wins },
-  { id: 'wins-10', group: 'Head to head', icon: '🥇', name: 'Champion', desc: 'Win 10 head-to-head challenges', target: 10, unit: 'wins', value: (p) => p.stats.wins },
-  { id: 'wins-25', group: 'Head to head', icon: '🏟️', name: 'Legend', desc: 'Win 25 head-to-head challenges', target: 25, unit: 'wins', value: (p) => p.stats.wins },
-  { id: 'show-off', group: 'Head to head', icon: '📣', name: 'Show-off', desc: 'Share a result with a friend', target: 1, value: (p) => p.stats.shares },
+  { id: 'first-win', group: 'Head to head', art: 'rosette', icon: '🥊', name: 'Challenger', desc: 'Win a head-to-head challenge', target: 1, value: (p) => p.stats.wins },
+  { id: 'wins-10', group: 'Head to head', art: 'podium', icon: '🥇', name: 'Champion', desc: 'Win 10 head-to-head challenges', target: 10, unit: 'wins', value: (p) => p.stats.wins },
+  { id: 'wins-25', group: 'Head to head', art: 'laurel', icon: '🏟️', name: 'Legend', desc: 'Win 25 head-to-head challenges', target: 25, unit: 'wins', value: (p) => p.stats.wins },
+  { id: 'show-off', group: 'Head to head', art: 'megaphone', icon: '📣', name: 'Show-off', desc: 'Share a result with a friend', target: 1, value: (p) => p.stats.shares },
 
   // Skill
-  { id: 'hole-in-one', group: 'Skill', icon: '⛳', name: 'Hole in One', desc: 'Solve a word on your first guess', target: 1, value: (p) => p.stats.holeInOnes },
-  { id: 'clutch', group: 'Skill', icon: '😅', name: 'Clutch', desc: 'Solve a word on an Extra guess', target: 1, value: (p) => p.stats.clutches },
+  { id: 'hole-in-one', group: 'Skill', art: 'golf', icon: '⛳', name: 'Hole in One', desc: 'Solve a word on your first guess', target: 1, value: (p) => p.stats.holeInOnes },
+  { id: 'clutch', group: 'Skill', art: 'plus', icon: '😅', name: 'Clutch', desc: 'Solve a word on an Extra guess', target: 1, value: (p) => p.stats.clutches },
 
   // Milestones
-  { id: 'words-100', group: 'Milestones', icon: '📚', name: 'Bookworm', desc: 'Crack 100 words', target: 100, unit: 'words', value: (p) => p.solved },
-  { id: 'words-500', group: 'Milestones', icon: '🧠', name: 'Wordsmith', desc: 'Crack 500 words', target: 500, unit: 'words', value: (p) => p.solved },
-  { id: 'words-1000', group: 'Milestones', icon: '🦉', name: 'Lexicon', desc: 'Crack 1,000 words', target: 1000, unit: 'words', value: (p) => p.solved },
+  { id: 'words-100', group: 'Milestones', art: 'books', icon: '📚', name: 'Bookworm', desc: 'Crack 100 words', target: 100, unit: 'words', value: (p) => p.solved },
+  { id: 'words-500', group: 'Milestones', art: 'quill', icon: '🧠', name: 'Wordsmith', desc: 'Crack 500 words', target: 500, unit: 'words', value: (p) => p.solved },
+  { id: 'words-1000', group: 'Milestones', art: 'grad-cap', icon: '🦉', name: 'Lexicon', desc: 'Crack 1,000 words', target: 1000, unit: 'words', value: (p) => p.solved },
 ];
 
 /** Locked badges the player has made progress on, closest to done first. */

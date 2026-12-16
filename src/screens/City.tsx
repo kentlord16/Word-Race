@@ -77,7 +77,7 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
       const d = districtOf(n);
       nodes.push(
         <li key={`d${n}`} className="district" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
-          <span aria-hidden="true">{d.icon}</span> {d.name}
+          <Icon name={d.art} className="district-icon" /> {d.name}
           <small>
             Levels {n}–{n + LEVELS_PER_DISTRICT - 1}
           </small>
@@ -101,7 +101,7 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
           {locked ? <Icon name="lock" className="node-lock" /> : n}
           {level.twist !== 'none' && !locked && (
             <i className="twist" aria-hidden="true">
-              {TWISTS[level.twist].icon}
+              <Icon name={TWISTS[level.twist].art!} />
             </i>
           )}
         </button>
@@ -171,7 +171,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
     <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="level-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="pause-card level-card-sheet" ref={card}>
         <p className="eyebrow">
-          {d.icon} {d.name}
+          <Icon name={d.art} /> {d.name}
         </p>
         <h2 id="level-title">Level {n}</h2>
         <span className="node-stars big" aria-label={`${stars} of 3 stars`}>
@@ -192,7 +192,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onAdLife, onClos
             <>
               <br />
               <b>
-                {twist.icon} {twist.name}:
+                <Icon name={twist.art!} /> {twist.name}:
               </b>{' '}
               {twist.help}
             </>

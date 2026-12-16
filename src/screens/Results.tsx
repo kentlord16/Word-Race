@@ -398,7 +398,7 @@ export function AlmostThere({ badge, value }: { badge: Badge; value: number }) {
   return (
     <section className="almost" aria-label={`Next badge: ${badge.name}`}>
       <span className="almost-icon" aria-hidden="true">
-        {badge.icon}
+        <Icon name={badge.art} />
       </span>
       <div>
         <strong>Next badge: {badge.name}</strong>
@@ -422,7 +422,9 @@ export function NewBadges({ badges }: { badges: Badge[] }) {
       <ul>
         {badges.map((b, i) => (
           <li key={b.id} style={{ '--n': i } as CSSProperties}>
-            <span aria-hidden="true">{b.icon}</span>
+            <span aria-hidden="true">
+              <Icon name={b.art} />
+            </span>
             <strong>{b.name}</strong>
             <small>{b.desc}</small>
           </li>

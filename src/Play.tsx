@@ -929,10 +929,13 @@ function RaceTrack({ solved, target }: { solved: number; target: { label: string
   return (
     <div className={`race-track${passed ? ' passed' : ''}`} aria-label={`${solved} solved; ${target.label}: ${target.score}`}>
       <span className="track-flag" style={{ left: `${(target.score / length) * 100}%` }}>
-        🏁<small>{target.label} {target.score}</small>
+        <Icon name="flag-checkered" />
+        <small>
+          {target.label} {target.score}
+        </small>
       </span>
       <span className="track-car" style={{ left: `${(solved / length) * 100}%` }} aria-hidden="true">
-        🏎️
+        <Icon name="racecar" />
       </span>
     </div>
   );

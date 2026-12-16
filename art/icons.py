@@ -1082,6 +1082,517 @@ def palette():
     group([board, *blobs], rot=FACE)
 
 
+
+# --- Badge, district and twist icons ---
+
+
+def empty(name, obs, loc=(0, 0, 0), rot=(0, 0, 0)):
+    """A sub-group: parent objects to an empty placed and turned as one."""
+    e = bpy.data.objects.new(name, None)
+    link(e)
+    for o in obs:
+        o.parent = e
+    e.location = loc
+    e.rotation_euler = tuple(math.radians(a) for a in rot)
+    return e
+
+
+def flat(ob):
+    for p in ob.data.polygons:
+        p.use_smooth = False
+    return ob
+
+
+@icon
+def gem():
+    bm = bmesh.new()
+    n = 10
+    table, girdle = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        table.append(bm.verts.new((0.52 * math.cos(a), 0.52 * math.sin(a), 0.4)))
+        b = a + math.pi / n
+        girdle.append(bm.verts.new((1.0 * math.cos(b), 1.0 * math.sin(b), 0.08)))
+    tip = bm.verts.new((0, 0, -0.95))
+    bm.faces.new(table)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((table[i], table[j], girdle[i]))
+        bm.faces.new((girdle[i - 1], table[i], girdle[i]))
+        bm.faces.new((girdle[i], girdle[i - 1], tip))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    ob = from_bm("gem", bm, gradient("gem", "#1f4fe0", "#6fe8ff", lo=-0.9, hi=0.45, rough=0.08, coat=1.0))
+    bevel(ob, 0.015, 2, 20)
+    flat(ob)
+    outline(ob, 0.04)
+    group([ob], rot=(6, 0, -8))
+
+
+@icon
+def rocket():
+    white = candy("#fff7ec", rough=0.25, coat=0.8)
+    red = candy("#ff3d6e", rough=0.22, coat=0.9)
+    body = lathe("body", [(0, -0.62), (0.3, -0.62), (0.38, -0.3), (0.41, 0.1), (0.37, 0.45), (0, 0.45)], white)
+    nose = lathe("nose", [(0, 0.43), (0.37, 0.43), (0.31, 0.66), (0.17, 0.88), (0, 0.98)], red)
+    win = cylinder("win", 0.16, 0.1, candy("#7fd4ff", rough=0.1, coat=1.0, emit=0.2), loc=(0, -0.36, 0.12), rot=(math.radians(90), 0, 0), edge=0.02)
+    rim = torus("rim", 0.17, 0.045, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, -0.38, 0.12), rot=(math.radians(90), 0, 0))
+    finl = slab("finl", [(-0.3, -0.1), (-0.66, -0.6), (-0.62, -0.84), (-0.3, -0.58)], 0.1, red, edge=0.03, segs=3)
+    finr = slab("finr", [(0.3, -0.1), (0.3, -0.58), (0.62, -0.84), (0.66, -0.6)], 0.1, red, edge=0.03, segs=3)
+    finc = box("finc", (0.09, 0.3, 0.42), red, loc=(0, -0.36, -0.52), edge=0.03)
+    nozzle = cylinder("noz", 0.22, 0.16, candy("#b9c2dd", rough=0.3, coat=0.5), loc=(0, 0, -0.7), edge=0.03)
+    fl = slab("fl", chaikin([(0, -1.55), (0.24, -1.0), (0.18, -0.78), (-0.18, -0.78), (-0.24, -1.0)], 2), 0.12, gradient("rf", "#ff6a2e", "#ffe66b", lo=-1.5, hi=-0.8, rough=0.3, coat=0.4, emit=0.6), edge=0.04, segs=3)
+    for o in (body, nose, finl, finr):
+        outline(o, 0.03)
+    group([body, nose, win, rim, finl, finr, finc, nozzle, fl], rot=(-10, 38, 0))
+
+
+@icon
+def calendar():
+    page = box("page", (1.5, 0.3, 1.35), candy("#fff7ec", rough=0.3, coat=0.6), loc=(0, 0, -0.15), edge=0.12)
+    top = box("top", (1.5, 0.34, 0.42), candy("#ff4d6d", rough=0.22, coat=0.9), loc=(0, 0, 0.62), edge=0.1)
+    posts = [cylinder(f"post{k}", 0.075, 0.34, candy("#b9c2dd", rough=0.25, coat=0.6), loc=(k * 0.42, -0.02, 0.9), edge=0.03) for k in (-1, 1)]
+    num = text("num", "7", 0.95, 0.05, candy("#2a1250", rough=0.4, coat=0.3))
+    num.location = (0, -0.16, -0.2)
+    outline(page, 0.035)
+    outline(top, 0.035)
+    group([page, top, *posts, num], rot=FACE)
+
+
+@icon
+def target():
+    from mathutils import Vector
+
+    rings = []
+    for i, (r, c) in enumerate([(1.0, "#ff4d6d"), (0.78, "#fff7ec"), (0.56, "#ff4d6d"), (0.34, "#fff7ec"), (0.15, "#ff4d6d")]):
+        rings.append(cylinder(f"r{i}", r, 0.2, candy(c, rough=0.25, coat=0.8), loc=(0, -i * 0.035, 0), rot=(math.radians(90), 0, 0), edge=0.03))
+    outline(rings[0], 0.035)
+    shaft = cylinder("shaft", 0.045, 1.0, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, 0.5), edge=0)
+    fins = [box(f"fin{k}", (0.3 if k == 0 else 0.03, 0.03 if k == 0 else 0.3, 0.32), candy("#3f7bff", rough=0.25, coat=0.8), loc=(0, 0, 0.88), edge=0.01) for k in (0, 1)]
+    dart = empty("dart", [shaft, *fins], loc=(0.03, -0.2, 0.02))
+    dart.rotation_euler = Vector((0.55, -0.6, 0.55)).normalized().to_track_quat("Z", "Y").to_euler()
+    group([*rings, dart], rot=FACE)
+
+
+@icon
+def tiles():
+    parts = []
+    for i, (c, ch) in enumerate([("#2be0ae", "A"), ("#ffd84d", "B"), ("#ff8fc0", "C")]):
+        t = box(f"t{i}", (0.82, 0.3, 0.82), candy(c, rough=0.22, coat=0.9), edge=0.13, segs=6)
+        outline(t, 0.03)
+        letter = text(f"l{i}", ch, 0.62, 0.05, candy("#2a1250", rough=0.4, coat=0.3))
+        letter.location = (0, -0.16, -0.02)
+        parts.append(empty(f"tile{i}", [t, letter], loc=((i - 1) * 0.9, -0.05 * (i == 1), 0.16 if i == 1 else -0.06), rot=(0, (i - 1) * 12, 0)))
+    group(parts, rot=FACE)
+
+
+def sword(name):
+    steel = candy("#e8ecf8", rough=0.18, coat=1.0)
+    blade = slab(name + "b", [(-0.1, -0.3), (0.1, -0.3), (0.1, 1.0), (0, 1.22), (-0.1, 1.0)], 0.07, steel, edge=0.025, segs=3)
+    ridge = box(name + "r", (0.025, 0.09, 1.25), candy("#c5cde6", rough=0.25, coat=0.6), loc=(0, 0, 0.45), edge=0.01)
+    guard = box(name + "g", (0.62, 0.16, 0.13), candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, -0.36), edge=0.05)
+    grip = cylinder(name + "h", 0.065, 0.36, candy("#7b3fe4", rough=0.4, coat=0.5), loc=(0, 0, -0.6), edge=0.02)
+    pommel = sphere(name + "p", 0.1, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, -0.82))
+    outline(blade, 0.03)
+    outline(guard, 0.025)
+    return [blade, ridge, guard, grip, pommel]
+
+
+@icon
+def swords():
+    a = empty("a", sword("a"), loc=(0, 0, 0), rot=(0, 38, 0))
+    b = empty("b", sword("b"), loc=(0, -0.12, 0), rot=(0, -38, 0))
+    group([a, b], rot=FACE)
+
+
+@icon
+def stopwatch():
+    body = cylinder("body", 0.92, 0.3, candy("#3f7bff", rough=0.22, coat=0.9), rot=(math.radians(90), 0, 0), edge=0.08)
+    face = cylinder("face", 0.74, 0.32, candy("#fff7ec", rough=0.3, coat=0.6), loc=(0, -0.03, 0), rot=(math.radians(90), 0, 0), edge=0.04)
+    ticks = []
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        t = box(f"tk{k}", (0.05, 0.04, 0.13 if k % 3 == 0 else 0.08), candy("#2a1250", rough=0.4, coat=0.2), loc=(0.6 * math.sin(a), -0.2, 0.6 * math.cos(a)), edge=0.01, segs=2)
+        t.rotation_euler = (0, a, 0)
+        ticks.append(t)
+    hand = box("hand", (0.07, 0.05, 0.5), candy("#ff3d6e", rough=0.25, coat=0.8), loc=(0, 0, 0.22), edge=0.02)
+    hand_e = empty("handpivot", [hand], loc=(0, -0.22, 0), rot=(0, 48, 0))
+    cap = cylinder("cap", 0.08, 0.06, candy("#2a1250", rough=0.4, coat=0.3), loc=(0, -0.25, 0), rot=(math.radians(90), 0, 0), edge=0.02)
+    stem = cylinder("stem", 0.09, 0.22, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, 1.0), edge=0.02)
+    btn = cylinder("btn", 0.2, 0.12, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, 1.14), edge=0.04)
+    side = cylinder("side", 0.09, 0.2, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0.72, 0, 0.72), rot=(0, math.radians(45), 0), edge=0.02)
+    outline(body, 0.035)
+    group([body, face, *ticks, hand_e, cap, stem, btn, side], rot=FACE)
+
+
+@icon
+def flag_checkered():
+    pole = cylinder("pole", 0.05, 2.1, candy("#e8ecf8", rough=0.2, coat=0.8), loc=(-0.78, 0, -0.05), edge=0)
+    ball = sphere("ball", 0.1, candy("#ffc93c", rough=0.2, coat=0.9), loc=(-0.78, 0, 1.04))
+    cells = []
+    cols, rows, s = 4, 3, 0.36
+    for r in range(rows):
+        for c in range(cols):
+            x = -0.72 + s / 2 + c * s
+            wave = 0.07 * math.sin(c * 1.4)
+            z = 0.88 - s / 2 - r * s + wave
+            dark = (r + c) % 2 == 0
+            cells.append(box(f"c{r}{c}", (s, 0.05, s), candy("#2a1250" if dark else "#fff7ec", rough=0.35, coat=0.4), loc=(x, -0.02, z), edge=0.012, segs=2))
+    back = slab("back", [(-0.76, 0.93), (0.76, 0.98), (0.76, -0.27), (-0.76, -0.25)], 0.04, candy("#2a1250", rough=0.5, coat=0.1), edge=0.01, segs=2)
+    back.location.y = 0.03
+    outline(pole, 0.025)
+    group([pole, ball, *cells, back], rot=FACE)
+
+
+@icon
+def podium():
+    parts = []
+    for i, (x, h, c, n) in enumerate([(0, 1.0, "#ffd84d", "1"), (-0.74, 0.7, "#c9d2ee", "2"), (0.74, 0.5, "#ff9a5a", "3")]):
+        b = box(f"p{i}", (0.72, 0.72, h), candy(c, rough=0.24, coat=0.9), loc=(x, 0, -0.5 + h / 2), edge=0.07)
+        outline(b, 0.03)
+        t = text(f"n{i}", n, 0.42, 0.04, candy("#2a1250", rough=0.4, coat=0.3))
+        t.location = (x, -0.37, -0.5 + h / 2)
+        parts += [b, t]
+    st = slab("st", star_points(5, 0.32, 0.15), 0.14, candy("#ffd02e", rough=0.2, coat=0.9), edge=0.05, segs=5, round_corners=0.03)
+    st.location = (0, 0, 0.86)
+    outline(st, 0.03)
+    group(parts + [st], rot=(0, 0, -14))
+
+
+@icon
+def laurel():
+    parts = []
+    leaf_m = candy("#3ddc84", rough=0.25, coat=0.8)
+    stem_m = candy("#22a652", rough=0.3, coat=0.6)
+    for side in (-1, 1):
+        # The branch: a thin arc from the bottom up the side.
+        parts.append(torus(f"stem{side}", 0.82, 0.028, stem_m, rot=(math.radians(90), math.radians(100 if side > 0 else -124), 0), arc=math.radians(156)))
+        for k in range(7):
+            a = math.radians(-92 + k * 24)
+            bx, bz = 0.82 * math.cos(a), 0.82 * math.sin(a)
+            for off in (-34, 34):
+                psi = a + math.pi / 2 + math.radians(off)
+                x, z = bx + 0.15 * math.cos(psi), bz + 0.15 * math.sin(psi)
+                if side < 0:
+                    x, psi = -x, math.pi - psi
+                lf = slab(f"l{side}{k}{off}", chaikin([(0, -0.17), (0.075, 0.0), (0, 0.19), (-0.075, 0.0)], 2), 0.06, leaf_m, edge=0.02, segs=3)
+                lf.location = (x, -0.02, z)
+                lf.rotation_euler = (0, math.pi / 2 - psi, 0)
+                outline(lf, 0.018)
+                parts.append(lf)
+    st = slab("st", star_points(5, 0.46, 0.21), 0.2, candy("#ffd02e", rough=0.2, coat=0.9), edge=0.07, segs=6, round_corners=0.04)
+    st.location = (0, -0.05, 0.05)
+    outline(st, 0.035)
+    rib = [
+        slab("r1", [(-0.05, -0.8), (-0.4, -1.15), (-0.28, -1.22), (0.0, -0.92)], 0.06, candy("#ff4d6d", rough=0.3, coat=0.6), edge=0.02, segs=2),
+        slab("r2", [(0.05, -0.8), (0.0, -0.92), (0.28, -1.22), (0.4, -1.15)], 0.06, candy("#ff4d6d", rough=0.3, coat=0.6), edge=0.02, segs=2),
+    ]
+    for r in rib:
+        r.location.y = -0.06
+    group(parts + [st, *rib], rot=FACE)
+
+
+@icon
+def megaphone():
+    pink = candy("#ff5fa2", rough=0.22, coat=0.9)
+    cone = lathe("cone", [(0, -0.62), (0.17, -0.62), (0.2, -0.5), (0.6, 0.5), (0.66, 0.56), (0.6, 0.6), (0.5, 0.52), (0.0, 0.42)], pink)
+    rim = torus("rim", 0.62, 0.065, candy("#ffd84d", rough=0.22, coat=0.9), loc=(0, 0, 0.56))
+    mouth = cylinder("mouth", 0.14, 0.22, candy("#fff7ec", rough=0.3, coat=0.6), loc=(0, 0, -0.72), edge=0.03)
+    handle = box("handle", (0.16, 0.16, 0.42), candy("#7b3fe4", rough=0.3, coat=0.6), loc=(0.3, 0, -0.32), edge=0.05)
+    handle.rotation_euler = (0, math.radians(-90), 0)
+    outline(cone, 0.03)
+    horn = empty("horn", [cone, rim, mouth, handle], loc=(-0.25, 0, -0.05), rot=(0, 62, 0))
+    waves = []
+    for i, r in enumerate((0.5, 0.78)):
+        w = torus(f"w{i}", r, 0.05, candy("#ffd84d", rough=0.25, coat=0.8), loc=(0.55, -0.05, 0.3), rot=(math.radians(90), math.radians(35), 0), arc=math.radians(70))
+        waves.append(w)
+    group([horn, *waves], rot=FACE)
+
+
+@icon
+def golf():
+    mound = sphere("mound", 1.0, candy("#3ddc84", rough=0.3, coat=0.6), loc=(0, 0, -0.62), scale=(1.15, 0.8, 0.36))
+    outline(mound, 0.035)
+    hole = cylinder("hole", 0.17, 0.04, candy("#1a3a2a", rough=0.6, coat=0), loc=(0.1, 0, -0.27), edge=0.01)
+    pole = cylinder("pole", 0.04, 1.4, candy("#fff7ec", rough=0.25, coat=0.6), loc=(0.1, 0, 0.42), edge=0)
+    pen = slab("pen", [(0, 0), (0.66, -0.18), (0, -0.38)], 0.06, candy("#ff3d6e", rough=0.25, coat=0.8), edge=0.025, segs=3, round_corners=0.02)
+    pen.location = (0.13, 0, 1.08)
+    outline(pen, 0.025)
+    ball = sphere("ball", 0.13, candy("#ffffff", rough=0.3, coat=0.8), loc=(-0.45, -0.45, -0.3))
+    outline(ball, 0.025)
+    group([mound, hole, pole, pen, ball], rot=(10, 0, -10))
+
+
+@icon
+def books():
+    parts = []
+    for i, (c, rz) in enumerate([("#ff5fa2", -6), ("#3f7bff", 7), ("#ffd84d", -2)]):
+        cover = box(f"c{i}", (1.45, 0.92, 0.27), candy(c, rough=0.25, coat=0.85), edge=0.05)
+        pages = box(f"p{i}", (1.32, 0.95, 0.17), candy("#fff3dc", rough=0.5, coat=0.2), loc=(0.05, 0, 0), edge=0.02)
+        band = box(f"b{i}", (0.1, 0.94, 0.29), candy("#ffffff", rough=0.3, coat=0.6), loc=(-0.5, 0, 0), edge=0.02)
+        outline(cover, 0.03)
+        parts.append(empty(f"book{i}", [cover, pages, band], loc=(0.04 * (i - 1), 0, -0.4 + i * 0.29), rot=(0, 0, rz)))
+    group(parts, rot=(14, 0, -18))
+
+
+@icon
+def quill():
+    left, right = [], []
+    for k in range(25):
+        t = k / 24
+        cx = 0.28 * math.sin(t * 1.3)
+        z = -0.75 + 2.0 * t
+        w = 0.36 * math.sin(math.pi * min(1, t ** 0.7 * 1.02)) + 0.01
+        right.append((cx + w * 0.9, z))
+        left.append((cx - w * 1.1, z))
+    pts = chaikin(right + list(reversed(left)), 1)
+    feather = slab("feather", pts, 0.08, gradient("qf", "#b99cff", "#fff7ec", lo=-0.7, hi=1.1, rough=0.3, coat=0.6), edge=0.03, segs=3)
+    outline(feather, 0.03)
+    shaft = slab("shaft", [(-0.02, -1.05), (0.02, -1.05), (0.3, 1.15), (0.27, 1.17)], 0.06, candy("#fff7ec", rough=0.3, coat=0.6), edge=0.01, segs=2)
+    shaft.location.y = -0.06
+    nib = slab("nib", [(-0.07, -0.78), (0.07, -0.78), (0.02, -1.12), (-0.02, -1.12)], 0.07, candy("#ffc93c", rough=0.2, coat=0.9), edge=0.02, segs=2)
+    nib.location.y = -0.03
+    pen = empty("pen", [feather, shaft, nib], loc=(0.12, 0, 0.18), rot=(0, 24, 0))
+    pot = lathe("pot", [(0, -0.42), (0.36, -0.42), (0.4, -0.3), (0.38, -0.12), (0.2, -0.06), (0.2, 0.02), (0, 0.02)], candy("#4a22c4", rough=0.2, coat=0.9))
+    pot.location = (-0.34, 0, -0.88)
+    outline(pot, 0.03)
+    group([pen, pot], rot=FACE)
+
+
+@icon
+def grad_cap():
+    v = candy("#3b1aa3", rough=0.7, coat=0.0)
+    board = box("board", (1.6, 1.6, 0.1), v, loc=(0, 0, 0.2), edge=0.03)
+    board.rotation_euler = (0, 0, math.radians(45))
+    base = lathe("base", [(0, -0.35), (0.62, -0.35), (0.6, 0.0), (0.55, 0.16), (0, 0.16)], v)
+    btn = cylinder("btn", 0.1, 0.08, candy("#ffc93c", rough=0.25, coat=0.8), loc=(0, 0, 0.28), edge=0.02)
+    cord = box("cord", (0.035, 0.035, 1.12), candy("#ffc93c", rough=0.3, coat=0.6), loc=(0.55, -0.55, 0.26), edge=0.01)
+    cord.rotation_euler = (math.radians(90), 0, math.radians(-45))
+    drop = cylinder("drop", 0.03, 0.5, candy("#ffc93c", rough=0.3, coat=0.6), loc=(0.8, -0.8, 0.0), edge=0)
+    tassel = sphere("tassel", 0.1, candy("#ffc93c", rough=0.3, coat=0.6), loc=(0.8, -0.8, -0.28), scale=(1, 1, 1.8))
+    outline(board, 0.03)
+    outline(base, 0.03)
+    group([board, base, btn, cord, drop, tassel], rot=(18, 0, 0))
+
+
+@icon
+def beachball():
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1.0)
+    cols = ["#ff4d6d", "#fff7ec", "#3f9bff", "#fff7ec", "#ffd84d", "#fff7ec"]
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if abs(c.z) > 0.93:
+            f.material_index = 6
+        else:
+            a = (math.atan2(c.y, c.x) + math.pi) / (2 * math.pi)
+            f.material_index = int(a * 6) % 6
+    ob = from_bm("ball", bm)
+    for c in cols:
+        ob.data.materials.append(candy(c, rough=0.2, coat=0.9))
+    ob.data.materials.append(candy("#fff7ec", rough=0.2, coat=0.9))
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    outline(ob, 0.04)
+    group([ob], rot=(30, 20, 10))
+
+
+@icon
+def bricks():
+    parts = []
+    shades = ["#ff7a4d", "#ff8a5c", "#f2683f"]
+    for r in range(3):
+        n = 3 if r % 2 == 0 else 2
+        for k in range(n):
+            x = (k - (n - 1) / 2) * 0.66
+            b = box(f"b{r}{k}", (0.6, 0.4, 0.3), candy(shades[(r + k) % 3], rough=0.35, coat=0.6), loc=(x, 0, -0.36 + r * 0.34), edge=0.05)
+            outline(b, 0.025)
+            parts.append(b)
+        if n == 2:
+            for s in (-1, 1):
+                b = box(f"h{r}{s}", (0.27, 0.4, 0.3), candy(shades[r % 3], rough=0.35, coat=0.6), loc=(s * 0.83, 0, -0.36 + r * 0.34), edge=0.05)
+                outline(b, 0.025)
+                parts.append(b)
+    group(parts, rot=(6, 0, -16))
+
+
+@icon
+def tulip():
+    green = candy("#2fbf5a", rough=0.3, coat=0.7)
+    stem = cylinder("stem", 0.05, 1.2, green, loc=(0, 0, -0.55), edge=0)
+    leaves = [
+        slab("l1", chaikin([(0, -1.15), (-0.45, -0.55), (-0.5, -0.1), (-0.12, -0.6)], 2), 0.08, green, edge=0.03, segs=3),
+        slab("l2", chaikin([(0, -1.15), (0.12, -0.7), (0.42, -0.35), (0.38, -0.75)], 2), 0.08, green, edge=0.03, segs=3),
+    ]
+    pink = candy("#ff5fa2", rough=0.2, coat=0.9)
+    petals = [
+        sphere("p0", 0.27, pink, loc=(-0.2, 0.05, 0.25), scale=(1, 0.9, 1.6)),
+        sphere("p1", 0.27, pink, loc=(0.2, 0.05, 0.25), scale=(1, 0.9, 1.6)),
+        sphere("p2", 0.27, candy("#ff7ab6", rough=0.2, coat=0.9), loc=(0, -0.14, 0.2), scale=(1, 0.9, 1.5)),
+    ]
+    petals[0].rotation_euler = (0, math.radians(-14), 0)
+    petals[1].rotation_euler = (0, math.radians(14), 0)
+    for p in petals:
+        outline(p, 0.03)
+    group([stem, *leaves, *petals], rot=FACE)
+
+
+@icon
+def moon():
+    # A crescent: the unit circle minus a circle shifted to the upper right.
+    cx, cz, r1 = 0.42, 0.2, 0.84
+    d = math.hypot(cx, cz)
+    tc = math.atan2(cz, cx)
+    beta = math.acos((1 + d * d - r1 * r1) / (2 * d))
+    n = 48
+    outer = [(math.cos(tc + beta + (2 * math.pi - 2 * beta) * k / n), math.sin(tc + beta + (2 * math.pi - 2 * beta) * k / n)) for k in range(n + 1)]
+    p0, p1 = outer[-1], outer[0]
+    g0, g1 = math.atan2(p0[1] - cz, p0[0] - cx), math.atan2(p1[1] - cz, p1[0] - cx)
+    # Walk the inner circle from p0 back to p1 through the side facing the origin.
+    span = (g1 - g0) % (2 * math.pi)
+    mid = g0 + span / 2
+    if math.hypot(cx + r1 * math.cos(mid), cz + r1 * math.sin(mid)) > 1:
+        span -= 2 * math.pi
+    inner = [(cx + r1 * math.cos(g0 + span * k / n), cz + r1 * math.sin(g0 + span * k / n)) for k in range(1, n)]
+    pts = outer + inner
+    ob = slab("moon", pts, 0.36, gradient("mo", "#ffb02e", "#fff07a", lo=-1, hi=1, rough=0.2, coat=0.9, emit=0.1), edge=0.13, segs=8)
+    outline(ob, 0.04)
+    st = slab("st", star_points(4, 0.3, 0.09), 0.12, candy("#fff7ec", rough=0.2, coat=0.8, emit=0.3), edge=0.03, segs=3)
+    st.location = (0.55, 0, 0.62)
+    st2 = slab("st2", star_points(4, 0.18, 0.06), 0.1, candy("#fff7ec", rough=0.2, coat=0.8, emit=0.3), edge=0.02, segs=3)
+    st2.location = (0.78, 0, -0.05)
+    group([ob, st, st2], rot=FACE)
+
+
+@icon
+def anchor():
+    navy = candy("#2f5fe8", rough=0.22, coat=0.9)
+    shaft = box("shaft", (0.18, 0.18, 1.5), navy, loc=(0, 0, 0.05), edge=0.06)
+    bar = box("bar", (0.9, 0.18, 0.16), navy, loc=(0, 0, 0.45), edge=0.06)
+    ring = torus("ring", 0.2, 0.07, candy("#ffc93c", rough=0.22, coat=0.8), loc=(0, 0, 0.98), rot=(math.radians(90), 0, 0))
+    arc = torus("arc", 0.7, 0.09, navy, loc=(0, 0, -0.05), rot=(math.radians(90), math.radians(-200), 0), arc=math.radians(140))
+    flukes = [
+        slab("f1", [(-0.88, 0.0), (-0.54, -0.28), (-0.8, -0.42)], 0.18, navy, edge=0.05, segs=3, round_corners=0.03),
+        slab("f2", [(0.88, 0.0), (0.8, -0.42), (0.54, -0.28)], 0.18, navy, edge=0.05, segs=3, round_corners=0.03),
+    ]
+    for o in (shaft, bar, arc):
+        outline(o, 0.03)
+    group([shaft, bar, ring, arc, *flukes], rot=FACE)
+
+
+@icon
+def leaf():
+    parts = []
+    for i, (rot, s, c) in enumerate([(-28, 1.0, ("#22a652", "#8ff06a")), (32, 0.8, ("#2fbf5a", "#b6ff3b"))]):
+        pts = chaikin([(0, -0.05), (0.42, 0.45), (0, 1.25), (-0.42, 0.45)], 3)
+        lf = slab(f"leaf{i}", [(x * s, z * s) for x, z in pts], 0.12, gradient(f"lf{i}", c[0], c[1], lo=0, hi=1.2 * s, rough=0.25, coat=0.9), edge=0.05, segs=4)
+        vein = box(f"v{i}", (0.03, 0.03, 0.72 * s), candy("#e8ffd0", rough=0.3, coat=0.5), loc=(0, -0.07, 0.48 * s), edge=0.01)
+        outline(lf, 0.03)
+        parts.append(empty(f"lp{i}", [lf, vein], loc=(0, -0.05 * i, -0.55), rot=(0, rot, 0)))
+    stem = cylinder("stem", 0.045, 0.5, candy("#22a652", rough=0.3, coat=0.6), loc=(0, 0, -0.75), edge=0)
+    group(parts + [stem], rot=FACE)
+
+
+@icon
+def cloud():
+    mb = bpy.data.metaballs.new("cloud")
+    mb.resolution = 0.04
+    mb.render_resolution = 0.04
+    for x, z, r in [(-0.62, -0.08, 0.48), (0.0, 0.18, 0.66), (0.6, -0.02, 0.5), (-0.25, -0.25, 0.5), (0.3, -0.25, 0.5)]:
+        e = mb.elements.new()
+        e.co = (x, 0, z)
+        e.radius = r
+    mbo = link(bpy.data.objects.new("cloud", mb))
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(mbo.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(mbo)
+    ob = link(bpy.data.objects.new("cloudmesh", me))
+    ob.scale = (1, 0.6, 1)
+    ob.data.materials.append(gradient("cl", "#bcd4ff", "#ffffff", lo=-0.5, hi=0.5, rough=0.3, coat=0.7))
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    outline(ob, 0.04)
+    group([ob], rot=FACE)
+
+
+@icon
+def sparkle():
+    big = slab("big", star_points(4, 1.0, 0.26), 0.3, gradient("sp", "#ffb02e", "#fff3a0", lo=-1, hi=1, rough=0.2, coat=0.9, emit=0.15), edge=0.11, segs=6, round_corners=0.05)
+    outline(big, 0.04)
+    s1 = slab("s1", star_points(4, 0.36, 0.1), 0.14, candy("#ff7ab6", rough=0.2, coat=0.9), edge=0.04, segs=3)
+    s1.location = (0.78, -0.05, 0.72)
+    s2 = slab("s2", star_points(4, 0.26, 0.08), 0.12, candy("#7fd4ff", rough=0.2, coat=0.9), edge=0.03, segs=3)
+    s2.location = (-0.8, -0.05, -0.68)
+    outline(s1, 0.025)
+    outline(s2, 0.025)
+    group([big, s1, s2], rot=FACE)
+
+
+
+
+@icon
+def flag():
+    pole = cylinder("pole", 0.06, 2.0, candy("#e8ecf8", rough=0.2, coat=0.8), loc=(-0.55, 0, 0), edge=0)
+    ball = sphere("ball", 0.12, candy("#ffc93c", rough=0.2, coat=0.9), loc=(-0.55, 0, 1.04))
+    pts = []
+    for k in range(13):
+        t = k / 12
+        pts.append((-0.5 + 1.25 * t, 0.92 + 0.07 * math.sin(t * 5)))
+    for k in range(12, -1, -1):
+        t = k / 12
+        pts.append((-0.5 + 1.25 * t, 0.08 + 0.36 * t + 0.07 * math.sin(t * 5)))
+    pts[12] = (0.75, 0.55)
+    cloth = slab("cloth", pts, 0.08, gradient("fg", "#ff2e63", "#ff6b8f", lo=0, hi=1, rough=0.25, coat=0.85), edge=0.03, segs=3)
+    outline(cloth, 0.035)
+    outline(pole, 0.03)
+    group([pole, ball, cloth], rot=FACE)
+
+
+@icon
+def tree():
+    trunk = cylinder("trunk", 0.13, 0.7, candy("#a0602c", rough=0.6, coat=0.1), loc=(0, 0, -0.65), edge=0.03)
+    green = candy("#2fbf5a", rough=0.3, coat=0.7)
+    blobs = [sphere("c0", 0.58, green, loc=(0, 0, 0.2)), sphere("c1", 0.42, candy("#3fd46a", rough=0.3, coat=0.7), loc=(-0.38, -0.1, -0.05)), sphere("c2", 0.4, candy("#27a84f", rough=0.3, coat=0.7), loc=(0.4, -0.05, -0.02))]
+    for b in blobs:
+        outline(b, 0.035)
+    outline(trunk, 0.03)
+    group([trunk, *blobs], rot=(0, 0, 0))
+
+
+@icon
+def pine():
+    trunk = cylinder("trunk", 0.11, 0.5, candy("#a0602c", rough=0.6, coat=0.1), loc=(0, 0, -0.85), edge=0.03)
+    tiers = []
+    for i, (r, z) in enumerate([(0.7, -0.45), (0.55, 0.05), (0.4, 0.5)]):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r, radius2=0.02, depth=0.75)
+        c = from_bm(f"t{i}", bm, candy(["#1f9e55", "#25b060", "#2fc46c"][i], rough=0.3, coat=0.7))
+        c.location = (0, 0, z)
+        bevel(c, 0.05, 3, 40)
+        smooth(c)
+        outline(c, 0.03)
+        tiers.append(c)
+    group([trunk, *tiers], rot=(0, 0, 0))
+
+
+@icon
+def racecar():
+    red = candy("#ff3d6e", rough=0.2, coat=0.95)
+    body = slab("body", chaikin([(-1.0, -0.2), (1.05, -0.2), (1.05, 0.02), (0.55, 0.12), (0.25, 0.42), (-0.35, 0.42), (-0.55, 0.12), (-0.95, 0.1)], 1), 0.7, red, edge=0.1, segs=6)
+    glass = slab("glass", [(0.18, 0.14), (0.42, 0.14), (0.2, 0.36), (-0.28, 0.36), (-0.32, 0.14)], 0.72, candy("#7fd4ff", rough=0.1, coat=1.0, emit=0.15), edge=0.04, segs=3)
+    wing = box("wing", (0.12, 0.8, 0.08), candy("#2a1250", rough=0.4, coat=0.3), loc=(-0.98, 0, 0.32), edge=0.03)
+    strut = box("strut", (0.06, 0.06, 0.2), candy("#2a1250", rough=0.4, coat=0.3), loc=(-0.95, 0, 0.18), edge=0.02)
+    stripe = slab("stripe", [(-0.9, -0.05), (0.95, -0.05), (0.95, 0.03), (-0.9, 0.03)], 0.72, candy("#fff7ec", rough=0.25, coat=0.8), edge=0.02, segs=2)
+    num = cylinder("num", 0.16, 0.74, candy("#fff7ec", rough=0.25, coat=0.8), loc=(0.62, 0, 0.02), rot=(math.radians(90), 0, 0), edge=0.02)
+    wheels = []
+    for x in (-0.6, 0.62):
+        for y in (-0.36, 0.36):
+            wheels.append(cylinder(f"w{x}{y}", 0.27, 0.2, candy("#2a1250", rough=0.5, coat=0.2), loc=(x, y, -0.22), rot=(math.radians(90), 0, 0), edge=0.05))
+            wheels.append(cylinder(f"h{x}{y}", 0.12, 0.22, candy("#ffc93c", rough=0.25, coat=0.8), loc=(x, y, -0.22), rot=(math.radians(90), 0, 0), edge=0.03))
+    outline(body, 0.035)
+    group([body, glass, wing, strut, stripe, num, *wheels], rot=(0, 0, -20))
+
+
+
 def main(names):
     out = os.path.join(ROOT, "renders")
     os.makedirs(out, exist_ok=True)

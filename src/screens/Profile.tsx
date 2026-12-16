@@ -148,7 +148,7 @@ export function Badges({ saved, tabs, onSetting }: { saved: Saved; tabs: ReactNo
               return (
                 <li key={b.id} className={`badge${day ? ' earned' : ''}`}>
                   <span className="badge-icon" aria-hidden="true">
-                    {b.icon}
+                    <Icon name={b.art} />
                   </span>
                   <strong>{b.name}</strong>
                   <small>{b.desc}</small>

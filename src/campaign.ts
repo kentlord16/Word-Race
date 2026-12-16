@@ -1,6 +1,7 @@
 // Tower City: the level map. Hundreds of towers, each a fixed climb with the
 // same words for everyone, getting longer and harder as the city grows. Levels
 // are worth 1–3 stars, and playing them costs lives that refill over time.
+import type { ArtName } from './art';
 import { type Board, DAILY_FLOORS, baseGuesses } from './game';
 
 export const LEVEL_COUNT = 500;
@@ -18,24 +19,24 @@ export interface Level {
   district: number;
 }
 
-export const TWISTS: Record<Twist, { icon: string; name: string; help: string }> = {
-  none: { icon: '', name: '', help: '' },
-  tight: { icon: '⏳', name: 'Tight', help: 'Only 5 guesses a word' },
-  pure: { icon: '💪', name: 'No power-ups', help: 'Power-ups are switched off' },
-  hard: { icon: '🧠', name: 'Hard', help: 'Revealed letters must be used' },
+export const TWISTS: Record<Twist, { icon: string; art: ArtName | null; name: string; help: string }> = {
+  none: { icon: '', art: null, name: '', help: '' },
+  tight: { icon: '⏳', art: 'stopwatch', name: 'Tight', help: 'Only 5 guesses a word' },
+  pure: { icon: '💪', art: 'gem', name: 'No power-ups', help: 'Power-ups are switched off' },
+  hard: { icon: '🧠', art: 'target', name: 'Hard', help: 'Revealed letters must be used' },
 };
 
 export const DISTRICTS = [
-  { name: 'Sandbox Square', icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'] },
-  { name: 'Brick Lane', icon: '🧱', sky: ['#ff9a6b', '#a44be0'] },
-  { name: 'Garden Gate', icon: '🌷', sky: ['#3ddc84', '#6a3df0'] },
-  { name: 'Glass Heights', icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'] },
-  { name: 'Neon Row', icon: '🌃', sky: ['#ff4fd8', '#2a1080'] },
-  { name: 'Harbour Lights', icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
-  { name: 'Sky Gardens', icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'] },
-  { name: 'Cloud Nine', icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'] },
-  { name: 'Starlight Spire', icon: '✨', sky: ['#1c1060', '#070b2e'] },
-  { name: 'Golden Summit', icon: '👑', sky: ['#ffd34d', '#b8860b'] },
+  { name: 'Sandbox Square', art: 'beachball' as ArtName, icon: '🏖️', sky: ['#5aa9ff', '#8f63ff'] },
+  { name: 'Brick Lane', art: 'bricks' as ArtName, icon: '🧱', sky: ['#ff9a6b', '#a44be0'] },
+  { name: 'Garden Gate', art: 'tulip' as ArtName, icon: '🌷', sky: ['#3ddc84', '#6a3df0'] },
+  { name: 'Glass Heights', art: 'city' as ArtName, icon: '🏙️', sky: ['#7fd4ff', '#4a22c4'] },
+  { name: 'Neon Row', art: 'moon' as ArtName, icon: '🌃', sky: ['#ff4fd8', '#2a1080'] },
+  { name: 'Harbour Lights', art: 'anchor' as ArtName, icon: '⚓', sky: ['#3ee0d0', '#1d2d8a'] },
+  { name: 'Sky Gardens', art: 'leaf' as ArtName, icon: '🌿', sky: ['#b6ff3b', '#3a8a6a'] },
+  { name: 'Cloud Nine', art: 'cloud' as ArtName, icon: '☁️', sky: ['#e3e6f0', '#6b7bd6'] },
+  { name: 'Starlight Spire', art: 'sparkle' as ArtName, icon: '✨', sky: ['#1c1060', '#070b2e'] },
+  { name: 'Golden Summit', art: 'crown' as ArtName, icon: '👑', sky: ['#ffd34d', '#b8860b'] },
 ];
 export const LEVELS_PER_DISTRICT = 25;
 
