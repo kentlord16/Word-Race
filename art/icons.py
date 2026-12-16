@@ -1019,13 +1019,47 @@ def coin_jar():
     import random
 
     rnd = random.Random(5)
-    # See-through glass done with alpha rather than refraction, so the coins inside stay lit.
-    glass = principled("glass", "#dff3ff", rough=0.05, coat=1.0)
-    glass.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.16
+    # See-through glass done with alpha rather than refraction, so the coins inside stay lit. Clear in
+    # the middle, frosting toward the edges, and a dark rim at the silhouette in place of the usual
+    # inverted-hull outline (whose far side would show through the glass and muddy it).
+    glass = bpy.data.materials.new("jarglass")
+    glass.use_nodes = True
+    nt = glass.node_tree
+    p = nt.nodes["Principled BSDF"]
+    p.inputs["Base Color"].default_value = (*rgb("#8fd3ff"), 1)
+    p.inputs["Roughness"].default_value = 0.04
+    p.inputs["Coat Weight"].default_value = 1.0
+    p.inputs["Coat Roughness"].default_value = 0.03
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (0.06, 0.06, 0.06, 1)
+    ramp.color_ramp.elements[1].position = 0.9
+    ramp.color_ramp.elements[1].color = (0.5, 0.5, 0.5, 1)
+    nt.links.new(lw.outputs["Facing"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], p.inputs["Alpha"])
+    rim = nt.nodes.new("ShaderNodeEmission")
+    rim.inputs["Color"].default_value = (*rgb("#2a1250"), 1)
+    edge = nt.nodes.new("ShaderNodeMath")
+    edge.operation = "GREATER_THAN"
+    edge.inputs[1].default_value = 0.86
+    nt.links.new(lw.outputs["Facing"], edge.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(edge.outputs[0], mix.inputs["Fac"])
+    nt.links.new(p.outputs[0], mix.inputs[1])
+    nt.links.new(rim.outputs[0], mix.inputs[2])
+    out = nt.nodes["Material Output"]
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
     prof = [(0.0, -0.95), (0.58, -0.95), (0.72, -0.87), (0.8, -0.62), (0.8, 0.36), (0.72, 0.56), (0.57, 0.67), (0.54, 0.73), (0.54, 0.8)]
     body = lathe("jar", prof, glass, segs=96)
-    outline(body, 0.035)
-    parts = [body]
+    # Two soft highlights down the front-left of the glass.
+    shine = principled("shine", "#ffffff", rough=0.2, coat=0.0, emit=2.0)
+    streaks = [
+        place(sphere("s1", 1.0, shine, scale=(0.06, 0.02, 0.4)), (-0.56, -0.66, 0.06), (0, 0, -42)),
+        place(sphere("s2", 1.0, shine, scale=(0.045, 0.02, 0.08)), (-0.5, -0.66, 0.6), (0, 0, -36)),
+    ]
+    parts = [body, *streaks]
     # Coins heaped inside, up to about the middle.
     n = 0
     for layer, (z, count, rmax) in enumerate([(-0.86, 7, 0.44), (-0.7, 7, 0.46), (-0.54, 7, 0.46), (-0.38, 6, 0.44), (-0.24, 5, 0.38), (-0.12, 3, 0.28)]):

@@ -4130,6 +4130,13 @@ button.coin-pill {
   box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.5);
 }
 
+/* The jar is tall and narrow: give it more room than the square icons get. */
+.jar-card .shield-icon .icon {
+  width: 3.6rem;
+  height: 4.4rem;
+  margin: -0.6rem -0.3rem;
+}
+
 .jar-bar {
   position: relative;
   display: block;
