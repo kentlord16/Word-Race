@@ -37,3 +37,16 @@ its name to `ArtName` in `src/art/index.ts`.
 - **One light rig** for everything: a big soft key from the top left, a cool fill, a
   bright rim from behind and a pink bounce from below.
 - Transparent background, framed automatically (`fit()`), rendered with Cycles.
+
+## App icon, launch screen and store art
+
+`store.py` renders a big hero version of the tower (with a soft shadow), then finishes
+it with Pillow on the brand background:
+
+```sh
+BPY_PYTHON=~/bpy-env/bin/python python3 art/store.py   # about 3 minutes
+python3 art/store.py --compose-only                    # reuse the last render
+```
+
+It writes `art/store/` (App Store icon, Play icon, Play feature graphic, splash) and
+copies the icons and launch screens into `public/`, `resources/`, `ios/` and `android/`.

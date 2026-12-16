@@ -37,6 +37,16 @@ Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads an
 - App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
 - Google Play Data safety: similar; declare AdMob's advertising ID use.
 
+## Icon and graphics
+Rendered in Blender by `art/store.py` (see `art/README.md`); the finished files are in `art/store/`:
+- `app-icon-1024.png` — App Store icon (no transparency; iOS rounds the corners).
+- `play-icon-512.png` — Google Play hi-res icon.
+- `feature-graphic.png` — Google Play feature graphic, 1024 × 500.
+- `splash-2732.png` — the launch screen (already copied into the iOS and Android projects).
+
+The script also writes the app icons into the native projects (iOS AppIcon, Android adaptive and
+legacy launcher icons, and the Android notification icon `ic_stat_icon`) and the web icons in `public/`.
+
 ## Screenshots
 Ready to upload in `docs/screenshots/`:
 - `ios/` — 1290 × 2796, the 6.9"/6.7" iPhone slot (App Store Connect scales these for smaller iPhones).
