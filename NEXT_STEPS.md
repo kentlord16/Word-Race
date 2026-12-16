@@ -87,7 +87,8 @@ Don't start those without the owner.
    smaller before touching anything else, and add coin sinks (item 4).
 4. **More coin sinks:** (mystery chest, shields and tower styles exist; the chest can drop themes and tower styles)
    keyboard skins, board backgrounds, confetti styles.
-5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers and
-   could use a pass to remove dull or awkward answers (`scripts/blocked.txt`).
+5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers.
+   One pass done (comparatives/superlatives, tech jargon, crude, grim and political words now in
+   `scripts/blocked.txt`); a second pass after soft launch can use "gave up on" data per word.
 6. **Accessibility:** guess results are announced, reduced motion stops loops, dialogs trap focus; still to do: a check
    with a real screen reader (VoiceOver/TalkBack).
