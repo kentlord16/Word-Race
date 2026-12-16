@@ -1278,8 +1278,7 @@ button {
   .confetti,
   .home-bg,
   .sky-cloud,
-  .burst,
-  .chest-box {
+  .burst {
     display: none;
   }
 }
@@ -4444,7 +4443,7 @@ button.coin-pill {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
-  gap: 0.4rem;
+  gap: 1.7rem;
   width: 100%;
   margin: 0;
   padding: 1.5rem 0 1rem;
@@ -4452,11 +4451,61 @@ button.coin-pill {
 }
 
 .node-row {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
   transform: translateX(var(--x));
+}
+
+/* Dots leading to the next level. */
+.trail i {
+  position: absolute;
+  top: 1.8rem;
+  left: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  transform: translate(calc(var(--tx) - 50%), calc(var(--ty) - 50%));
+}
+
+.trail.done i {
+  background: var(--sun);
+  box-shadow: 0 1px 0 #b88a00;
+}
+
+.trail.dim i {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Scenery beside the path. */
+.node-row .map-prop {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: var(--ps);
+  height: var(--ps);
+  vertical-align: 0;
+  transform: translate(calc(var(--px) - 50%), -50%);
+  filter: drop-shadow(0 4px 3px rgba(20, 5, 70, 0.3));
+}
+
+.node-row .map-prop.dim {
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+
+.node-row .map-prop.drift {
+  opacity: 0.75;
+  animation: cloud-drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes cloud-drift {
+  to {
+    transform: translate(calc(var(--px) - 50% + 1.2rem), -50%);
+  }
 }
 
 .node {

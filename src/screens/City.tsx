@@ -15,6 +15,7 @@ import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
 import { Icon } from '../Icon';
+import { type ArtName } from '../art';
 
 /** The highest level you can play: one past the furthest cleared. */
 export const unlockedLevel = (stars: Record<number, number>) => {
@@ -37,6 +38,15 @@ export function LivesPill({ saved, now }: { saved: Saved; now: number }) {
       {nextAt ? <small>{mmss(nextAt - now)}</small> : <small>full</small>}
     </span>
   );
+}
+
+/** Scenery beside the path: every other level gets a prop, mostly from its district. */
+function propFor(n: number): { art: ArtName; dist: number; size: number } | null {
+  if (n % 2 !== 0) return null;
+  const k = n / 2;
+  const options: ArtName[] = [districtOf(n).art, 'tree', 'cloud', districtOf(n).art, 'pine'];
+  const art = options[k % options.length];
+  return { art, dist: 6.8 + ((k * 7) % 4) * 0.45, size: art === 'cloud' ? 4 : 3.2 + ((k * 5) % 3) * 0.3 };
 }
 
 /** Re-render every second, for countdowns. */
@@ -88,8 +98,24 @@ export function City({ saved, onPlay, onBuyLives, onAdLife, onGift, tabs }: City
     const locked = n > unlocked;
     const boss = n % LEVELS_PER_DISTRICT === 0;
     const level = levelFor(n);
+    const x = Math.sin(n * 0.8) * 5.5;
+    const prop = propFor(n);
     nodes.push(
-      <li key={n} className="node-row" style={{ '--x': `${Math.sin(n * 0.8) * 5.5}rem` } as CSSProperties}>
+      <li key={n} className="node-row" style={{ '--x': `${x}rem` } as CSSProperties}>
+        {n < last && n % LEVELS_PER_DISTRICT !== 0 && (
+          <span className={`trail${stars ? ' done' : ''}${locked ? ' dim' : ''}`} aria-hidden="true">
+            {[0.35, 0.45].map((f) => (
+              <i key={f} style={{ '--tx': `${f * (Math.sin((n + 1) * 0.8) * 5.5 - x)}rem`, '--ty': `${-f * 6.6}rem` } as CSSProperties} />
+            ))}
+          </span>
+        )}
+        {prop && (
+          <Icon
+            name={prop.art}
+            className={`map-prop${prop.art === 'cloud' ? ' drift' : ''}${locked ? ' dim' : ''}`}
+            style={{ '--px': `${(x > 0 ? -1 : 1) * prop.dist - x}rem`, '--ps': `${prop.size}rem` } as CSSProperties}
+          />
+        )}
         <button
           ref={n === unlocked ? current : undefined}
           className={`node${stars ? ' done' : ''}${n === unlocked ? ' current' : ''}${locked ? ' locked' : ''}${boss ? ' boss' : ''}`}
