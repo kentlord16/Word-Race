@@ -6,7 +6,7 @@ import { type Saved } from '../store';
 import { Icon } from '../Icon';
 import { flyCoins } from '../fx';
 import { type ArtName } from '../art';
-import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor } from '../events';
+import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor, trackPos } from '../events';
 
 export const progressOf = (s: Saved): BadgeProgress => ({
   stats: s.stats,
@@ -193,7 +193,7 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
     const t = setTimeout(() => setShown(state.points), 450);
     return () => clearTimeout(t);
   }, [state.points]);
-  const pct = (n: number) => `${Math.min(100, (n / EVENT_TOP) * 100)}%`;
+  const pct = (n: number) => `${trackPos(n) * 100}%`;
   const next = MILESTONES.find((m) => m.at > state.points);
   return (
     <section className={`event-track${gain ? ' compact' : ''}`} data-event={theme.id} aria-labelledby="event-title">

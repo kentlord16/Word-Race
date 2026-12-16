@@ -21,7 +21,7 @@ import { nextStreakTarget } from '../badges';
 import { levelOf } from '../levels';
 import { type Gift, type GiftCheck } from '../gifts';
 import { rivalOf } from '../rivals';
-import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor } from '../events';
+import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
@@ -603,7 +603,7 @@ function EventChip({ saved, today, onOpen }: { saved: Saved; today: number; onOp
           {ready ? `${ready === 1 ? 'A prize is' : `${ready} prizes are`} waiting` : `${ev.points}/${EVENT_TOP} pts`} · {left === 1 ? 'last day' : `${left} days left`}
         </small>
       </span>
-      <i style={{ width: `${Math.min(100, (ev.points / EVENT_TOP) * 100)}%` }} aria-hidden="true" />
+      <i style={{ width: `${trackPos(ev.points) * 100}%` }} aria-hidden="true" />
     </button>
   );
 }

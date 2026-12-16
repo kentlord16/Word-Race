@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimable, currentEvent, daysLeft, freshEvent, MILESTONES, pointsFor, THEMES, themeFor, weekOf } from './events';
+import { claimable, currentEvent, daysLeft, freshEvent, MILESTONES, pointsFor, THEMES, themeFor, weekOf, trackPos } from './events';
 import { type Result } from './game';
 
 const result = (over: Partial<Result> = {}): Result => ({
@@ -46,5 +46,17 @@ describe('weekly events', () => {
     expect(currentEvent(s, 3)).toBe(s);
     expect(currentEvent(s, 9)).toEqual(freshEvent(1));
     expect(claimable(s)).toEqual([1]);
+  });
+});
+
+describe('prize track', () => {
+  it('spaces prizes evenly and fills between them', () => {
+    const n = MILESTONES.length;
+    expect(trackPos(0)).toBe(0);
+    expect(trackPos(MILESTONES[0].at)).toBeCloseTo(1 / n);
+    expect(trackPos(MILESTONES[0].at / 2)).toBeCloseTo(0.5 / n);
+    expect(trackPos((MILESTONES[1].at + MILESTONES[2].at) / 2)).toBeCloseTo(2.5 / n);
+    expect(trackPos(MILESTONES[n - 1].at)).toBe(1);
+    expect(trackPos(MILESTONES[n - 1].at + 500)).toBe(1);
   });
 });

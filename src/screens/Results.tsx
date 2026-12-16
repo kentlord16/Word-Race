@@ -175,7 +175,9 @@ export function Done(props: DoneProps) {
         ? 'Send your score back'
         : challengeable
           ? 'Challenge a friend'
-          : 'Share my tower';
+          : tower
+            ? 'Share my tower'
+            : 'Share my score';
 
   return (
     <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>

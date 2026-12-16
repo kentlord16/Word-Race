@@ -44,6 +44,19 @@ export const MILESTONES: Milestone[] = [
 
 export const EVENT_TOP = MILESTONES[MILESTONES.length - 1].at;
 
+/**
+ * How far along the prize track a score sits (0–1). Prizes are evenly spaced,
+ * so the early ones don't crowd together; points fill the gap to the next one.
+ */
+export function trackPos(points: number): number {
+  let prev = 0;
+  for (const [i, m] of MILESTONES.entries()) {
+    if (points <= m.at) return (i + Math.max(0, points - prev) / (m.at - prev)) / MILESTONES.length;
+    prev = m.at;
+  }
+  return 1;
+}
+
 /** Day 1 (16 Nov 2026) is a Monday, so weeks run Monday to Sunday. */
 export const weekOf = (day: number) => Math.floor((day - 1) / 7);
 export const daysLeft = (day: number) => 7 - ((((day - 1) % 7) + 7) % 7);
