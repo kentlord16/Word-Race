@@ -43,10 +43,11 @@ Latest round (store readiness): share today's finished tower from Home; a store-
 (native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
 shield's worth of coins, or an ad once a week) on results and on Home until midnight; event prizes evenly spaced
 on the track; tidier results (short again-labels, new badges in a grid, "Share my score" for races); iPad draws
-the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`.
+the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; the game's own "Remind me?" card
+before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 62 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 63 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
