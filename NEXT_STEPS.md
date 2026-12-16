@@ -41,7 +41,13 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Latest round (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
+Latest round (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
+winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
+chest can drop tower styles; a curation pass over the 6–10 letter answers; level-ups pop a gold level ring; friend
+avatars (colour per name) on rivals, the challenge card and head-to-head results; the fall shows jagged cracks on
+results and on the share picture; the fall screen lets the streak-save card speak alone until it's used.
+
+Round before (store readiness): share today's finished tower from Home; a store-rating prompt after big wins
 (native, rare; "Rate Word Tower" in Settings once `APP_STORE_ID` is set); save a fallen streak on the spot (a
 shield's worth of coins, or an ad once a week) on results and on Home until midnight; event prizes evenly spaced
 on the track; tidier results (short again-labels, new badges in a grid, "Share my score" for races); iPad draws
