@@ -162,10 +162,14 @@ export const STREAK_AD_GAP_DAYS = 7;
 
 /**
  * When today's tower falls on a streak and no shield was held: save it with a
- * shield's worth of coins, or (now and then) by watching an ad.
+ * shield (one bought since), a shield's worth of coins, or (now and then) an ad.
  */
-export function streakSaveOffer(o: { lost: number; coins: number; price: number; today: number; lastAdDay: number }): { via: 'coins'; cost: number } | { via: 'ad' } | null {
+export type StreakSaveOffer = { via: 'shield' } | { via: 'coins'; cost: number } | { via: 'ad' };
+
+export function streakSaveOffer(o: { lost: number; shields: number; coins: number; price: number; today: number; lastAdDay: number }): StreakSaveOffer | null {
   if (o.lost < STREAK_SAVE_MIN) return null;
+  // A shield bought after the fall can still cover it.
+  if (o.shields > 0) return { via: 'shield' };
   if (o.coins >= o.price) return { via: 'coins', cost: o.price };
   if (o.today - o.lastAdDay >= STREAK_AD_GAP_DAYS) return { via: 'ad' };
   return null;

@@ -19,9 +19,9 @@ import { type MissionState, defOf, isDone, missionsFor } from '../missions';
 import { shareCard } from '../shareCard';
 import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
-import { type CoinGain } from '../rewards';
+import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
-import { EventTrack, Missions, NextTowerIn, useCountUp, Confetti } from './shared';
+import { EventTrack, Missions, NextTowerIn, StreakSaveCard, useCountUp, Confetti } from './shared';
 import { type EventState } from '../events';
 import { Icon } from '../Icon';
 
@@ -50,7 +50,7 @@ export interface DoneProps {
   /** The daily streak this fallen tower ended (0 if there wasn't one). */
   lostStreak: number;
   /** How the lost streak can be saved right now, if it can. */
-  streakSave?: { via: 'coins'; cost: number } | { via: 'ad' } | null;
+  streakSave?: StreakSaveOffer | null;
   onSaveStreak?: () => Promise<boolean>;
   /** Offer reminders (the game's own card, before the system prompt); called with the answer. */
   reminderAsk?: (yes: boolean) => void;
@@ -79,7 +79,7 @@ export function Done(props: DoneProps) {
   const score = scoreOf(result);
   const shown = useCountUp(score.solved);
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
-  const [saving, setSaving] = useState<'busy' | 'saved' | null>(null);
+  const [saving, setSaving] = useState<'saved' | null>(null);
   const tower = result.kind === 'tower';
   const dailyTower = tower && !!result.daily;
   // Every tower is a climb to the top now: daily or anytime.
@@ -237,34 +237,16 @@ export function Done(props: DoneProps) {
         </p>
       )}
       {dailyTower && props.streakSave && !props.shielded && (
-        <div className="streak-save">
-          <span className="streak-save-icon" aria-hidden="true">
-            <Icon name="shield" />
-          </span>
-          <div>
-            <strong>Save your {props.lostStreak}‑day streak?</strong>
-            <small>A shield covers today's fall.</small>
-          </div>
-          <button
-            className="claim"
-            disabled={saving === 'busy'}
-            onClick={async () => {
-              setSaving('busy');
-              const ok = await props.onSaveStreak?.();
-              setSaving(ok ? 'saved' : null);
-              if (ok) sfx.badge();
-            }}
-            aria-label={props.streakSave.via === 'coins' ? `Save it for ${props.streakSave.cost} coins` : 'Save it by watching an ad'}
-          >
-            {props.streakSave.via === 'coins' ? (
-              <>
-                {props.streakSave.cost} <Icon name="coin" />
-              </>
-            ) : (
-              <>▶ Watch ad</>
-            )}
-          </button>
-        </div>
+        <StreakSaveCard
+          offer={props.streakSave}
+          lost={props.lostStreak}
+          note="A shield covers today's fall."
+          onSave={async () => {
+            const ok = (await props.onSaveStreak?.()) ?? false;
+            if (ok) setSaving('saved');
+            return ok;
+          }}
+        />
       )}
       {dailyTower && props.reminderAsk && !props.streakSave && <ReminderAsk onAnswer={props.reminderAsk} top={top} />}
 

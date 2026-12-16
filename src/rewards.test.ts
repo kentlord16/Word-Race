@@ -90,7 +90,10 @@ describe('mystery chest', () => {
 });
 
 describe('saving a fallen streak', () => {
-  const base = { lost: 5, coins: 400, price: 300, today: 40, lastAdDay: 0 };
+  const base = { lost: 5, shields: 0, coins: 400, price: 300, today: 40, lastAdDay: 0 };
+  it('uses a shield bought since the fall, for free', () => {
+    expect(streakSaveOffer({ ...base, shields: 1 })).toEqual({ via: 'shield' });
+  });
   it('costs a shield in coins when you have them', () => {
     expect(streakSaveOffer(base)).toEqual({ via: 'coins', cost: 300 });
   });

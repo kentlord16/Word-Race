@@ -33,6 +33,7 @@ import {
   coinsForGame,
   MYSTERY_PRICE,
   openMystery,
+  type StreakSaveOffer,
   streakSaveOffer,
   WELCOME_BACK_COINS,
 } from './rewards';
@@ -192,18 +193,19 @@ export function App() {
     };
   });
 
-  // Native app: keep reminder notifications in step with progress (a moment after changes settle).
-  useEffect(() => {
-    if (!isNative()) return;
-    const t = setTimeout(() => void scheduleReminders(planReminders(saved, Date.now()), saved.reminders && saved.games > 0), 1500);
-    return () => clearTimeout(t);
-  }, [saved]);
-
   // Whether reminders may notify (native only); checked again on coming back, in case it changed in Settings.
   const [notif, setNotif] = useState<NotifPermission>('unavailable');
   useEffect(() => {
     void notificationPermission().then(setNotif);
   }, []);
+
+  // Native app: keep reminder notifications in step with progress (a moment after changes settle).
+  useEffect(() => {
+    if (!isNative()) return;
+    const t = setTimeout(() => void scheduleReminders(planReminders(saved, Date.now()), saved.reminders && saved.games > 0), 1500);
+    return () => clearTimeout(t);
+    // notif: reschedule the moment the phone allows notifications.
+  }, [saved, notif]);
 
   // Coming back to an open app on a new day counts as being seen that day.
   useEffect(() => {
@@ -447,7 +449,9 @@ export function App() {
     setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain } });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
-    const happy = (dailyTower && score.solved >= DAILY_FLOORS) || (cleared && (result.stars ?? 0) >= 3) || won || newBest;
+    // (Not when the results are about to ask about reminders: one question at a time.)
+    const askingReminders = dailyTower && reminderAskDue({ permission: notif, enabled: saved.reminders, asks: saved.reminderAsks, lastDay: saved.reminderAskDay, today });
+    const happy = !askingReminders && ((dailyTower && score.solved >= DAILY_FLOORS) || (cleared && (result.stars ?? 0) >= 3) || won || newBest);
     const now = Date.now();
     const daysPlayed = new Set([...Object.keys(saved.history), ...Object.keys(saved.raceHistory)]).size;
     if (isNative() && reviewDue({ games: next.games, daysPlayed, asks: saved.reviewAsks, lastAt: saved.reviewAskedAt, now, happy })) {
@@ -472,13 +476,14 @@ export function App() {
   }
 
   /** Cover a fallen daily tower with a shield bought on the spot (coins, or an ad now and then). */
-  async function saveStreak(day: number, via: 'coins' | 'ad', lost: number): Promise<boolean> {
+  async function saveStreak(day: number, via: StreakSaveOffer['via'], lost: number): Promise<boolean> {
     if (via === 'ad' && !(await showRewarded('streak'))) return false;
     setSaved((s) => {
-      if (s.history[day]?.shielded || (via === 'coins' && s.coins < SHIELD_PRICE)) return s;
+      if (s.history[day]?.shielded || (via === 'coins' && s.coins < SHIELD_PRICE) || (via === 'shield' && s.shields < 1)) return s;
       return {
         ...s,
         coins: s.coins - (via === 'coins' ? SHIELD_PRICE : 0),
+        shields: s.shields - (via === 'shield' ? 1 : 0),
         ...(via === 'ad' && { streakAdDay: day }),
         history: { ...s.history, [day]: { ...s.history[day], shielded: true } },
       };
@@ -513,7 +518,7 @@ export function App() {
   const todayLost = todayResult && !todayResult.top ? streakOf(withoutDay(saved.history, today), today) : 0;
   const todaySave =
     todayResult && !todayResult.top && !todayResult.shielded
-      ? streakSaveOffer({ lost: todayLost, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
+      ? streakSaveOffer({ lost: todayLost, shields: saved.shields, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
       : null;
 
   if (screen.name === 'play') {

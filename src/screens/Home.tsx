@@ -22,11 +22,11 @@ import { levelOf } from '../levels';
 import { type Gift, type GiftCheck } from '../gifts';
 import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
-import { POWER_PRICE, bonusFloorFor } from '../rewards';
+import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
-import { KIND_INFO, dateOf, NextTowerIn } from './shared';
+import { KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
@@ -421,43 +421,9 @@ export interface DailyTowerCardProps {
 }
 
 export interface StreakSave {
-  offer: { via: 'coins'; cost: number } | { via: 'ad' };
+  offer: StreakSaveOffer;
   lost: number;
   onSave: () => Promise<boolean>;
-}
-
-/** Today's fall can still be covered by a shield, until midnight. */
-function SaveStreak({ offer, lost, onSave }: StreakSave) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="streak-save">
-      <span className="streak-save-icon" aria-hidden="true">
-        <Icon name="shield" />
-      </span>
-      <div>
-        <strong>Save your {lost}‑day streak?</strong>
-        <small>A shield covers today's fall. Until midnight.</small>
-      </div>
-      <button
-        className="claim"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          if (await onSave()) sfx.badge();
-          setBusy(false);
-        }}
-        aria-label={offer.via === 'coins' ? `Save it for ${offer.cost} coins` : 'Save it by watching an ad'}
-      >
-        {offer.via === 'coins' ? (
-          <>
-            {offer.cost} <Icon name="coin" />
-          </>
-        ) : (
-          <>▶ Watch ad</>
-        )}
-      </button>
-    </div>
-  );
 }
 
 /** Brag about today's finished climb, any time before the next one. */
@@ -576,7 +542,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
         </>
       ) : (
         <>
-          {streakSave && <SaveStreak {...streakSave} />}
+          {streakSave && <StreakSaveCard {...streakSave} note="A shield covers today's fall. Until midnight." />}
           {share && <ShareDaily today={today} tower={tower} streak={streak} {...share} />}
           <p className="come-back">
             Next tower in <NextTowerIn />
