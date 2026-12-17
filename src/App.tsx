@@ -91,6 +91,7 @@ import {
 } from './monetize';
 import { armsOf } from './experiments';
 import { syncGameCenter } from './gameCenter';
+import { updateWidget } from './widget';
 import { withTransition } from './fx';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
@@ -307,6 +308,9 @@ export function App() {
 
   const update = (patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch }));
   const today = dailyNumber();
+  // The iPhone widget shows today's tower and the streak: keep its summary current.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => updateWidget(saved, today), [saved.history, saved.shields, saved.dailyTower, today]);
   const missions = saved.missions?.day === today ? saved.missions : freshMissions(today);
 
   /** Claim a finished mission (or, with -1, the bonus for clearing all three). */

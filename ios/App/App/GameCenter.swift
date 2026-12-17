@@ -2,11 +2,12 @@ import Capacitor
 import GameKit
 import UIKit
 
-/// Registers the app's own plugins (Game Center and the iCloud save live in the app, not in node_modules).
+/// Registers the app's own plugins (Game Center, the iCloud save and the widget bridge live in the app, not in node_modules).
 class GameBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(GameCenterPlugin())
         bridge?.registerPluginInstance(CloudSavePlugin())
+        bridge?.registerPluginInstance(HomeWidgetPlugin())
     }
 }
 

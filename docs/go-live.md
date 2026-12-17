@@ -46,8 +46,9 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
   sound and music (the iPhone silent switch mutes them, as it should), the rating prompt, playing offline,
   test ads (they say "Test Ad"), Game Center (after the first game: a sign-in sheet or "Welcome back"; Profile →
   Leaderboards), and an iPad if you keep iPad support.
-- The iOS app has two plugins of its own, `ios/App/App/GameCenter.swift` and `CloudSave.swift` (registered in
-  `GameBridgeViewController`, used by `CapacitorView.swift`). If the first build trips on them, look there.
+- The iOS app has three small plugins of its own, `ios/App/App/GameCenter.swift`, `CloudSave.swift` and
+  `HomeWidget.swift` (registered in `GameBridgeViewController`, used by `CapacitorView.swift`). If the first build
+  trips on them, look there.
 - Capabilities come from `ios/App/App/App.entitlements`: **Game Center** and **iCloud (key-value storage)**. In
   Signing & Capabilities check both show up with no signing errors (automatic signing adds them to the App ID).
 - Saves: every save is also copied to the app's own storage and, on iPhone, to iCloud (`src/backup.ts`). Test:
@@ -82,6 +83,8 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
    `docs/game-center.md` (images in `art/store/game-center/`), and tick Game Center on the version. Game Center
    games appear in Apple's Games app, and leaderboards can become Game Center Challenges there.
 7. **App links (with the domain):** `docs/app-links.md`, so challenge links open the app for friends who have it.
+8. **Home Screen widget (optional for 1.0, worth it soon after):** `docs/widget.md`. The code is written; adding
+   the widget target in Xcode takes a few minutes.
 
 ## Step 4 — Store listings
 
@@ -131,4 +134,5 @@ ship an update or two.
   and an economy check.
 - Next big features, in order: Google Play Games achievements and leaderboards (Game Center is done on iPhone;
   the same IDs and art carry over), accounts with cloud save and friends leaderboards (backlog item 0 in
-  `NEXT_STEPS.md`), a home-screen widget with today's tower and your streak, and real asynchronous friend play.
+  `NEXT_STEPS.md`), the Home Screen widget if it didn't make 1.0 (`docs/widget.md`), and real asynchronous friend
+  play.
