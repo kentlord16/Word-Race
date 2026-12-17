@@ -200,13 +200,19 @@ export function Home(props: HomeProps) {
       {challenge && (
         <section className="card challenge">
           <p className="eyebrow">
-            <Icon name={KIND_INFO[challenge.kind].art} /> You've been challenged
+            <Icon name={challenge.endless ? 'skyclimb' : KIND_INFO[challenge.kind].art} /> {challenge.endless ? 'Sky Climb challenge' : "You've been challenged"}
           </p>
           <div className="vs-row">
             <span className="vs-side">
               <Avatar name={challenge.name || '?'} />
               <b>{challenge.name || 'A friend'}</b>
-              <small>{challenge.minutes ? `${unit(challenge.kind, challenge.solved)} · ${challenge.minutes} min` : `${challenge.solved}/7 floors`}</small>
+              <small>
+                {challenge.minutes
+                  ? `${unit(challenge.kind, challenge.solved)} · ${challenge.minutes} min`
+                  : challenge.endless
+                    ? `${unit('tower', challenge.solved)} high`
+                    : `${challenge.solved}/7 floors`}
+              </small>
             </span>
             <span className="vs-mark" aria-hidden="true">
               VS
@@ -218,7 +224,8 @@ export function Home(props: HomeProps) {
             </span>
           </div>
           <p className="vs-line">
-            {challenge.minutes ? 'Same words, same clock.' : 'Same words, no clock.'} <b>Beat them!</b>
+            {challenge.minutes ? 'Same words, same clock.' : challenge.endless ? 'Same floors, no top.' : 'Same words, no clock.'}{' '}
+            <b>{challenge.endless ? 'Climb higher!' : 'Beat them!'}</b>
           </p>
           {(() => {
             const r = rivalOf(saved.rivals, challenge.name);
@@ -707,7 +714,7 @@ function ClimbCard({ saved, onClimb }: { saved: Saved; onClimb: () => void }) {
         <strong>Sky Climb</strong>
         <small>
           {saved.climb
-            ? `Saved at floor ${left + 1} · keep climbing`
+            ? `Saved at floor ${left + 1}${saved.climb.challenge ? ` vs ${saved.climb.challenge.name || 'a friend'}` : ' · keep climbing'}`
             : best
               ? 'Endless floors · beat your best'
               : 'Endless floors. How high can you go?'}

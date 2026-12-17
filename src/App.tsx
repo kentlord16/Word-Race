@@ -394,13 +394,17 @@ export function App() {
   }
 
   function start(kind: Kind, minutes: Minutes | null, from: Challenge | null = null) {
-    // One saved anytime tower at a time: say so before a challenge replaces it.
-    const saved_ = saved.anytimeTower;
+    // One saved anytime tower (and one Sky Climb) at a time: say so before a challenge replaces it.
+    const saved_ = from?.endless ? saved.climb : saved.anytimeTower;
     if (kind === 'tower' && from && saved_ && saved_.seed !== from.seed) {
       const floor = scoreOf(saved_).solved + 1;
-      if (!window.confirm(`This challenge will replace your saved tower (floor ${floor}). Start it?`)) return;
+      if (!window.confirm(`This challenge will replace your saved ${from.endless ? 'Sky Climb' : 'tower'} (floor ${floor}). Start it?`)) return;
     }
     if (challenge) dropChallenge();
+    if (from?.endless) {
+      setScreen({ name: 'play', kind: 'tower', seed: from.seed, minutes: null, challenge: from, endless: true });
+      return track('game_start', { kind: 'climb', challenge: true });
+    }
     // Towers have no clock; races always do.
     setScreen({ name: 'play', kind, seed: from?.seed ?? newSeed(), minutes: kind === 'tower' ? null : (minutes ?? saved.minutes), challenge: from });
     track('game_start', { kind, challenge: !!from });
@@ -409,7 +413,7 @@ export function App() {
   /** A Sky Climb: picks up the one left part-way, or starts a new one. */
   function startClimb() {
     if (challenge) dropChallenge();
-    setScreen({ name: 'play', kind: 'tower', seed: saved.climb?.seed ?? newSeed(), minutes: null, challenge: null, endless: true });
+    setScreen({ name: 'play', kind: 'tower', seed: saved.climb?.seed ?? newSeed(), minutes: null, challenge: saved.climb?.challenge ?? null, endless: true });
     track('game_start', { kind: 'climb', resumed: !!saved.climb });
   }
 
@@ -641,7 +645,9 @@ export function App() {
         minutes={screen.minutes}
         goal={lv ? lv.lengths.length : climb && !endless ? DAILY_FLOORS : undefined}
         lengths={lv ? lv.lengths : endless ? CLIMB_LENGTHS : undefined}
-        endless={endless ? { best: saved.best.climb?.solved ?? 0 } : undefined}
+        endless={
+          endless ? (screen.challenge ? { best: screen.challenge.solved, rival: screen.challenge.name || 'Friend' } : { best: saved.best.climb?.solved ?? 0 }) : undefined
+        }
         guessCap={lv?.guessCap}
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
@@ -661,11 +667,11 @@ export function App() {
             : anytime
               ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
               : endless
-                ? (p: Progress) => update({ climb: { words: WORDS_VERSION, seed: screen.seed, challenge: null, ...p } })
+                ? (p: Progress) => update({ climb: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
                 : undefined
         }
         onDone={(result) => {
-          if (endless) return finish({ ...result, endless: true }, null);
+          if (endless) return finish({ ...result, endless: true }, screen.challenge);
           if (!lv) return finish({ ...result, daily: screen.daily }, screen.challenge);
           const r = { ...result, level: lv.n, floors: lv.lengths };
           const done = scoreOf(r).solved >= lv.lengths.length;
@@ -685,7 +691,7 @@ export function App() {
           return true;
         }}
         target={
-          screen.challenge
+          screen.challenge && !endless
             ? { label: screen.challenge.name || 'Friend', score: screen.challenge.solved, rival: true }
             : screen.kind === 'race' && screen.minutes && !screen.daily && saved.best[bestKey('race', screen.minutes)]
               ? { label: 'Best', score: saved.best[bestKey('race', screen.minutes)].solved, rival: false }

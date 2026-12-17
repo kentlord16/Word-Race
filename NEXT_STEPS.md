@@ -91,8 +91,8 @@ progress to the next prize. Ideas: collection badges, "word of the day".
 then round again (`CLIMB_LENGTHS`, `tierOf` in `game.ts`; `Result.endless`, `goalOf` is Infinity). The top floor of
 every tier always drops a chest and pays `TIER_COINS`; a toast marks each new tier and passing your best
 (`best.climb`). One continue per climb like other towers; saved mid-climb in `Saved.climb`. Two badges (Cloud
-Climber 14, Skyscraper 35). Not challengeable yet (a challenge link can't say "endless"): add a flag to
-`encodeChallenge` if friends should race heights. Leaderboards for best height want accounts.
+Climber 14, Skyscraper 35). Challenge links carry it (`t=climb`, `Challenge.endless`): the friend climbs the same
+floors with your height marked on the meter and a "You passed Sam!" toast. Leaderboards for best height want accounts.
 **Spin ladder**: after today's spin, Rewards shows the spin streak as five steps (×1 → ×2 prizes, from
 `spinBonusFor`), with tomorrow's step pulsing.
 

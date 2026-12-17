@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMB_LENGTHS, TIER_FLOORS, type Result, goalOf, nextWord, shareText, tierOf } from './game';
+import { CLIMB_LENGTHS, TIER_FLOORS, type Result, decodeChallenge, encodeChallenge, goalOf, nextWord, shareText, tierOf } from './game';
 import { TIER_COINS, coinsForGame } from './rewards';
 import { addGame } from './badges';
 import { NO_STATS } from './badges';
@@ -53,5 +53,14 @@ describe('Sky Climb', () => {
     expect(text).toContain('Sky Climb');
     expect(text).toContain('9 floors high');
     expect(text).toContain('How high can you go?');
+  });
+
+  it('sends a Sky Climb as a challenge, and old tower links stay towers', () => {
+    const c = { kind: 'tower' as const, seed: 'abc123', minutes: null, solved: 23, guesses: 61, name: 'Sam', endless: true };
+    const back = decodeChallenge(encodeChallenge(c));
+    expect(back).toEqual(c);
+    const tower = decodeChallenge(encodeChallenge({ ...c, endless: undefined }));
+    expect(tower?.endless).toBeUndefined();
+    expect(tower?.kind).toBe('tower');
   });
 });

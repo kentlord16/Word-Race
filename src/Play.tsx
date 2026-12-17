@@ -111,8 +111,8 @@ interface Props {
   onCoachDone?: () => void;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   target?: { label: string; score: number; rival: boolean };
-  /** A Sky Climb: no top, a lucky chest every tier, and your best height to beat. */
-  endless?: { best: number };
+  /** A Sky Climb: no top, a lucky chest every tier, and a height to beat: your best, or a friend's in a challenge. */
+  endless?: { best: number; rival?: string };
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -465,7 +465,8 @@ export function Play(props: Props) {
           setClimbToast({ text: `Tier ${climbed / TIER_FLOORS + 1}! Higher floors ahead`, art: 'skyclimb', id: now });
         } else if (best > 0 && climbed === best + 1) {
           setTimeout(() => sfx.bonus(), 250);
-          setClimbToast({ text: `New best: ${climbed} floors!`, art: 'trophy', id: now });
+          const rival = props.endless.rival;
+          setClimbToast({ text: rival ? `You passed ${rival}!` : `New best: ${climbed} floors!`, art: rival ? 'crown' : 'trophy', id: now });
         }
       }
       return setOutcome('solved');
@@ -639,7 +640,7 @@ export function Play(props: Props) {
                 goal={TIER_FLOORS}
                 solved={solvedCount - tierBase}
                 bonus={TIER_FLOORS - 1}
-                rival={bestInTier ? { label: 'Your best', score: bestInTier } : undefined}
+                rival={bestInTier ? { label: props.endless.rival ?? 'Your best', score: bestInTier } : undefined}
                 lengths={props.lengths?.slice(tierBase, tierBase + TIER_FLOORS)}
               />
             ) : (

@@ -105,7 +105,7 @@ export function Done(props: DoneProps) {
   const soClose = tower && !top && !result.gaveUp && goal - score.solved === 1;
   // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
   // Levels are the same for everyone too (and a challenge link can't carry their floor lengths).
-  const challengeable = !result.daily && !result.level && !result.endless;
+  const challengeable = !result.daily && !result.level;
   const endless = !!result.endless;
 
   const versus = challenge ? compareScores(score, challenge) : 0;
@@ -185,7 +185,7 @@ export function Done(props: DoneProps) {
   async function share() {
     const base = shareBase();
     const url = challengeable
-      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score })}`
+      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score, ...(endless && { endless }) })}`
       : base;
     const text = shareText(result, dailyTower ? streak : 0, props.hot?.streak ?? 0);
     const earned = props.onShared();

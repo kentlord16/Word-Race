@@ -328,11 +328,13 @@ export interface Challenge extends Score {
   /** null for a tower: towers have no clock. */
   minutes: Minutes | null;
   name: string;
+  /** A Sky Climb: no top, the higher wins. */
+  endless?: boolean;
 }
 
 export function encodeChallenge(c: Challenge): string {
   const params = new URLSearchParams({ c: c.seed, m: String(c.minutes ?? 0), s: String(c.solved), g: String(c.guesses) });
-  if (c.kind === 'tower') params.set('t', 'tower');
+  if (c.kind === 'tower') params.set('t', c.endless ? 'climb' : 'tower');
   if (c.name) params.set('n', c.name);
   return params.toString();
 }
@@ -343,7 +345,8 @@ export function decodeChallenge(hash: string): Challenge | null {
   const minutes = Number(params.get('m'));
   const solved = Number(params.get('s'));
   const guesses = Number(params.get('g'));
-  const kind: Kind = params.get('t') === 'tower' ? 'tower' : 'race';
+  const t = params.get('t');
+  const kind: Kind = t === 'tower' || t === 'climb' ? 'tower' : 'race';
   // Towers are untimed (m=0); races need a valid length. Old timed-tower links still open, as untimed towers.
   if (!/^[a-z0-9]{1,12}$/.test(seed) || (kind === 'race' && !MODES.includes(minutes as Minutes))) return null;
   if (!Number.isInteger(solved) || solved < 0 || !Number.isInteger(guesses) || guesses < 0) return null;
@@ -354,6 +357,7 @@ export function decodeChallenge(hash: string): Challenge | null {
     solved,
     guesses,
     name: (params.get('n') ?? '').trim().slice(0, 16),
+    ...(t === 'climb' && { endless: true }),
   };
 }
 
@@ -397,7 +401,7 @@ export function shareText(result: Result, streak = 0, hot = 0): string {
     }
     if (result.endless) {
       const tier = solved > 0 ? ` · tier ${tierOf(solved)}` : '';
-      return [`☁️ Word Tower · Sky Climb`, `I built ${unit('tower', solved)} high${tier}!`, ...art, extras, 'How high can you go?'].join('\n');
+      return [`☁️ Word Tower · Sky Climb`, `I built ${unit('tower', solved)} high${tier}!`, ...art, extras, 'Same words. How high can you go?'].join('\n');
     }
     if (result.daily) {
       const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';
