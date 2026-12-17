@@ -1133,6 +1133,72 @@ def goldpeak():
 
 
 @icon
+def sailboat():
+    """A little candy sailboat for Harbor Lights' stretch of the map."""
+    hull_pts = chaikin([(-0.85, 0.0), (0.95, 0.0), (0.62, -0.42), (-0.6, -0.42)], 2)
+    hull = slab("hull", hull_pts, 0.5, gradient("hull", "#e0245a", "#ff5f8f", lo=-0.42, hi=0.0, rough=0.25, coat=0.9), edge=0.1, segs=6)
+    hull.location = (0, 0, -0.35)
+    outline(hull, 0.03)
+    deck = box("deck", (1.5, 0.36, 0.05), candy("#fff6ef", rough=0.3, coat=0.7), loc=(0.05, 0, -0.33), edge=0.02)
+    stripe = box("stripe", (1.62, 0.52, 0.05), candy("#fff6ef", rough=0.3, coat=0.7), loc=(0.05, 0, -0.5), edge=0.02)
+    mast = cylinder("mast", 0.035, 1.5, candy("#a0603a", rough=0.5, coat=0.3), loc=(0.0, 0, 0.38), edge=0.01)
+    sail = slab("sail", chaikin([(0.06, 1.05), (0.06, -0.22), (0.78, -0.22)], 1), 0.05, candy("#ffffff", rough=0.35, coat=0.6), edge=0.025, segs=3, round_corners=0.03)
+    sail.location = (0, 0, 0.0)
+    outline(sail, 0.025)
+    jib = slab("jib", chaikin([(-0.06, 0.9), (-0.06, -0.18), (-0.62, -0.18)], 1), 0.05, candy("#3ee0d0", rough=0.3, coat=0.7), edge=0.025, segs=3, round_corners=0.03)
+    outline(jib, 0.025)
+    flag = slab("flag", [(0, 0), (0.24, -0.06), (0, -0.13)], 0.035, candy("#ffd84d", rough=0.3, coat=0.8), edge=0.012, segs=2)
+    flag.location = (0.02, 0, 1.16)
+    waves = [torus(f"wv{i}", 0.16, 0.045, candy("#3ee0d0", rough=0.2, coat=0.9), loc=(x, 0.05, -0.72), rot=(math.radians(90), 0, 0), arc=math.pi) for i, x in enumerate((-0.6, -0.27, 0.06, 0.39, 0.72))]
+    group([hull, deck, stripe, mast, sail, jib, flag, *waves], rot=(-8, 0, -14))
+
+
+@icon
+def pail():
+    """A sand pail with a spade, for Sandbox Square's stretch of the map."""
+    body = tapered("pail", 0.42, 0.56, -0.7, 0.25, gradient("pailm", "#18a3e0", "#58d0ff", lo=-0.7, hi=0.25, rough=0.25, coat=0.9))
+    outline(body, 0.03)
+    rim = torus("rim", 0.56, 0.05, candy("#18a3e0", rough=0.25, coat=0.9), loc=(0, 0, 0.25))
+    band = torus("band", 0.5, 0.04, candy("#ffd84d", rough=0.25, coat=0.9), loc=(0, 0, -0.2))
+    sand = lathe("sandtop", chaikin([(0, 0.42), (0.3, 0.38), (0.52, 0.27), (0.52, 0.2), (0, 0.2)], 2), candy("#ffcf6e", rough=0.6, coat=0.2))
+    smooth(sand, 50)
+    handle = torus("handle", 0.56, 0.03, silver(), loc=(0, 0, 0.25), rot=(math.radians(90), 0, 0), arc=math.pi)
+    shaft = cylinder("shaft", 0.035, 0.9, candy("#ff5fa2", rough=0.3, coat=0.8), loc=(0.3, 0.05, 0.62), rot=(0, math.radians(-24), 0), edge=0.01)
+    blade = slab("blade", chaikin([(-0.15, 0.1), (0.15, 0.1), (0.13, -0.16), (0, -0.26), (-0.13, -0.16)], 2), 0.05, candy("#ff5fa2", rough=0.3, coat=0.8), edge=0.02, segs=3)
+    blade.location = (0.12, 0.05, 0.25)
+    blade.rotation_euler = (0, math.radians(-24), 0)
+    star = slab("star", star_points(5, 0.17, 0.08), 0.04, candy("#ffffff", rough=0.3, coat=0.7), edge=0.015, segs=3, round_corners=0.02)
+    star.location = (0, -0.5, -0.24)
+    star.rotation_euler = (math.radians(-8), 0, 0)
+    group([body, rim, band, sand, handle, shaft, blade, star], rot=(0, 0, -18))
+
+
+@icon
+def balloon():
+    """A hot-air balloon drifting over Sky Gardens and Cloud Nine."""
+    env = lathe("env", chaikin([(0, -0.45), (0.25, -0.38), (0.58, -0.05), (0.7, 0.35), (0.62, 0.72), (0.36, 0.95), (0, 1.0)], 3), candy("#ff5fa2", rough=0.25, coat=0.9), segs=12)
+    smooth(env, 60)
+    outline(env, 0.03)
+    # Stripes: thinner gores of another colour laid over every other panel.
+    gores = []
+    for k in range(6):
+        g = lathe(f"g{k}", chaikin([(0, -0.46), (0.255, -0.385), (0.59, -0.05), (0.71, 0.35), (0.63, 0.72), (0.365, 0.955), (0, 1.005)], 3), candy("#ffd84d", rough=0.25, coat=0.9), segs=48)
+        bm = bmesh.new()
+        bm.from_mesh(g.data)
+        a0 = math.radians(k * 60)
+        cut = [v for v in bm.verts if math.cos(math.atan2(v.co.y, v.co.x) - a0) < math.cos(math.radians(12)) and (v.co.x ** 2 + v.co.y ** 2) > 1e-6]
+        bmesh.ops.delete(bm, geom=cut, context="VERTS")
+        bm.to_mesh(g.data)
+        bm.free()
+        smooth(g, 60)
+        gores.append(g)
+    basket = box("basket", (0.3, 0.3, 0.24), candy("#c8743a", rough=0.5, coat=0.3), loc=(0, 0, -0.85), edge=0.04)
+    outline(basket, 0.025)
+    ropes = [cylinder(f"r{i}", 0.012, 0.42, candy("#7a4a2a", rough=0.6, coat=0), loc=(x * 0.15, y * 0.15, -0.58), rot=(math.radians(-y * 14), math.radians(x * 14), 0), edge=0) for i, (x, y) in enumerate([(1, 1), (-1, 1), (1, -1), (-1, -1)])]
+    group([env, *gores, basket, *ropes], rot=(0, 0, -10))
+
+
+@icon
 def trophy():
     """A candy-gold cup with a white star, on a violet plinth."""
     g = gradient("tc", "#ff9500", "#ffe03a", axis="Z", lo=-0.2, hi=1.15, rough=0.2, metal=0.35, coat=0.9)

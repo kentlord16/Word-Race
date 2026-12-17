@@ -195,7 +195,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
         {prop && (
           <Icon
             name={prop.art}
-            className={`map-prop${prop.art === 'cloud' ? ' drift' : ''}${locked ? ' dim' : ''}`}
+            className={`map-prop${prop.art === 'cloud' || prop.art === 'balloon' ? ' drift' : ''}${locked ? ' dim' : ''}`}
             style={
               {
                 '--px': `${(x > 0 ? -1 : 1) * prop.dist - x}rem`,

@@ -9,6 +9,7 @@ export const ART: Record<string, string> = Object.fromEntries(
 export type ArtName =
   | 'anchor'
   | 'bag'
+  | 'balloon'
   | 'beachball'
   | 'bell'
   | 'bolt'
@@ -58,6 +59,7 @@ export type ArtName =
   | 'moon'
   | 'neonsign'
   | 'no-ads'
+  | 'pail'
   | 'palette'
   | 'peak'
   | 'pine'
@@ -67,6 +69,7 @@ export type ArtName =
   | 'racecar'
   | 'rocket'
   | 'rosette'
+  | 'sailboat'
   | 'sandcastle'
   | 'shield'
   | 'sparkle'
