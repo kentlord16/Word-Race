@@ -96,6 +96,8 @@ export function useNow() {
 
 interface CityProps {
   saved: Saved;
+  /** Open this level's sheet straight away (a retry with no lives left lands here). */
+  openLevel?: number;
   /** An hour of unlimited lives for coins. */
   onBuyUnlimited: () => void;
   /** Open the next full star chest; returns what was inside, or null. */
@@ -117,12 +119,12 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onGift, tabs }: CityProps) {
+export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
   const totalStars = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(openLevel ?? null);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     current.current?.scrollIntoView({ block: 'center' });

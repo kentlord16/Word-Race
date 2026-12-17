@@ -99,7 +99,7 @@ import { Done } from './screens/Results';
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean }
-  | { name: 'city' }
+  | { name: 'city'; open?: number }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
@@ -409,7 +409,8 @@ export function App() {
     const free = unlimitedLives(saved.city, Date.now());
     const spent = free ? livesNow(saved.city, Date.now()) : spendLife(saved.city, Date.now());
     if (!spent) {
-      setScreen({ name: 'city' });
+      // Out of lives: the map opens on this level's sheet, with the ways to get one back.
+      setScreen({ name: 'city', open: n });
       return false;
     }
     // The hot streak rides on this level: it comes back plus one if the level is cleared.
@@ -763,6 +764,7 @@ export function App() {
     return (
       <City
         saved={saved}
+        openLevel={screen.open}
         onPlay={startLevel}
         onShown={(n) => setSaved((s) => ({ ...s, city: { ...s.city, shown: Math.max(n, s.city.shown ?? 0) } }))}
         onGift={sendGift}
