@@ -44,6 +44,14 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
+Newest round (repeat play and store readiness): **Sky Climb** (endless tower; power-ups refill each tier; record
+pays per floor; friend challenges), **streak prizes** (and reminders that name one a climb away), **word book
+prizes**, a soft **music** bed, a **first-game A/B test** (`experiments.ts`), a "Better in the app" card for web
+players (`getApp.ts`, off until store ids are set), ad consent and tracking prompts moved off the first screen,
+"keep playing for free" (Sky Climb) when out of lives, dimmed disabled buttons, App Store promo text / What's New /
+In-App Event copy, a support page, regenerated screenshots (a Sky Climb record shot) and a preview video with
+music, and the step-by-step launch plan in `docs/go-live.md`.
+
 Latest round (Tower City depth): a **hot streak** (levels cleared in a row: 1, 3 and 5 in a row sweep 2, 3 and 4
 letters that aren't in the word off the keyboard on every floor; rules in `campaign.ts` `HOT_TIERS`; the streak is held
 "at stake" while a level is played, so a fall, giving up, leaving or closing the app ends it); the map plays an unlock
