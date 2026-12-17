@@ -12,6 +12,7 @@ import { progressOf, dateOf, Avatar } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon, Check } from '../Icon';
 import { WordBookCard } from './WordBook';
+import { gameCenterAvailable, showGameCenter } from '../gameCenter';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
 export function ProfileSummary({ saved, onPast }: { saved: Saved; onPast?: (day: number) => void }) {
@@ -144,6 +145,16 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif, onPast }: Bad
       </header>
       {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} notif={notif} onClose={() => setSettings(false)} />}
       <ProfileSummary saved={saved} onPast={onPast} />
+      {gameCenterAvailable() && (
+        <div className="gc-row">
+          <button className="btn secondary" onClick={() => void showGameCenter('leaderboards')}>
+            <Icon name="podium" /> Leaderboards
+          </button>
+          <button className="btn secondary" onClick={() => void showGameCenter('achievements')}>
+            <Icon name="medal" /> Achievements
+          </button>
+        </div>
+      )}
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />

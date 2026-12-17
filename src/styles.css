@@ -8660,3 +8660,26 @@ button.mday.shielded {
   font-style: normal;
   font-weight: 650;
 }
+
+/* ---------- Game Center (iPhone and iPad) ---------- */
+
+.gc-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+.gc-row .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding-inline: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.gc-row .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}

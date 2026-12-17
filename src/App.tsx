@@ -90,6 +90,7 @@ import {
   track,
 } from './monetize';
 import { armsOf } from './experiments';
+import { syncGameCenter } from './gameCenter';
 import { withTransition } from './fx';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
@@ -189,9 +190,12 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   // The ad privacy questions wait for a calm moment: back home after a first game.
   const playedOnce = saved.games >= 1;
+  // Game Center (iPhone and iPad) signs in after those, then hears about new bests and badges back home.
+  const badgeCount = Object.keys(saved.badges).length;
   useEffect(() => {
-    if (screen.name === 'home' && playedOnce) void askAdConsent();
-  }, [screen.name, playedOnce]);
+    if (screen.name === 'home' && playedOnce) void askAdConsent().then(() => syncGameCenter(progressOf(saved)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen.name, playedOnce, saved.games, badgeCount]);
   // Every screen opens at its top (Tower City then centres your level itself).
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
