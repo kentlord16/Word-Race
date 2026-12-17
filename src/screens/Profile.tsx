@@ -1,4 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { type CSSProperties, useRef, useState, type ReactNode } from 'react';
+import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT } from '../campaign';
+import { unlockedLevel } from './City';
 import { useFocusTrap } from '../useFocusTrap';
 import { HowToPlay } from './Home';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
@@ -78,6 +80,7 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
         ))}
       </dl>
       <MonthCalendar history={saved.history} />
+      <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />
       <RivalsList rivals={saved.rivals} />
     </section>
@@ -385,6 +388,49 @@ function lastPlayed(day: number) {
   if (ago <= 0) return 'Played today';
   if (ago === 1) return 'Played yesterday';
   return `Last played ${dateOf(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+}
+
+/** Tower City's districts as a collection: each landmark lights up once you reach it, with the stars won there. */
+function Districts({ stars }: { stars: Record<number, number> }) {
+  const reached = unlockedLevel(stars);
+  const laps = Math.ceil(LEVEL_COUNT / (LEVELS_PER_DISTRICT * DISTRICTS.length));
+  const open = DISTRICTS.filter((_, i) => reached > i * LEVELS_PER_DISTRICT).length;
+  return (
+    <section className="districts" aria-labelledby="districts-title">
+      <h2 id="districts-title" className="section-title">
+        Tower City{' '}
+        <small>
+          {open}/{DISTRICTS.length} districts
+        </small>
+      </h2>
+      <ul>
+        {DISTRICTS.map((d, i) => {
+          const first = i * LEVELS_PER_DISTRICT + 1;
+          const here = reached >= first;
+          // Districts come round again after the tenth: count the stars from every lap.
+          let got = 0;
+          for (let n = 1; n <= LEVEL_COUNT; n++) if (Math.floor((n - 1) / LEVELS_PER_DISTRICT) % DISTRICTS.length === i) got += stars[n] ?? 0;
+          return (
+            <li key={d.name} className={here ? 'here' : 'ahead'} style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
+              <Icon name={d.landmark} />
+              <b>{d.name}</b>
+              <small>
+                {here ? (
+                  <>
+                    <Icon name="star" label="stars" /> {got}/{LEVELS_PER_DISTRICT * 3 * laps}
+                  </>
+                ) : (
+                  <>
+                    <Icon name="lock" label="Opens at" /> level {first}
+                  </>
+                )}
+              </small>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 function RivalsList({ rivals }: { rivals: Rivals }) {

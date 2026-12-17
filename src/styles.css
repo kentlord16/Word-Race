@@ -7514,3 +7514,91 @@ button.coin-pill {
     padding-top: 1.1rem;
   }
 }
+
+/* Profile: Tower City's districts as a collection to swipe through. */
+.districts {
+  display: grid;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.districts h2 small {
+  margin-left: 0.3rem;
+  color: var(--soft);
+  font-size: 0.8em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.districts ul {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0 -1.25rem;
+  padding: 1.4rem 1.25rem 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 1.25rem;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.districts ul::-webkit-scrollbar {
+  display: none;
+}
+
+.districts li {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 0.1rem;
+  width: 6.6rem;
+  padding: 2.4rem 0.4rem 0.6rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(160deg, var(--a), var(--b));
+  box-shadow: 0 4px 0 rgba(20, 5, 70, 0.35);
+  scroll-snap-align: start;
+  text-align: center;
+}
+
+.districts li > .icon {
+  position: absolute;
+  top: -1.3rem;
+  width: 3.6rem;
+  height: 3.6rem;
+  filter: drop-shadow(0 3px 3px rgba(20, 5, 70, 0.35));
+}
+
+.districts li b {
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgba(20, 5, 70, 0.5);
+}
+
+.districts li small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.districts li small .icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+
+.districts li.ahead {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1);
+}
+
+.districts li.ahead > .icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.18;
+}
+
+.districts li.ahead b,
+.districts li.ahead small {
+  opacity: 0.6;
+  text-shadow: none;
+}
