@@ -54,6 +54,8 @@ export interface Progress {
   bestStreak: number;
   /** Tower City: stars earned, levels and boss levels cleared, best hot streak. */
   city?: { stars: number; cleared: number; bosses: number; hotBest: number };
+  /** Past towers topped from the calendar, and calendar months with every day topped. */
+  past?: { tops: number; months: number };
 }
 
 export type Group = 'Daily' | 'Tower' | 'Tower City' | 'Race' | 'Head to head' | 'Skill' | 'Milestones';
@@ -84,6 +86,8 @@ export const BADGES: Badge[] = [
   { id: 'streak-14', group: 'Daily', art: 'rocket', icon: '🚀', name: 'Fortnight', desc: 'Reach the top 14 days in a row', target: 14, unit: 'days', value: (p) => p.bestStreak },
   { id: 'streak-30', group: 'Daily', art: 'crown', icon: '👑', name: 'Unstoppable', desc: 'Reach the top 30 days in a row', target: 30, unit: 'days', value: (p) => p.bestStreak },
   { id: 'race-streak', group: 'Daily', art: 'calendar', icon: '📅', name: 'Regular', desc: 'Play the daily race 7 days in a row', target: 7, unit: 'days', value: (p) => p.stats.raceStreak },
+  { id: 'catch-up', group: 'Daily', art: 'calendar', icon: '🗓️', name: 'Catch Up', desc: 'Reach the top of a past tower from the calendar', target: 1, value: (p) => p.past?.tops ?? 0 },
+  { id: 'full-month', group: 'Daily', art: 'calendar-star', icon: '📆', name: 'Full Month', desc: 'Top every tower of a month (catch-ups count)', target: 1, value: (p) => p.past?.months ?? 0 },
   { id: 'double', group: 'Daily', art: 'target', icon: '🎯', name: 'Daily Double', desc: 'Finish both dailies in one day', target: 1, value: (p) => p.stats.doubles },
 
   // Tower
@@ -170,7 +174,7 @@ export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceH
       for (const b of solved) d[Math.min(8, b.guesses)]++;
       return d;
     })(),
-    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && !result.level && !result.endless && score.solved >= DAILY_FLOORS ? 1 : 0),
+    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && !result.past && !result.level && !result.endless && score.solved >= DAILY_FLOORS ? 1 : 0),
     towerWins: stats.towerWins + (result.kind === 'tower' && challenge && compareScores(score, challenge) > 0 ? 1 : 0),
   };
 }

@@ -1944,6 +1944,20 @@ def calendar():
 
 
 @icon
+def calendar_star():
+    """A full month: a calendar with a gold binding and a star where the date goes."""
+    page = box("page", (1.5, 0.3, 1.35), candy("#fff7ec", rough=0.3, coat=0.6), loc=(0, 0, -0.15), edge=0.12)
+    top = box("top", (1.5, 0.34, 0.42), candy("#2be0ae", rough=0.22, coat=0.9), loc=(0, 0, 0.62), edge=0.1)
+    posts = [cylinder(f"post{k}", 0.075, 0.34, gold(), loc=(k * 0.42, -0.02, 0.9), edge=0.03) for k in (-1, 1)]
+    st = slab("st", star_points(5, 0.5, 0.25), 0.22, candy("#ffd02e", rough=0.2, coat=0.9), edge=0.08, segs=8, round_corners=0.04)
+    st.location = (0, -0.2, -0.2)
+    outline(page, 0.035)
+    outline(top, 0.035)
+    outline(st, 0.03)
+    group([page, top, *posts, st], rot=FACE)
+
+
+@icon
 def target():
     from mathutils import Vector
 

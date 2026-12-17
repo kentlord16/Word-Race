@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { armOf } from '../experiments';
 import { GetAppCard } from './GetApp';
+import { PAST_PRICE, pastCost, pastToClimb } from '../past';
 import {
   type Challenge,
   DAILY_FLOORS,
@@ -62,6 +63,8 @@ export interface HomeProps {
   onDecline: () => void;
   onStart: (kind: Kind, minutes: Minutes | null, from?: Challenge | null) => void;
   onDaily: (kind: Kind) => void;
+  /** Open the past towers calendar. */
+  onPast: () => void;
   onBadges: () => void;
   onCity: () => void;
   onRewards: () => void;
@@ -277,6 +280,7 @@ export function Home(props: HomeProps) {
         shields={saved.shields}
         share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
         streakSave={props.streakSave}
+        past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
       />
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
@@ -448,6 +452,8 @@ export interface DailyTowerCardProps {
   /** Lets a finished climb be shared from here, hours later. */
   share?: { name: string; towerStyle: string; onShared: () => number };
   streakSave?: StreakSave | null;
+  /** Past towers still to top (shown once today's climb is done), and a catch-up left part-way. */
+  past?: { left: number; free: boolean; resume?: number; onOpen: () => void };
 }
 
 export interface StreakSave {
@@ -560,7 +566,7 @@ function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => 
   );
 }
 /** Today's climb, the streak, and the last week at a glance. */
-export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share, streakSave }: DailyTowerCardProps) {
+export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share, streakSave, past }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -640,6 +646,22 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
           <p className="come-back">
             Next tower in <NextTowerIn />
           </p>
+          {past && (past.left > 0 || past.resume) ? (
+            <button className="past-btn" onClick={past.onOpen} aria-haspopup="dialog">
+              <Icon name="calendar" className="past-btn-art" />
+              <span>
+                <b>{past.resume ? 'Keep climbing a past tower' : 'Past towers'}</b>
+                <small>
+                  {past.resume
+                    ? `Daily #${past.resume} · ${dateOf(past.resume).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+                    : `${past.left} to climb · ${past.free ? 'one free today' : `${PAST_PRICE} coins each`}`}
+                </small>
+              </span>
+              <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          ) : null}
         </>
       )}
 

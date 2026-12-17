@@ -165,6 +165,8 @@ export interface Result {
   boards: Board[];
   /** Set when this was a daily game. */
   daily?: number;
+  /** Set when this was a past day's daily tower, climbed later from the calendar. */
+  past?: number;
   /** Set when this was a Tower City level. */
   level?: number;
   /** A tower's floor lengths, when not the standard 3-to-9 climb (levels). */
@@ -403,11 +405,12 @@ export function shareText(result: Result, streak = 0, hot = 0): string {
       const tier = solved > 0 ? ` · tier ${tierOf(solved)}` : '';
       return [`☁️ Word Tower · Sky Climb`, `I built ${unit('tower', solved)} high${tier}!`, ...art, extras, 'Same words. How high can you go?'].join('\n');
     }
-    if (result.daily) {
+    if (result.daily || result.past) {
       const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';
       const line =
         solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}${flawless}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
-      return [`🏗️ Word Tower Daily #${result.daily}`, line, ...art, extras, 'Can you reach the top?'].join('\n');
+      const title = result.daily ? `🏗️ Word Tower Daily #${result.daily}` : `🏗️ Word Tower Daily #${result.past} · caught up`;
+      return [title, line, ...art, extras, 'Can you reach the top?'].join('\n');
     }
     const line = solved >= DAILY_FLOORS ? `🏆 I reached the top! ${DAILY_FLOORS}/${DAILY_FLOORS}` : `I climbed ${solved}/${DAILY_FLOORS} floors`;
     return [`🏗️ Word Tower`, line, ...art, extras, 'Same words. Can you climb higher?'].join('\n');

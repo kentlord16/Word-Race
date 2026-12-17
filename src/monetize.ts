@@ -14,6 +14,7 @@ export type Event =
   | 'book_page'
   | 'get_app'
   | 'streak_prize'
+  | 'past_start'
   | 'level_clear'
   | 'level_fail'
   | 'ad_offer'

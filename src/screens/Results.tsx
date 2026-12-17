@@ -23,6 +23,7 @@ import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
 import { bookPrize, lastBookPage, nextBookPage } from '../book';
+import { dayDate } from '../past';
 import { type CoinGain, type StreakPrize, type StreakSaveOffer, nextStreakPrize } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
@@ -41,6 +42,9 @@ export interface DoneProps {
   streakPrize?: StreakPrize;
   /** Word book prize pages this game reached. */
   bookPages?: number[];
+  /** A past tower: how full its calendar month is now, and whether this climb filled it. */
+  pastMonth?: { month: number; year: number; days: number; topped: number };
+  fullMonth?: boolean;
   challenge: Challenge | null;
   newBest: boolean;
   best?: Score;
@@ -253,6 +257,7 @@ export function Done(props: DoneProps) {
           Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
         </p>
       )}
+      {result.past && props.pastMonth && <PastLine day={result.past} top={top} month={props.pastMonth} full={!!props.fullMonth} />}
 
       {/* While a save is on offer the card says it all; the line comes back once it's saved. */}
       {dailyTower && !(props.streakSave && !props.shielded && !top) && (
@@ -424,6 +429,38 @@ function NextStreakPrize({ streak }: { streak: number }) {
         {next.shields > 0 && <Icon name="shield" />}
       </span>
     </p>
+  );
+}
+
+/** A past tower caught up on: the day it was, and how full its month's calendar is now. */
+function PastLine({ day, top, month, full }: { day: number; top: boolean; month: NonNullable<DoneProps['pastMonth']>; full: boolean }) {
+  useEffect(() => {
+    if (!full) return;
+    const t = setTimeout(() => sfx.chest('epic'), 1100);
+    return () => clearTimeout(t);
+  }, [full]);
+  const name = new Date(month.year, month.month, 1).toLocaleDateString(undefined, { month: 'long' });
+  return (
+    <>
+      <p className="daily-tag">
+        Daily tower #{day} · {dayDate(day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+      </p>
+      <p className={`jar-line past-line${full ? ' ready' : ''}`} style={{ '--fill': month.topped / month.days } as CSSProperties}>
+        <Icon name={full ? 'calendar-star' : 'calendar'} />
+        <span>
+          {full ? (
+            <>
+              Full month! <em>Every {name} tower topped</em>
+            </>
+          ) : (
+            <>
+              {top ? 'Caught up! ' : ''}
+              {name}: <b>{month.topped}/{month.days}</b> towers topped
+            </>
+          )}
+        </span>
+      </p>
+    </>
   );
 }
 

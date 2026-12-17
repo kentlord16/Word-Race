@@ -4,6 +4,7 @@ import { unlockedLevel } from './City';
 import { useFocusTrap } from '../useFocusTrap';
 import { HowToPlay } from './Home';
 import { type DayResult, bestStreakOf, dailyNumber, streakOf } from '../game';
+import { type PastResult, monthDays, toppedOn } from '../past';
 import { BADGES, GROUPS, isEarned } from '../badges';
 import { levelOf } from '../levels';
 import { type Saved, exportCode, importCode } from '../store';
@@ -13,7 +14,7 @@ import { Icon, Check } from '../Icon';
 import { WordBookCard } from './WordBook';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
-export function ProfileSummary({ saved }: { saved: Saved }) {
+export function ProfileSummary({ saved, onPast }: { saved: Saved; onPast?: (day: number) => void }) {
   const lv = levelOf(saved.xp);
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
@@ -81,7 +82,7 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
         ))}
       </dl>
       <WordBookCard book={saved.book} />
-      <MonthCalendar history={saved.history} />
+      <MonthCalendar history={saved.history} past={saved.past} onPick={onPast} />
       <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />
       <RivalsList rivals={saved.rivals} />
@@ -118,9 +119,11 @@ export interface BadgesProps {
   onRestore: () => Promise<string>;
   /** Whether the phone lets reminders notify. */
   notif?: NotifPermission;
+  /** Open the past towers calendar on a day. */
+  onPast?: (day: number) => void;
 }
 
-export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps) {
+export function Badges({ saved, tabs, onSetting, onRestore, notif, onPast }: BadgesProps) {
   const progress = progressOf(saved);
   const earned = BADGES.filter((b) => saved.badges[b.id] || isEarned(b, progress)).length;
   const [settings, setSettings] = useState(false);
@@ -140,7 +143,7 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps
         </button>
       </header>
       {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} notif={notif} onClose={() => setSettings(false)} />}
-      <ProfileSummary saved={saved} />
+      <ProfileSummary saved={saved} onPast={onPast} />
       <h2 className="section-title">Badges</h2>
       <div className="badges-meter" aria-hidden="true">
         <i style={{ transform: `scaleX(${earned / BADGES.length})` }} />
@@ -187,22 +190,44 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif }: BadgesProps
   );
 }
 
-/** A month of daily towers: ✓ for the top, the floor reached otherwise, 🛡️ for shielded days. */
-export function MonthCalendar({ history }: { history: Record<number, DayResult> }) {
+/**
+ * A month of daily towers: a check for the top (an outlined one for a past tower caught up on later),
+ * the floor reached otherwise, a shield for shielded days. With `onPick`, past days are buttons.
+ */
+export function MonthCalendar({
+  history,
+  past = {},
+  onPick,
+  selected,
+  startDay,
+  label = 'Daily towers this month',
+}: {
+  history: Record<number, DayResult>;
+  past?: Record<number, PastResult>;
+  onPick?: (day: number) => void;
+  selected?: number;
+  /** Open on the month of this day. */
+  startDay?: number;
+  label?: string;
+}) {
   const now = new Date();
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(() => {
+    if (!startDay) return 0;
+    const d = dateOf(startDay);
+    return (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth();
+  });
   const month = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const today = dailyNumber(now);
-  const first = dailyNumber(new Date(2026, 10, 16));
+  const first = 1;
   const lead = month.getDay();
   const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   const canBack = dailyNumber(month) > first;
-  const tops = Array.from({ length: days }, (_, i) => history[dailyNumber(new Date(month.getFullYear(), month.getMonth(), i + 1))]).filter(
-    (r) => r?.top,
-  ).length;
+  const inMonth = monthDays(month.getFullYear(), month.getMonth());
+  const tops = inMonth.filter((d) => toppedOn(d, history, past)).length;
+  const full = inMonth.length > 0 && inMonth[inMonth.length - 1] <= today && tops === inMonth.length;
   return (
-    <section className="month" aria-label="Daily towers this month">
+    <section className={`month${full ? ' full' : ''}`} aria-label={label}>
       <header>
         <button className="icon-btn small" onClick={() => setOffset(offset - 1)} disabled={!canBack} aria-label="Previous month">
           ‹
@@ -211,7 +236,7 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
           {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
           <small>
             {' '}
-            · <Icon name="trophy" label="Towers topped:" /> {tops}
+            · {full ? <Icon name="calendar-star" /> : <Icon name="trophy" label="Towers topped:" />} {full ? 'Full month!' : tops}
           </small>
         </h3>
         <button className="icon-btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Next month">
@@ -226,12 +251,37 @@ export function MonthCalendar({ history }: { history: Record<number, DayResult> 
         ))}
         {cells.map((d, i) => {
           if (d === null) return <span key={i} />;
-          const day = dailyNumber(new Date(month.getFullYear(), month.getMonth(), d));
+          const date = new Date(month.getFullYear(), month.getMonth(), d);
+          const day = dailyNumber(date);
           const r = history[day];
-          const cls = r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
-          return (
-            <span key={i} className={`mday ${cls}${day === today ? ' today' : ''}`} title={r ? (r.top ? 'Top' : r.shielded ? 'Shielded' : `${r.floors} floors`) : undefined}>
-              {r?.top ? <Check /> : r?.shielded ? <Icon name="shield" /> : r ? r.floors : d}
+          const p = past[day];
+          const cls = r?.top ? 'top' : p?.top ? 'caught' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
+          const what = r?.top
+            ? 'reached the top'
+            : p?.top
+              ? 'caught up, reached the top'
+              : r?.shielded
+                ? 'kept by a shield'
+                : r
+                  ? `${r.floors} floors`
+                  : day === today
+                    ? 'today'
+                    : 'not climbed';
+          const content = r?.top || p?.top ? <Check /> : r?.shielded ? <Icon name="shield" /> : r ? r.floors : d;
+          const className = `mday ${cls}${day === today ? ' today' : ''}${day === selected ? ' picked' : ''}`;
+          return onPick && day >= first && day < today ? (
+            <button
+              key={i}
+              className={className}
+              onClick={() => onPick(day)}
+              aria-pressed={selected !== undefined ? day === selected : undefined}
+              aria-label={`${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${what}`}
+            >
+              {content}
+            </button>
+          ) : (
+            <span key={i} className={className} title={r ? (r.top ? 'Top' : r.shielded ? 'Shielded' : `${r.floors} floors`) : p?.top ? 'Caught up' : undefined}>
+              {content}
             </span>
           );
         })}

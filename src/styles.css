@@ -8470,3 +8470,193 @@ button.coin-pill {
   font-weight: 600;
 }
 
+
+/* ---------- Past towers (catch up on the calendar) ---------- */
+
+.past-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.past-btn:active {
+  transform: scale(0.98);
+}
+
+.past-btn .past-btn-art {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  filter: drop-shadow(0 4px 6px rgba(20, 0, 80, 0.35));
+}
+
+.past-btn span {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.past-btn b {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.past-btn small {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.past-btn .chev {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.past-card h2 .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+  vertical-align: -0.3rem;
+}
+
+.past-sub {
+  margin-top: -0.5rem;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.past-card .month {
+  padding-bottom: 0.7rem;
+}
+
+button.mday {
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+button.mday:active {
+  transform: scale(0.92);
+}
+
+/* Days still to climb invite a tap. */
+button.mday:not(.top):not(.caught):not(.fell):not(.shielded) {
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+}
+
+button.mday.fell {
+  background: var(--orange);
+  color: var(--ink);
+}
+
+button.mday.shielded {
+  background: #7fd4ff;
+  color: var(--ink);
+}
+
+/* Topped later, catching up: an outlined check. */
+.mday.caught {
+  background: rgba(43, 224, 174, 0.14);
+  box-shadow: inset 0 0 0 2px var(--mint);
+  color: var(--mint);
+}
+
+.mday .check {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.mday.picked {
+  outline: 2.5px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.month.full h3 small {
+  color: var(--mint);
+}
+
+.month h3 small .icon {
+  vertical-align: -0.25rem;
+}
+
+.past-day {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.past-day .eyebrow {
+  margin: 0;
+}
+
+.past-day h3 {
+  margin-top: -0.3rem;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.past-day .climb {
+  height: 3rem;
+  margin: 1rem auto 0;
+  width: min(100%, 15rem);
+}
+
+.past-status {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.past-short {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.past-note {
+  color: var(--soft);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.past-line:not(.ready) {
+  padding-bottom: 0.35rem;
+  background: linear-gradient(90deg, var(--mint) calc(var(--fill, 0) * 100%), rgba(255, 255, 255, 0.12) 0) no-repeat left 2.9rem bottom / calc(100% - 3.8rem) 3px;
+}
+
+.past-line b {
+  color: var(--mint);
+}
+
+.past-line.ready {
+  background: rgba(43, 224, 174, 0.16);
+  box-shadow: inset 0 0 0 2px rgba(43, 224, 174, 0.5);
+}
+
+.past-line em {
+  color: var(--mint);
+  font-style: normal;
+  font-weight: 650;
+}

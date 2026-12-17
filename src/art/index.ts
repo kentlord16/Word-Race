@@ -22,6 +22,7 @@ export type ArtName =
   | 'buddy-sad'
   | 'bulb'
   | 'calendar'
+  | 'calendar-star'
   | 'chest'
   | 'chest-epic'
   | 'chest-jackpot'

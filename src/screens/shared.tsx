@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
-import { type Kind, bestStreakOf } from '../game';
+import { type Kind, bestStreakOf, dailyNumber } from '../game';
+import { fullMonths, pastTops } from '../past';
 import { type Progress as BadgeProgress } from '../badges';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
 import { type Saved } from '../store';
@@ -23,6 +24,7 @@ export const progressOf = (s: Saved): BadgeProgress => ({
     bosses: Object.keys(s.city.stars).filter((n) => +n % LEVELS_PER_DISTRICT === 0).length,
     hotBest: s.city.hotBest ?? 0,
   },
+  past: { tops: pastTops(s.past), months: fullMonths(s.history, s.past, dailyNumber()) },
 });
 
 export const KIND_INFO: Record<Kind, { title: string; icon: string; art: ArtName; blurb: string }> = {
