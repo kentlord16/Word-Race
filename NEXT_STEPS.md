@@ -69,7 +69,8 @@ badge. A fall on the top floor says "So close"; a retry with no lives opens that
 booster on the level sheet (`HEAD_START_PRICE` 80 coins, `HEAD_START_SWEEP` 3 letters, stacks with the hot streak,
 doesn't cost stars) is paid when the level starts. Sheets taller than a short phone now scroll instead of clipping. Next
 level (after a clear) goes back to the map, plays the unlock, then opens the next level's sheet; a retry still
-starts at once.
+starts at once. Profile shows the districts as a swipeable collection (landmarks lit once reached,
+silhouettes ahead).
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery

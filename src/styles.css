@@ -7602,3 +7602,9 @@ button.coin-pill {
   opacity: 0.6;
   text-shadow: none;
 }
+
+.districts ul:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: -3px;
+  border-radius: 1rem;
+}

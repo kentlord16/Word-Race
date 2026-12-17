@@ -403,7 +403,8 @@ function Districts({ stars }: { stars: Record<number, number> }) {
           {open}/{DISTRICTS.length} districts
         </small>
       </h2>
-      <ul>
+      {/* Scrolls sideways, so it takes focus for keyboard scrolling. */}
+      <ul tabIndex={0} aria-label="Districts">
         {DISTRICTS.map((d, i) => {
           const first = i * LEVELS_PER_DISTRICT + 1;
           const here = reached >= first;
