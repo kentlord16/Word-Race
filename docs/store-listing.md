@@ -12,7 +12,7 @@ Build a tower, one word at a time.
 
 Each floor is a hidden word. Guess it in six tries (seven for the longest words): tiles turn mint for the right letter in the right spot, orange for the right letter in the wrong spot. Solve it and a new floor goes up, one letter longer than the last. Miss, and the whole tower comes tumbling down.
 
-🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak.
+🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak. Missed a day? Every past tower waits on the calendar: fill in a whole month.
 🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level, and clear them in a row to build a hot streak that sweeps letters off your keyboard. Every 20 stars fills a star chest.
 ☁️ SKY CLIMB — A tower with no top. Floor after floor, tier after tier: how high can you build before it falls?
 ⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
@@ -20,7 +20,7 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 🎁 DAILY REWARDS — A prize wheel, missions, lucky chests, combos, and prizes for every streak milestone.
 💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
 📖 LEARN AS YOU PLAY — Every word that gets away comes with a short meaning, and every word you solve goes in your own word book.
-🏅 BADGES & LEVELS — 31 badges to earn, ranks from Rookie to Mythic.
+🏅 BADGES & LEVELS — 33 badges to earn, ranks from Rookie to Mythic, and Game Center leaderboards and achievements.
 🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colorblind players.
 
 No account needed. Play offline.
@@ -29,7 +29,7 @@ No account needed. Play offline.
 A new tower every day, 500 levels in Tower City, and Sky Climb: a tower with no top. Send friends the same words and see who climbs higher!
 
 ## What's New (version 1.0)
-Welcome to Word Tower! A new daily tower every day, 500 Tower City levels, Sky Climb, races and friend challenges.
+Welcome to Word Tower! A new daily tower every day (and every past one on the calendar), 500 Tower City levels, Sky Climb, races, friend challenges and Game Center leaderboards.
 Tell us what you think: Profile → Settings → Rate Word Tower.
 
 ## Keywords (App Store, 100 chars)

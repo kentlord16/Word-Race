@@ -277,6 +277,8 @@ export function App() {
       setGift(decodeGift(location.hash));
     };
     window.addEventListener('hashchange', onHash);
+    // A link that opened the app may have set the hash between the first render and now.
+    if (location.hash) onHash();
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 

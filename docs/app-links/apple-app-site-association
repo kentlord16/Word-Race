@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.app.wordtower"],
+        "components": [{ "/": "/*", "comment": "Every page: challenges and gifts ride in the #hash" }]
+      }
+    ]
+  }
+}

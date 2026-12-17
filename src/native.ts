@@ -16,7 +16,34 @@ export async function initNative() {
   if (!isNative()) return;
   // Light status-bar text over the dark purple (iOS reads its launch style from Info.plist).
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
-  await Promise.all([initAds(), initHaptics(), initBackButton()]).catch(() => {});
+  await Promise.all([initAds(), initHaptics(), initBackButton(), initAppLinks()]).catch(() => {});
+}
+
+/**
+ * The part of an opened link the game reads (challenges and gifts live in the hash), if the link
+ * is one of ours: the game's site (SITE_URL, or any page under it) or the app's own scheme.
+ */
+export function linkHash(url: string, site = SITE_URL): string | null {
+  try {
+    const u = new URL(url);
+    const home = new URL(site);
+    const ours = u.protocol === 'wordtower:' || (u.host === home.host && u.pathname.startsWith(home.pathname.replace(/[^/]*$/, '')));
+    return ours && u.hash.length > 1 ? u.hash : null;
+  } catch {
+    return null;
+  }
+}
+
+async function initAppLinks() {
+  const { App } = await import('@capacitor/app');
+  // A challenge or gift link that opens the app (Universal Links / App Links, once the site has its own
+  // domain: see docs/app-links.md) lands in the hash, where the game already looks for one.
+  const open = (url: string | undefined) => {
+    const hash = url && linkHash(url);
+    if (hash && hash !== location.hash) location.hash = hash;
+  };
+  await App.addListener('appUrlOpen', ({ url }) => open(url));
+  open((await App.getLaunchUrl())?.url);
 }
 
 let consent: Promise<void> | null = null;

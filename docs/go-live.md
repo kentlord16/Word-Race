@@ -24,7 +24,8 @@ Rough time: 4–6 weeks to a soft launch, mostly waiting on reviews and test per
    (`applicationId`).
 5. **A domain** (recommended), for example `wordtower.app`: it hosts the web game (where challenge links land), the
    privacy policy, terms, support page, `app-ads.txt` (AdMob needs it at the domain's root), and later the files
-   that make links open the app. Point it at GitHub Pages, then set `SITE_URL` in `src/config.ts`.
+   that make challenge links open the installed app (`docs/app-links.md`: the app side is done). Point it at
+   GitHub Pages, then set `SITE_URL` in `src/config.ts`.
 6. **Banking and tax:** App Store Connect → Agreements, Tax, and Banking (paid apps agreement), and a Google
    payments profile. Without these, in-app purchases can't go live and ad money can't be paid.
 
@@ -43,7 +44,10 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
   Turn on Play App Signing.
 - Test on real phones: haptics, the share sheet, notifications (the "Remind me?" card), the Android back button,
   sound and music (the iPhone silent switch mutes them, as it should), the rating prompt, playing offline,
-  test ads (they say "Test Ad"), and an iPad if you keep iPad support.
+  test ads (they say "Test Ad"), Game Center (after the first game: a sign-in sheet or "Welcome back"; Profile →
+  Leaderboards), and an iPad if you keep iPad support.
+- The iOS app has one plugin of its own, `ios/App/App/GameCenter.swift` (registered in `GameBridgeViewController`,
+  used by `CapacitorView.swift`). If the first build trips on it, that file is where to look.
 - iPhone-only at first? Set Targeted Device Families to iPhone in Xcode and skip `docs/screenshots/ipad/`.
 
 ## Step 3 — Ads, purchases, analytics
@@ -69,6 +73,11 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
    URL.
 5. **Store ids:** once each store gives you an id, set `APP_STORE_ID` and `PLAY_STORE_ID` in `src/config.ts`. That
    turns on "Rate Word Tower" on iPhone and the "Better in the app" card for web players.
+6. **Game Center (iPhone):** the app signs players in, posts to six leaderboards and reports the 33 badges as
+   achievements. Create them in App Store Connect with the IDs, text, points and images in
+   `docs/game-center.md` (images in `art/store/game-center/`), and tick Game Center on the version. Game Center
+   games appear in Apple's Games app, and leaderboards can become Game Center Challenges there.
+7. **App links (with the domain):** `docs/app-links.md`, so challenge links open the app for friends who have it.
 
 ## Step 4 — Store listings
 
@@ -116,7 +125,6 @@ ship an update or two.
 - Weekly: the events rotate by themselves; keep In-App Event cards scheduled a couple of weeks ahead.
 - Monthly: a new theme or tower style (more things to spend coins on), a word-list pass using "gave up on" data,
   and an economy check.
-- Next big features, in order: accounts with cloud save and leaderboards (backlog item 0 in `NEXT_STEPS.md`),
-  Game Center / Google Play Games achievements and leaderboards (the 31 badges map straight onto
-  achievements; Apple favors games that use them), a home-screen widget with today's tower and your streak, and
-  real asynchronous friend play.
+- Next big features, in order: Google Play Games achievements and leaderboards (Game Center is done on iPhone;
+  the same IDs and art carry over), accounts with cloud save and friends leaderboards (backlog item 0 in
+  `NEXT_STEPS.md`), a home-screen widget with today's tower and your streak, and real asynchronous friend play.

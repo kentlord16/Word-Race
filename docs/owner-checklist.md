@@ -35,9 +35,8 @@ These need accounts in your name; everything in code is ready to switch on.
 7. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
 8. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
    until this is done a friend who has the app collects a gifted life in their *browser's* save, not the app's.
-   To have them open the installed app instead, move the site to its own domain and set up Universal Links
-   (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
-   `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.
+   To have them open the installed app instead, move the site to its own domain and follow `docs/app-links.md`
+   (the app already handles the links; the domain needs two small files and one setting per app).
 9. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
    soft-launch plan — and Crashlytics), and later Auth + Firestore for
    accounts/leaderboards.
