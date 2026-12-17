@@ -18,6 +18,8 @@ import {
   unlimitedAfterBuy,
   unlimitedLives,
   STAR_CHEST,
+  HEAD_START_SWEEP,
+  sweepFor,
   starChest,
   starChestPrize,
 } from './campaign';
@@ -153,5 +155,14 @@ describe('star chest', () => {
       expect(p.coins).toBeGreaterThanOrEqual(100);
       expect(p.unlimitedMin).toBe(k % 2 ? 30 : 0);
     }
+  });
+});
+
+describe('head start', () => {
+  it('adds its sweep to the hot streak', () => {
+    expect(sweepFor(0, false)).toBe(0);
+    expect(sweepFor(0, true)).toBe(HEAD_START_SWEEP);
+    expect(sweepFor(5, false)).toBe(headStart(5));
+    expect(sweepFor(5, true)).toBe(headStart(5) + HEAD_START_SWEEP);
   });
 });

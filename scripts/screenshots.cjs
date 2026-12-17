@@ -40,7 +40,7 @@ function livedIn(today, { spun = true } = {}) {
   const history = {};
   for (let d = today - 12; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
   const stars = {};
-  for (let n = 1; n <= 17; n++) stars[n] = n % 4 === 0 ? 2 : 3;
+  for (let n = 1; n <= 23; n++) stars[n] = n % 4 === 0 ? 2 : 3;
   return {
     name: 'Sam',
     seenPowerTip: true,
@@ -56,7 +56,7 @@ function livedIn(today, { spun = true } = {}) {
     lastSeen: today,
     best: { 'race-3': { solved: 9, guesses: 31 }, 'race-5': { solved: 14, guesses: 52 } },
     badges: { first: today - 12, streak7: today - 5, top: today - 12, combo3: today - 3 },
-    city: { stars, lives: 5, nextAt: 0, streak: 3, hotBest: 4, shown: 18 },
+    city: { stars, lives: 5, nextAt: 0, streak: 3, hotBest: 4, shown: 24 },
     event: { week: Math.floor((today - 1) / 7), points: 186, claimed: [0, 1, 2] },
     kind: 'tower',
     minutes: 3,

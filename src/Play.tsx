@@ -97,6 +97,8 @@ interface Props {
   /** Tower City hot streak: letters swept off the keyboard on every floor, and the streak riding on this level. */
   headStart?: number;
   hotStreak?: number;
+  /** A head start was bought for this level: part of headStart's sweep is its. */
+  boosted?: boolean;
   /** Offer to carry on after the tower falls (watch an ad); once per climb. Resolves true if earned. */
   onContinue?: () => Promise<boolean>;
   /** Brand-new player: coach them through the first word. */
@@ -671,7 +673,9 @@ export function Play(props: Props) {
             </div>
           ) : hotToast ? (
             <div className="toast hot">
-              <Icon name="flame" /> Hot streak! {props.headStart} letters swept
+              {props.hotStreak ? <Icon name="flame" /> : null}
+              {props.boosted ? <Icon name="broom" /> : null} {props.hotStreak && props.boosted ? '' : props.hotStreak ? 'Hot streak! ' : 'Head start! '}
+              {props.headStart} letters swept
             </div>
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>

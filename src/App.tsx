@@ -44,7 +44,6 @@ import {
   MAX_LIVES,
   addLife,
   districtOf,
-  headStart,
   livesNow,
   levelCoins,
   levelFor,
@@ -53,6 +52,8 @@ import {
   stakeStreak,
   starsFor,
   UNLIMITED_PRICE,
+  HEAD_START_PRICE,
+  sweepFor,
   starChest,
   starChestPrize,
   starTotal,
@@ -98,7 +99,7 @@ import { Done } from './screens/Results';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean }
+  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean; boosted?: boolean }
   | { name: 'city'; open?: number }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
@@ -404,7 +405,7 @@ export function App() {
   }
 
   /** Start a Tower City level: costs a life (refunded if you clear it). */
-  function startLevel(n: number): boolean {
+  function startLevel(n: number, boost = false): boolean {
     // Unlimited lives: the level costs nothing, so clearing it gives nothing back either.
     const free = unlimitedLives(saved.city, Date.now());
     const spent = free ? livesNow(saved.city, Date.now()) : spendLife(saved.city, Date.now());
@@ -413,10 +414,17 @@ export function App() {
       setScreen({ name: 'city', open: n });
       return false;
     }
+    // A head start bought on the level sheet is paid for as the level starts.
+    const boosted = boost && saved.coins >= HEAD_START_PRICE;
+    if (boosted) track('shop_buy', { item: 'head_start', coins: HEAD_START_PRICE });
     // The hot streak rides on this level: it comes back plus one if the level is cleared.
-    setSaved((s) => ({ ...s, city: { ...s.city, ...spent, ...stakeStreak(s.city.streak ?? 0) } }));
-    track('level_start', { level: n, streak: saved.city.streak ?? 0 });
-    setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n, free });
+    setSaved((s) => ({
+      ...s,
+      coins: s.coins - (boosted ? HEAD_START_PRICE : 0),
+      city: { ...s.city, ...spent, ...stakeStreak(s.city.streak ?? 0) },
+    }));
+    track('level_start', { level: n, streak: saved.city.streak ?? 0, boosted });
+    setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n, free, boosted });
     return true;
   }
 
@@ -617,8 +625,9 @@ export function App() {
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
         skyFrom={lv ? districtOf(lv.n).dusk : undefined}
-        headStart={lv ? headStart(saved.city.stake ?? 0) : 0}
+        headStart={lv ? sweepFor(saved.city.stake ?? 0, !!screen.boosted) : 0}
         hotStreak={lv ? (saved.city.stake ?? 0) : 0}
+        boosted={lv ? !!screen.boosted : false}
         onContinue={climb && !dailyTower && !screen.challenge ? () => showRewarded('continue') : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : undefined}
         oneShot={climb}

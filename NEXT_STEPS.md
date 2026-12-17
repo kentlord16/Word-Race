@@ -65,7 +65,9 @@ every other chest; the City tab gets a dot and Home's city card shows the chest 
 `chest-star`. Each district has a Blender **landmark** (`DISTRICTS[].landmark`: sandcastle, brick house, garden gate,
 glass towers, neon shopfront, lighthouse, floating island, cloud castle, star spire, golden peaks) on its map banner,
 the level sheet, Home's city card and the district-unlocked card. Locked map levels show their number with a lock
-badge. A fall on the top floor says "So close"; a retry with no lives opens that level's sheet.
+badge. A fall on the top floor says "So close"; a retry with no lives opens that level's sheet. A **head start**
+booster on the level sheet (`HEAD_START_PRICE` 80 coins, `HEAD_START_SWEEP` 3 letters, stacks with the hot streak,
+doesn't cost stars) is paid when the level starts. Sheets taller than a short phone now scroll instead of clipping.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery

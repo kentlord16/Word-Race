@@ -2,6 +2,8 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import {
   BOSS_BONUS,
+  HEAD_START_PRICE,
+  HEAD_START_SWEEP,
   DISTRICTS,
   LEVELS_PER_DISTRICT,
   LEVEL_COUNT,
@@ -21,7 +23,7 @@ import { dailyNumber } from '../game';
 import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
-import { Icon, PlayMark } from '../Icon';
+import { Check, Icon, PlayMark } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 import { Avatar, HotFlames, hotStreakText } from './shared';
@@ -102,7 +104,8 @@ interface CityProps {
   onBuyUnlimited: () => void;
   /** Open the next full star chest; returns what was inside, or null. */
   onStarChest: () => ChestPrize | null;
-  onPlay: (n: number) => void;
+  /** Start level n, with a head start bought on its sheet or not. */
+  onPlay: (n: number, boost: boolean) => void;
   /** The map has shown this level unlocking. */
   onShown: (n: number) => void;
   onBuyLives: () => void;
@@ -274,9 +277,9 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
           n={open}
           saved={saved}
           now={now}
-          onPlay={() => {
+          onPlay={(boost) => {
             setOpen(null);
-            onPlay(open);
+            onPlay(open, boost);
           }}
           onBuyLives={onBuyLives}
           onBuyUnlimited={onBuyUnlimited}
@@ -293,7 +296,7 @@ interface LevelSheetProps {
   n: number;
   saved: Saved;
   now: number;
-  onPlay: () => void;
+  onPlay: (boost: boolean) => void;
   onBuyLives: () => void;
   onBuyUnlimited: () => void;
   onAdLife?: () => void;
@@ -309,6 +312,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
   const stars = saved.city.stars[n] ?? 0;
   const { lives, nextAt } = livesNow(saved.city, now);
   const unlimited = unlimitedLives(saved.city, now);
+  const [boost, setBoost] = useState(false);
   const d = DISTRICTS[level.district % DISTRICTS.length];
   const twist = TWISTS[level.twist];
   return (
@@ -376,6 +380,31 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
           )}
         </p>
         <HotBox streak={saved.city.streak ?? 0} />
+        {(unlimited || lives > 0) && (
+          <button
+            type="button"
+            className={`boost-toggle${boost ? ' on' : ''}`}
+            aria-pressed={boost}
+            onClick={() => setBoost((b) => !b)}
+            disabled={!boost && saved.coins < HEAD_START_PRICE}
+          >
+            <Icon name="broom" />
+            <span className="boost-text">
+              <b>Head start</b>
+              <small>Sweep {HEAD_START_SWEEP} more letters off the keyboard on every floor</small>
+            </span>
+            <span className="boost-price">
+              {boost ? (
+                <Check />
+              ) : (
+                <>
+                  <Icon name="coin" />
+                  {HEAD_START_PRICE}
+                </>
+              )}
+            </span>
+          </button>
+        )}
         <p className="muted small star-rule">
           <span role="img" aria-label="Three stars:">
             <Icon name="star" />
@@ -389,21 +418,23 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
             <p className="out-of-lives unlimited-on">
               Unlimited lives · <b>{mmss((saved.city.unlimitedUntil ?? 0) - now)}</b> left
             </p>
-            <button className="btn primary big" onClick={onPlay} autoFocus>
+            <button className="btn primary big" onClick={() => onPlay(boost)} autoFocus>
               Play
               <span className="cost-chip" aria-hidden="true">
                 <Icon name="heart" />∞
               </span>
-              <span className="sr-only">, unlimited lives</span>
+              {boost && <CoinChip />}
+              <span className="sr-only">, unlimited lives{boost && `, head start for ${HEAD_START_PRICE} coins`}</span>
             </button>
           </>
         ) : lives > 0 ? (
-          <button className="btn primary big" onClick={onPlay} autoFocus>
+          <button className="btn primary big" onClick={() => onPlay(boost)} autoFocus>
             Play
             <span className="cost-chip" aria-hidden="true">
               <Icon name="heart" />1
             </span>
-            <span className="sr-only">, uses 1 life</span>
+            {boost && <CoinChip />}
+            <span className="sr-only">, uses 1 life{boost && `, head start for ${HEAD_START_PRICE} coins`}</span>
           </button>
         ) : (
           <>
@@ -434,6 +465,14 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
 }
 
 /** The hot streak on the level sheet: what it gives this level, or how to light it. */
+/** The head start's price on the Play button once it's picked. */
+const CoinChip = () => (
+  <span className="cost-chip" aria-hidden="true">
+    <Icon name="coin" />
+    {HEAD_START_PRICE}
+  </span>
+);
+
 function HotBox({ streak }: { streak: number }) {
   const text = hotStreakText(streak);
   return (

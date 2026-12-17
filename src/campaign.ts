@@ -226,6 +226,15 @@ export const hotTier = (streak: number) => HOT_TIERS.filter((t) => streak >= t.w
 /** Letters swept on every floor of the next level, for this streak. */
 export const headStart = (streak: number) => (hotTier(streak) ? HOT_TIERS[hotTier(streak) - 1].sweep : 0);
 
+// --- Head start: a booster bought on the level sheet. ---
+
+export const HEAD_START_PRICE = 80;
+/** Letters a head start sweeps off the keyboard on every floor of the level, on top of any hot streak's. */
+export const HEAD_START_SWEEP = 3;
+
+/** Letters swept on every floor of a level: the hot streak's head start, plus a bought one. */
+export const sweepFor = (stake: number, boosted: boolean) => headStart(stake) + (boosted ? HEAD_START_SWEEP : 0);
+
 /** Clears still needed to reach the next tier, or 0 at the top tier. */
 export function toNextTier(streak: number): number {
   const next = HOT_TIERS[hotTier(streak)];
