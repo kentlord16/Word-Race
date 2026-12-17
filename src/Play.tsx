@@ -857,7 +857,10 @@ export function Play(props: Props) {
           <span className="coach-text">
           {guesses.length === 0 ? (
             <>
-              <b>Guess the {answer.length}-letter word.</b> Type any word and press <span className="coach-go">GO</span>.
+              <b>Guess the {answer.length}-letter word.</b>
+              <span>
+                Type any word and press <span className="coach-go">GO</span>.
+              </span>
             </>
           ) : guesses.length === 1 ? (
             <>
