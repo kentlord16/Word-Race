@@ -85,6 +85,8 @@ Re-run it after changing the answer lists. Licenses for WordNet, SCOWL and the g
 say "+N new words in your word book", and Profile → Word book lists them newest first with meanings, filtered by
 length (`screens/WordBook.tsx`). Tapping a floor of the results tower shows that word's meaning underneath. The
 book starts empty for existing players (words weren't kept before). Ideas: collection badges, "word of the day".
+**Spin ladder**: after today's spin, Rewards shows the spin streak as five steps (×1 → ×2 prizes, from
+`spinBonusFor`), with tomorrow's step pulsing.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery

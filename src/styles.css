@@ -8058,3 +8058,115 @@ button.coin-pill {
 .floor-meaning .meaning {
   font-size: inherit;
 }
+
+/* Rewards: the spin streak as a ladder of growing prizes. */
+.spin-done > p {
+  margin: 0;
+}
+
+.spin-ladder {
+  position: relative;
+  margin-top: 0.75rem;
+}
+
+.spin-ladder ol {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spin-ladder li {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  width: 2.9rem;
+}
+
+.spin-ladder li i {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: #4a23b8;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.85rem;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.spin-ladder li i .icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.spin-ladder li i svg:not(.icon) {
+  width: 1rem;
+  height: 1rem;
+}
+
+.spin-ladder li small {
+  color: var(--soft);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.spin-ladder li.done i {
+  background: var(--mint);
+  box-shadow: 0 3px 0 var(--mint-lip);
+  color: var(--ink);
+}
+
+.spin-ladder li.done small {
+  color: #fff;
+}
+
+.spin-ladder li.next i {
+  box-shadow: inset 0 0 0 2.5px var(--sun);
+  color: var(--sun);
+  animation: ladder-next 1.6s ease-in-out infinite;
+}
+
+.spin-ladder li.next small {
+  color: var(--sun);
+}
+
+@keyframes ladder-next {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.spin-ladder-line {
+  position: absolute;
+  top: 0.9rem;
+  right: 1.45rem;
+  left: 1.45rem;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: #4a23b8;
+}
+
+.spin-ladder-line i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mint);
+  transform-origin: left;
+}
+
+.spin-ladder > p {
+  margin: 0.6rem 0 0;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-ladder li.next i {
+    animation: none;
+  }
+}

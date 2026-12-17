@@ -6,7 +6,7 @@ import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
 import { EventTrack, NextTowerIn, Missions } from './shared';
 import { type EventState } from '../events';
-import { Icon, PlayMark } from '../Icon';
+import { Icon, PlayMark, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
 import { flyCoins } from '../fx';
@@ -35,6 +35,33 @@ export function SpinCard({ streak, open, onOpen, onClose, onClaim }: SpinCardPro
       </button>
       {open && <Wheel streak={streak} onDone={onClaim} onClose={onClose} />}
     </>
+  );
+}
+
+/** Days in a row it takes to reach the biggest spin prizes. */
+const LADDER = [1, 2, 3, 4, 5];
+const times = (n: number) => `×${String(Math.round(n * 100) / 100)}`;
+
+/** The spin streak as a ladder: each day in a row makes the prizes bigger, up to ×2. */
+export function SpinLadder({ streak }: { streak: number }) {
+  const top = LADDER.length;
+  const at = Math.min(streak, top);
+  const tomorrow = spinBonusFor(streak + 1);
+  return (
+    <div className="spin-ladder">
+      <span className="spin-ladder-line" aria-hidden="true">
+        <i style={{ transform: `scaleX(${(at - 1) / (top - 1)})` }} />
+      </span>
+      <ol aria-label={`Spin streak: day ${streak}`}>
+        {LADDER.map((d) => (
+          <li key={d} className={d <= at ? 'done' : d === at + 1 ? 'next' : ''}>
+            <i aria-hidden="true">{d <= at ? <Check /> : d === top ? <Icon name="star" /> : d}</i>
+            <small>{times(spinBonusFor(d))}</small>
+          </li>
+        ))}
+      </ol>
+      <p>{at >= top ? 'Top prizes ×2 — spin tomorrow to keep them' : `Spin tomorrow for ${times(tomorrow)} prizes`}</p>
+    </div>
   );
 }
 
@@ -216,12 +243,15 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
         />
       ) : (
         <>
-          <p className="spin-done">
-            <Icon name="wheel" /> Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''}
-            <small>
-              Next spin in <NextTowerIn />
-            </small>
-          </p>
+          <section className="spin-done" aria-label="Daily spin">
+            <p>
+              <Icon name="wheel" /> Spun today{saved.spinStreak > 1 ? ` · day ${saved.spinStreak} in a row` : ''}
+              <small>
+                Next spin in <NextTowerIn />
+              </small>
+            </p>
+            <SpinLadder streak={saved.spinStreak} />
+          </section>
           {bonusLeft && (
             <button
               className="double-coins"
