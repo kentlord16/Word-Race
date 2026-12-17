@@ -23,7 +23,7 @@ import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
 import { bookPrize, lastBookPage, nextBookPage } from '../book';
-import { type CoinGain, type StreakPrize, type StreakSaveOffer } from '../rewards';
+import { type CoinGain, type StreakPrize, type StreakSaveOffer, nextStreakPrize } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
 import { type EventState } from '../events';
@@ -270,6 +270,7 @@ export function Done(props: DoneProps) {
         </p>
       )}
       {props.streakPrize && <StreakPrizeLine prize={props.streakPrize} />}
+      {dailyTower && top && !props.streakPrize && <NextStreakPrize streak={streak} />}
       {dailyTower && props.streakSave && !props.shielded && (
         <StreakSaveCard
           offer={props.streakSave}
@@ -406,6 +407,22 @@ export function JarLine({ before, after }: { before: number; after: number }) {
         {nowReady ? ' — ready to open in the Shop!' : after >= JAR.max ? ' — it’s full' : ''}
       </span>
       <b>{after.toLocaleString()}</b>
+    </p>
+  );
+}
+
+/** Topped today: how far it is to the next streak prize. */
+function NextStreakPrize({ streak }: { streak: number }) {
+  const next = nextStreakPrize(streak);
+  const days = next.days - streak;
+  return (
+    <p className="streak-next">
+      Next streak prize in <b>{days === 1 ? 'one more day' : `${days} days`}</b>:{' '}
+      <span className="streak-target-prize" role="img" aria-label={`${next.coins} coins${next.shields ? ' and a shield' : ''}`}>
+        <Icon name="coin" />
+        {next.coins}
+        {next.shields > 0 && <Icon name="shield" />}
+      </span>
     </p>
   );
 }

@@ -8457,3 +8457,16 @@ button.coin-pill {
   font-size: 0.8rem;
 }
 
+/* Results: the next streak prize, under the streak line. */
+.streak-next {
+  margin: -0.3rem 0 0;
+  color: var(--soft);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.streak-next b {
+  color: #fff;
+  font-weight: 600;
+}
+
