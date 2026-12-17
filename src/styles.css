@@ -4672,6 +4672,12 @@ button.coin-pill {
   animation: chest-shake 0.8s ease-in-out 0.8s 2;
 }
 
+/* Brix says hi: a hop instead of a shake. */
+.welcome-gift.buddy-wave {
+  transform-origin: 50% 100%;
+  animation: buddy-bounce 0.9s ease-in-out 0.6s 3;
+}
+
 /* ---------- First-word coaching ---------- */
 
 .coach {

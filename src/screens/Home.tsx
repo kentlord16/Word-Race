@@ -139,8 +139,8 @@ export function Home(props: HomeProps) {
 
       {saved.welcomeGift > 0 && (
         <section className="welcome card">
-          <span className="welcome-gift" aria-hidden="true">
-            <Icon name="gift" />
+          <span className="welcome-gift buddy-wave" aria-hidden="true">
+            <Icon name="buddy" />
           </span>
           <div>
             <strong>Welcome back!</strong>

@@ -70,7 +70,10 @@ booster on the level sheet (`HEAD_START_PRICE` 80 coins, `HEAD_START_SWEEP` 3 le
 doesn't cost stars) is paid when the level starts. Sheets taller than a short phone now scroll instead of clipping. Next
 level (after a clear) goes back to the map, plays the unlock, then opens the next level's sheet; a retry still
 starts at once. Profile shows the districts as a swipeable collection (landmarks lit once reached,
-silhouettes ahead).
+silhouettes ahead). New map props per district (sand pail, sailboat, drifting hot-air balloon). **Brix**, a tile
+mascot in a hard hat (`buddy`, `buddy-cheer`, `buddy-sad` in `art/icons.py` `buddy_model`), waves beside the
+first-word tips, stands by your tower on results (cheers at the top, glum after a fall), greets you on the welcome-back
+card and sits on the out-of-lives sheet. If the owner doesn't want a mascot, swap those four `Icon` names back.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
@@ -96,7 +99,7 @@ the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; 
 before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 78 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 84 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,
