@@ -25,6 +25,13 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 
 No account needed. Play offline.
 
+## Promotional text (App Store, 170 chars; change it any time without a review)
+New: Sky Climb, a tower with no top. Climb tier after tier, beat your best height, and send friends the same floors to beat.
+
+## What's New (version 1.0)
+Welcome to Word Tower! A new daily tower every day, 500 Tower City levels, Sky Climb, races and friend challenges.
+Tell us what you think: Profile → Settings → Rate Word Tower.
+
 ## Keywords (App Store, 100 chars)
 word,puzzle,daily,tower,guess,letters,brain,vocabulary,streak,challenge,spelling,word game
 
@@ -74,6 +81,26 @@ AAC track, which is the App Store's preview size for 6.5"–6.9" iPhones; upload
 Google Play, upload the same file to YouTube (unlisted is fine) and paste the link as the promo video. Re-record
 after UI changes with the dev server running: `node scripts/preview.cjs` (needs ffmpeg). Add music in an editor if
 you like; keep it under 30 seconds.
+
+## In-App Events (App Store) and Promotional content (Google Play)
+Both stores feature live events on the listing, in search and on the Today/Games tabs, and they're the cheapest
+way to get noticed after launch. The game already runs a weekly event (Monday to Sunday, `src/events.ts`); the six
+themes take turns in this order, so schedule each card for its week. Event badge: **Challenge**. Card art: a
+1920 × 1080 picture (16:9) with no text over the middle; the theme's icon on the event's sky works.
+
+| Week | Event name (30) | Short description (50) | Long description (120) |
+| --- | --- | --- | --- |
+| Lantern | Lantern Week | Long words score double all week | Seven letters or more? Double points on the weekly track. Light up the tower and fill the prize track. |
+| Storm | Storm Week | Quick solves score double | Solve in three guesses or fewer for double points all week, and race up the prize track. |
+| Candy | Candy Week | Race words score double | Every word in a 3- or 5-minute race scores double this week. How many can you solve? |
+| Skyline | Skyline Week | Tower City levels score double | Every floor you clear in Tower City scores double. Push your hot streak and fill the star chest. |
+| Blaze | Blaze Week | Combos score double all week | Chain solves for a combo: every combo word scores double on this week's prize track. |
+| Summit | Summit Week | Daily tower floors score double | Climb the daily tower every day this week: every floor counts double toward the prize track. |
+
+Dates: weeks start on Mondays and the cycle repeats every six weeks — Lantern 28 Dec 2026, Storm 4 Jan 2027,
+Candy 11 Jan, Skyline 18 Jan, Blaze 25 Jan, Summit 1 Feb, Lantern again 8 Feb, and so on (`themeFor` in
+`src/events.ts`). Apple allows up to 5 approved events shown at a time and wants them submitted about two
+weeks ahead.
 
 ## In-app products (create in both stores; ids must match src/monetize.ts)
 | Product id | Type | Price |
