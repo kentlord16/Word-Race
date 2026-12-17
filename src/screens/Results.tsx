@@ -412,6 +412,11 @@ export function JarLine({ before, after }: { before: number; after: number }) {
 
 /** A streak milestone: the daily habit pays off. */
 function StreakPrizeLine({ prize }: { prize: StreakPrize }) {
+  // A chest's fanfare as the line pops in.
+  useEffect(() => {
+    const t = setTimeout(() => sfx.chest(prize.shields ? 'epic' : 'rare'), 1100);
+    return () => clearTimeout(t);
+  }, [prize.shields]);
   return (
     <p className="jar-line streak-prize ready">
       <Icon name="flame" />
@@ -432,6 +437,11 @@ function StreakPrizeLine({ prize }: { prize: StreakPrize }) {
 /** New words for the word book: collecting is half the fun, and every page of it pays. */
 export function BookLine({ fresh, size, pages = [] }: { fresh: string[]; size: number; pages?: number[] }) {
   const page = pages[pages.length - 1];
+  useEffect(() => {
+    if (!page) return;
+    const t = setTimeout(() => sfx.badge(), 1300);
+    return () => clearTimeout(t);
+  }, [page]);
   const next = nextBookPage(size);
   const from = lastBookPage(size);
   return (

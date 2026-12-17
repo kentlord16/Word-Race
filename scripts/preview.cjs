@@ -22,7 +22,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A save that looks like someone who's been playing a couple of weeks. */
 function livedIn(today) {
   const history = {};
-  for (let d = today - 12; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
+  // Six days in a row: topping today's tower hits the 7-day streak prize on the results.
+  for (let d = today - 6; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
   const stars = {};
   for (let n = 1; n <= 23; n++) stars[n] = n % 4 === 0 ? 2 : 3;
   return {
@@ -116,6 +117,36 @@ function livedIn(today) {
   console.log('reached the results:', !!floors, 'floors:', floors);
 
   await cdp.send('Page.stopScreencast');
+
+  // The soundtrack: the game's own music, rendered offline for the length of the video.
+  const take = frames.at(-1).t - frames[0].t;
+  const wavSeconds = Math.min(30, take / Math.max(1, take / 29.5)) + 0.5;
+  const pcm = await page.evaluate(async (secs) => {
+    const m = await import('/src/music.ts');
+    const sr = 44100;
+    const ctx = new OfflineAudioContext(2, Math.ceil(sr * secs), sr);
+    const bus = m.makeBus(ctx, ctx.destination);
+    bus.out.gain.value = m.MUSIC_VOLUME;
+    const tune = new m.Tune();
+    const eighth = 60 / 80 / 2;
+    for (let s = 0, t = 0.05; t < secs; s++, t += eighth) m.playStep(ctx, bus, tune, s, t);
+    const buf = await ctx.startRendering();
+    const [L, R] = [buf.getChannelData(0), buf.getChannelData(1)];
+    let peak = 0;
+    for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    // Loud enough to hear on a phone (peak at -2 dB), faded in and out.
+    const gain = 0.8 / (peak || 1);
+    const out = new Int16Array(L.length * 2);
+    for (let i = 0; i < L.length; i++) {
+      const fade = Math.min(1, i / sr / 1.2, (L.length - i) / sr / 1.8);
+      out[i * 2] = Math.round(L[i] * gain * fade * 32767);
+      out[i * 2 + 1] = Math.round(R[i] * gain * fade * 32767);
+    }
+    let bin = '';
+    const bytes = new Uint8Array(out.buffer);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }, wavSeconds);
   await browser.close();
 
   // Hold each frame until the next one, then resample to a steady 30 fps.
@@ -129,6 +160,15 @@ function livedIn(today) {
   });
   list.push(`file '${path.join(tmp, `f${String(frames.length - 1).padStart(5, '0')}.jpg`)}'`);
   fs.writeFileSync(path.join(tmp, 'list.txt'), list.join('\n'));
+  // A 16-bit stereo WAV around the rendered music.
+  const data = Buffer.from(pcm, 'base64');
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVE', 8);
+  head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22);
+  head.writeUInt32LE(44100, 24); head.writeUInt32LE(44100 * 4, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34);
+  head.write('data', 36); head.writeUInt32LE(data.length, 40);
+  const wav = path.join(tmp, 'music.wav');
+  fs.writeFileSync(wav, Buffer.concat([head, data]));
   const seconds = frames.at(-1).t - frames[0].t;
   // App Store previews run 15 to 30 seconds: if the take ran long, play it back a touch faster.
   const speed = Math.max(1, seconds / 29.5);
@@ -139,8 +179,8 @@ function livedIn(today) {
     execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
-      // A silent stereo track: App Store previews are expected to carry audio.
-      '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo',
+      // The game's music as the soundtrack (App Store previews are expected to carry audio).
+      '-i', wav,
       '-vf', vf, '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-pix_fmt', 'yuv420p', '-crf', '21',
       '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out,
     ]);

@@ -79,11 +79,11 @@ and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws i
 
 ## App preview video
 `docs/preview/word-tower-preview.mp4`: 29.6 s of real play (the home screen, a daily tower climbed floor by floor
-with lucky chests and a near miss, then the topped tower and its rewards). 886 × 1920, 30 fps, H.264 with a silent
-AAC track, which is the App Store's preview size for 6.5"–6.9" iPhones; upload it as the first preview there. For
-Google Play, upload the same file to YouTube (unlisted is fine) and paste the link as the promo video. Re-record
-after UI changes with the dev server running: `node scripts/preview.cjs` (needs ffmpeg). Add music in an editor if
-you like; keep it under 30 seconds.
+with lucky chests and a near miss, then the topped tower, a 7-day streak prize and the rewards), with the game's
+own music as the soundtrack. 886 × 1920, 30 fps, H.264 with AAC stereo, which is the App Store's preview size for
+6.5"–6.9" iPhones; upload it as the first preview there. For Google Play, upload the same file to YouTube
+(unlisted is fine) and paste the link as the promo video. Re-record after UI changes with the dev server running:
+`node scripts/preview.cjs` (needs ffmpeg); keep it under 30 seconds.
 
 ## In-App Events (App Store) and Promotional content (Google Play)
 Both stores feature live events on the listing, in search and on the Today/Games tabs, and they're the cheapest
