@@ -75,11 +75,12 @@ function WordBookSheet({ book, onClose }: { book: Book; onClose: () => void }) {
           <>
             <div className="book-filter" role="group" aria-label="Filter by word length">
               <button className={length === undefined ? 'on' : ''} aria-pressed={length === undefined} onClick={() => pick(undefined)}>
-                All <small>{total}</small>
+                All <small>{total}<span className="sr-only"> words</span></small>
               </button>
               {counts.map(([n, c]) => (
-                <button key={n} className={length === n ? 'on' : ''} aria-pressed={length === n} onClick={() => pick(n)} aria-label={`${n} letters: ${c}`}>
-                  {n} <small>{c}</small>
+                <button key={n} className={length === n ? 'on' : ''} aria-pressed={length === n} onClick={() => pick(n)}>
+                  {n}
+                  <span className="sr-only"> letters:</span> <small>{c}</small>
                 </button>
               ))}
             </div>

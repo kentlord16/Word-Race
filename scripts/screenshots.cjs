@@ -31,12 +31,23 @@ const CAPTIONS = {
   city: ['500 levels in', 'Tower City'],
   race: ['Race the clock', 'in 3 or 5 minutes'],
   rewards: ['Spin, collect,', 'climb again'],
+  book: ['Collect every word', 'and what it means'],
 };
+
+// A word book for the Profile shot: newest first, so the first three show as new today.
+const BOOK_WORDS = [
+  ['castle', 'rainbow', 'tower'],
+  ['dragon', 'honey', 'journey'],
+  ['garden', 'rocket', 'breeze', 'spark', 'brave', 'crisp', 'climb', 'crane', 'brick', 'adventure', 'treasure', 'champion'],
+  ['mountain', 'island', 'forest', 'river', 'planet', 'galaxy', 'sunrise', 'victory', 'courage', 'festival', 'melody'],
+  ['mystery', 'kingdom', 'cookie', 'puppy', 'tiger', 'panda', 'koala', 'penguin', 'desert', 'jungle', 'comet', 'orbit'],
+];
+const bookFor = (today) => Object.fromEntries(BOOK_WORDS.flatMap((words, ago) => words.map((w) => [w, today - ago])));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A save that looks like someone who's been playing a couple of weeks. */
-function livedIn(today, { spun = true } = {}) {
+function livedIn(today, { spun = true, book = false } = {}) {
   const history = {};
   for (let d = today - 12; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
   const stars = {};
@@ -60,6 +71,7 @@ function livedIn(today, { spun = true } = {}) {
     event: { week: Math.floor((today - 1) / 7), points: 186, claimed: [0, 1, 2] },
     kind: 'tower',
     minutes: 3,
+    ...(book && { book: bookFor(today) }),
   };
 }
 
@@ -186,6 +198,17 @@ async function capture(platform) {
     await ctx.close();
   }
 
+  // The word book, open on Profile.
+  {
+    const { ctx, page, shot } = await phone({ book: true });
+    await page.locator('.tabbar').getByText('Profile').click();
+    await sleep(900);
+    await page.locator('.word-book-card').click();
+    await sleep(1600);
+    await shot('book');
+    await ctx.close();
+  }
+
   await browser.close();
   return shots;
 }
@@ -199,6 +222,7 @@ const PROPS = {
   city: [['star', 79, 26, 23, 12], ['chest-star', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
   race: [['bolt', -6, 28, 24, -12], ['stopwatch', 77, 48, 26, 10], ['flag-checkered', -5, 78, 23, -8]],
   rewards: [['coins-pile', 75, 26, 27, 10], ['chest-jackpot', -7, 62, 28, -10], ['star', 80, 80, 21, 12]],
+  book: [['books', 77, 12, 24, 10], ['bulb', -6, 50, 24, -12], ['grad-cap', 79, 74, 24, 10]],
 };
 
 const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
@@ -214,7 +238,7 @@ async function frame(platform, shots) {
     : { font: platform === 'ios' ? 44 : 38, width: '78%', radius: 44, inner: 34, pad: 10 };
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: out.width / 2, height: out.height / 2 }, deviceScaleFactor: 2 });
-  const order = ['home', 'climb', 'fall', 'top', 'city', 'race', 'rewards'];
+  const order = ['home', 'climb', 'fall', 'top', 'city', 'race', 'rewards', 'book'];
   for (const [i, name] of order.entries()) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;

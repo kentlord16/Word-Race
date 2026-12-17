@@ -2063,16 +2063,33 @@ def megaphone():
 
 @icon
 def golf():
-    mound = sphere("mound", 1.0, candy("#3ddc84", rough=0.3, coat=0.6), loc=(0, 0, -0.62), scale=(1.15, 0.8, 0.36))
-    outline(mound, 0.035)
-    hole = cylinder("hole", 0.17, 0.04, candy("#1a3a2a", rough=0.6, coat=0), loc=(0.1, 0, -0.27), edge=0.01)
-    pole = cylinder("pole", 0.04, 1.4, candy("#fff7ec", rough=0.25, coat=0.6), loc=(0.1, 0, 0.42), edge=0)
-    pen = slab("pen", [(0, 0), (0.66, -0.18), (0, -0.38)], 0.06, candy("#ff3d6e", rough=0.25, coat=0.8), edge=0.025, segs=3, round_corners=0.02)
-    pen.location = (0.13, 0, 1.08)
-    outline(pen, 0.025)
-    ball = sphere("ball", 0.13, candy("#ffffff", rough=0.3, coat=0.8), loc=(-0.45, -0.45, -0.3))
-    outline(ball, 0.025)
-    group([mound, hole, pole, pen, ball], rot=(10, 0, -10))
+    """Hole in One: a putting green on a floating island, the flag up and the ball on the lip of the cup."""
+    rock = lathe("grock", chaikin([(0, -0.98), (0.14, -0.97), (0.3, -0.9), (0.56, -0.62), (0.8, -0.34), (0.86, -0.26), (0, -0.26)], 2), gradient("grk", "#7a4fd0", "#b48cff", lo=-1.0, hi=-0.26, rough=0.55, coat=0.3))
+    smooth(rock, 50)
+    outline(rock, 0.03)
+    green = lathe("green", chaikin([(0, -0.28), (0.88, -0.28), (0.92, -0.19), (0.86, -0.1), (0, -0.09)], 2), gradient("grn", "#0c8f45", "#33c967", lo=-0.28, hi=-0.09, rough=0.45, coat=0.45))
+    smooth(green, 50)
+    outline(green, 0.025)
+    hx, hy = 0.22, 0.05
+    cup = cylinder("cup", 0.17, 0.05, candy("#0d2a1a", rough=0.7, coat=0), loc=(hx, hy, -0.085), edge=0.01)
+    rim = torus("rim", 0.17, 0.02, candy("#d9ffe6", rough=0.3, coat=0.6), loc=(hx, hy, -0.075))
+    pole = cylinder("pole", 0.035, 1.3, candy("#fff7ec", rough=0.25, coat=0.6), loc=(hx, hy, 0.56), edge=0)
+    bands = [cylinder(f"pb{i}", 0.039, 0.11, candy("#ff3d6e", rough=0.3, coat=0.7), loc=(hx, hy, 0.08 + i * 0.27), edge=0.005) for i in range(3)]
+    flag_pts = chaikin([(0, 0), (0.32, -0.03), (0.66, -0.17), (0.34, -0.26), (0, -0.42)], 2)
+    pen = slab("pen", flag_pts, 0.05, gradient("flg", "#ff2f63", "#ff86b0", axis="X", lo=0.0, hi=0.66, rough=0.25, coat=0.8), edge=0.02, segs=3)
+    pen.location = (hx + 0.03, hy, 1.18)
+    outline(pen, 0.022)
+    knob = sphere("knob", 0.06, gold(), loc=(hx, hy, 1.23))
+    bx, by, bz, br = hx - 0.36, hy - 0.26, 0.11, 0.2
+    ball = sphere("ball", br, candy("#ffffff", rough=0.22, coat=0.9), loc=(bx, by, bz))
+    outline(ball, 0.022)
+    # Dimples on the side facing the camera, so it reads as a golf ball.
+    dimples = []
+    for i, (u, v) in enumerate([(-0.45, 0.35), (0.0, 0.5), (0.42, 0.3), (-0.22, 0.0), (0.22, -0.02), (-0.5, -0.32), (0.48, -0.36), (0.0, -0.42)]):
+        dx, dz = u * br, v * br
+        dy = -((br * 0.98) ** 2 - dx * dx - dz * dz) ** 0.5
+        dimples.append(sphere(f"dp{i}", 0.03, candy("#d8e0ef", rough=0.5, coat=0.2), loc=(bx + dx, by + dy, bz + dz), scale=(1, 0.4, 1)))
+    group([rock, green, cup, rim, pole, *bands, pen, knob, ball, *dimples], rot=(4, 0, -12))
 
 
 @icon

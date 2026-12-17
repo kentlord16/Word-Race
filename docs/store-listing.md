@@ -61,7 +61,8 @@ Ready to upload in `docs/screenshots/`:
 - `android/` — 1080 × 2160 phone screenshots for Google Play.
 - `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
-Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards. Regenerate after UI changes with
+Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards, word book (8 shots: Google
+Play's phone limit; the App Store takes up to 10). Regenerate after UI changes with
 `npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script; add
 `http://localhost:5199/ ipad` to redo one slot). On iPad the game draws its column larger, so it fills the screen.
 
