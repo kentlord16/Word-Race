@@ -5203,10 +5203,16 @@ button.coin-pill {
 }
 
 .node.locked {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 1rem;
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  color: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 4px 0 rgba(20, 6, 70, 0.22),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.1);
+}
+
+.node.locked .crown {
+  opacity: 0.55;
+  filter: saturate(0.4) drop-shadow(0 2px 2px rgba(20, 6, 70, 0.4));
 }
 
 .node.boss {
@@ -5224,10 +5230,13 @@ button.coin-pill {
 }
 
 .node .node-lock {
-  width: 1.7rem;
-  height: 1.7rem;
+  position: absolute;
+  right: -0.4rem;
+  bottom: -0.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   vertical-align: 0;
-  opacity: 0.9;
+  filter: drop-shadow(0 2px 1px rgba(20, 6, 70, 0.35));
 }
 
 .node .twist {
@@ -6812,8 +6821,10 @@ button.coin-pill {
 /* The lock shakes, then flies off. */
 .node .lock-off {
   position: absolute;
-  width: 1.9rem;
-  height: 1.9rem;
+  right: -0.4rem;
+  bottom: -0.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   opacity: 0;
   pointer-events: none;
   animation: lock-off 1s ease-in;

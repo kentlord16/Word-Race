@@ -200,7 +200,8 @@ export function City({ saved, onPlay, onShown, onBuyLives, onBuyUnlimited, onSta
           aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} stars` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
         >
           {boss && <Icon name="crown" className="crown" />}
-          {locked ? <Icon name="lock" className="node-lock" /> : n}
+          {n}
+          {locked && <Icon name="lock" className="node-lock" />}
           {fresh && n === unlocked && <Icon name="lock" className="lock-off" />}
           {level.twist !== 'none' && !locked && (
             <i className="twist" aria-hidden="true">
