@@ -19,29 +19,43 @@ export async function initNative() {
   await Promise.all([initAds(), initHaptics(), initBackButton()]).catch(() => {});
 }
 
+let consent: Promise<void> | null = null;
+
+/**
+ * Privacy first: Google's consent form where the law requires it, then Apple's tracking prompt.
+ * Asked once, at a calm moment (back home after the first game) or just before the first ad,
+ * never over the first screen. Ads still show (non-personalized) if either is declined.
+ */
+export function askAdConsent(): Promise<void> {
+  if (!isNative()) return Promise.resolve();
+  consent ??= (async () => {
+    const { AdMob } = await import('@capacitor-community/admob');
+    try {
+      const info = await AdMob.requestConsentInfo();
+      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
+    } catch {
+      // Consent service unavailable: carry on with defaults.
+    }
+    if (Capacitor.getPlatform() === 'ios') {
+      try {
+        const { status } = await AdMob.trackingAuthorizationStatus();
+        if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
+      } catch {
+        // ignore
+      }
+    }
+  })();
+  return consent;
+}
+
 async function initAds() {
   const { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents } = await import('@capacitor-community/admob');
   await AdMob.initialize({ initializeForTesting: ADMOB.testing });
-  // Privacy first: Google's consent form where the law requires it, then
-  // Apple's tracking prompt. Ads still show (non-personalised) if either is declined.
-  try {
-    const consent = await AdMob.requestConsentInfo();
-    if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') await AdMob.showConsentForm();
-  } catch {
-    // Consent service unavailable: carry on with defaults.
-  }
-  if (Capacitor.getPlatform() === 'ios') {
-    try {
-      const { status } = await AdMob.trackingAuthorizationStatus();
-      if (status === 'notDetermined') await AdMob.requestTrackingAuthorization();
-    } catch {
-      // ignore
-    }
-  }
   const ids = Capacitor.getPlatform() === 'ios' ? ADMOB.ios : ADMOB.android;
 
   setAdProvider({
     async rewarded() {
+      await askAdConsent();
       await AdMob.prepareRewardVideoAd({ adId: ids.rewarded, isTesting: ADMOB.testing });
       // Granted only when the SDK says the reward was earned, not just on close.
       return new Promise<boolean>((resolve) => {
@@ -63,6 +77,7 @@ async function initAds() {
       });
     },
     async interstitial() {
+      await askAdConsent();
       await AdMob.prepareInterstitial({ adId: ids.interstitial, isTesting: ADMOB.testing });
       await new Promise<void>((resolve) => {
         const subs = [

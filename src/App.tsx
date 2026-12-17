@@ -69,7 +69,7 @@ import { addRival } from './rivals';
 import { styleOf, TOWER_STYLES } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, pointsFor, prizeText, themeFor } from './events';
-import { type NotifPermission, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
+import { type NotifPermission, askAdConsent, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
 import { planReminders, reminderAskDue } from './reminders';
 import {
   type Product,
@@ -184,6 +184,11 @@ export function App() {
     return { ...s, history, shields, lastSeen: day, welcomeGift, installId: s.installId || newSeed() + newSeed() };
   });
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  // The ad privacy questions wait for a calm moment: back home after a first game.
+  const playedOnce = saved.games >= 1;
+  useEffect(() => {
+    if (screen.name === 'home' && playedOnce) void askAdConsent();
+  }, [screen.name, playedOnce]);
   // Every screen opens at its top (Tower City then centres your level itself).
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
