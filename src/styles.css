@@ -5379,6 +5379,56 @@ button.coin-pill {
   transform: translateY(-50%) rotate(45deg);
 }
 
+/* First visit: Brix and a speech bubble beside level 1, left of the pin. */
+.node-row .map-tip {
+  position: absolute;
+  top: -0.2rem;
+  right: calc(50% + 2.4rem);
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  animation: buddy-hop 0.55s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.map-tip .icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  filter: drop-shadow(0 4px 3px rgba(20, 5, 70, 0.3));
+}
+
+.map-tip > span {
+  position: relative;
+  display: grid;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--white-lip);
+}
+
+.map-tip small {
+  color: #6a5aa0;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+/* The bubble's tail, pointing right at the pin. */
+.map-tip > span::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -0.3rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.15rem;
+  background: #fff;
+  transform: translateY(-50%) rotate(45deg);
+}
+
 .you-here.left {
   --dir: -1;
   right: calc(50% + 2.5rem);

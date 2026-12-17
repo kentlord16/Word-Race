@@ -221,7 +221,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
             </i>
           )}
         </button>
-        {n === unlocked && (
+        {n === unlocked && !(n === 1 && totalStars === 0) && (
           // You are here: your avatar pinned beside the next level, on the side with more room.
           <span
             className={`you-here${x > 0 ? ' left' : ''}${fresh && n % LEVELS_PER_DISTRICT !== 1 ? ' arrive' : ''}`}
@@ -229,6 +229,16 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
             aria-hidden="true"
           >
             {saved.name.trim() ? <Avatar name={saved.name.trim()} /> : <Icon name="star" />}
+          </span>
+        )}
+        {n === 1 && totalStars === 0 && (
+          // A brand-new city: Brix stands in for the you-are-here pin and points the way to level 1.
+          <span className="map-tip" aria-hidden="true">
+            <Icon name="buddy" />
+            <span>
+              Tap to play!
+              <small>Clear levels for stars</small>
+            </span>
           </span>
         )}
         {!locked && (
