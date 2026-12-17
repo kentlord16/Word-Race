@@ -1,4 +1,4 @@
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { DAILY_FLOORS, DAILY_LENGTHS, scoreOf } from '../game';
 import { bonusFloorFor } from '../rewards';
 import { PAST_PRICE, pastCost, pastOpen, pastToClimb } from '../past';
@@ -23,6 +23,8 @@ export function PastSheet({ saved, today, day, onStart, onClose }: PastSheetProp
   useFocusTrap(card, true, onClose);
   const left = pastToClimb(today, saved.history, saved.past);
   const [picked, setPicked] = useState<number | undefined>(day ?? saved.pastTower?.day ?? left[0]);
+  // A day picked by hand brings its card (and button) into view on short screens.
+  const [tapped, setTapped] = useState(false);
   const cost = pastCost(saved.pastFree, today);
   return (
     <div className="pause-sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="past-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -42,15 +44,23 @@ export function PastSheet({ saved, today, day, onStart, onClose }: PastSheetProp
             ? `${left.length} ${left.length === 1 ? 'tower' : 'towers'} to climb · ${cost ? `${PAST_PRICE} coins each` : 'one free today'}`
             : 'Every past tower is topped. Amazing!'}
         </p>
-        <MonthCalendar history={saved.history} past={saved.past} onPick={setPicked} selected={picked} startDay={picked} label="Pick a day" />
-        {picked !== undefined && <PastDay key={picked} day={picked} saved={saved} today={today} cost={cost} onStart={onStart} />}
+        <MonthCalendar history={saved.history} past={saved.past} onPick={(d) => {
+            setPicked(d);
+            setTapped(true);
+          }}
+          selected={picked} startDay={picked} label="Pick a day" />
+        {picked !== undefined && <PastDay key={picked} day={picked} saved={saved} today={today} cost={cost} onStart={onStart} reveal={tapped} />}
         <p className="past-note">Catch-ups fill in your calendar. Your streak stays as it was.</p>
       </div>
     </div>
   );
 }
 
-function PastDay({ day, saved, today, cost, onStart }: { day: number; saved: Saved; today: number; cost: number; onStart: (day: number) => void }) {
+function PastDay({ day, saved, today, cost, onStart, reveal }: { day: number; saved: Saved; today: number; cost: number; onStart: (day: number) => void; reveal: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reveal) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [reveal]);
   const r = saved.history[day];
   const p = saved.past[day];
   const held = saved.pastTower?.day === day ? saved.pastTower : null;
@@ -74,7 +84,7 @@ function PastDay({ day, saved, today, cost, onStart }: { day: number; saved: Sav
               : 'Not climbed yet.';
   const short = cost > saved.coins && !held;
   return (
-    <div className="past-day">
+    <div className="past-day" ref={ref}>
       <p className="eyebrow">Daily #{day}</p>
       <h3>{date}</h3>
       <div className="climb" aria-hidden="true">

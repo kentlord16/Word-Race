@@ -8546,6 +8546,34 @@ button.coin-pill {
   padding-bottom: 0.7rem;
 }
 
+/* A compact calendar in the sheet, so the day's card and its button fit on short phones. */
+.past-card .month-grid {
+  gap: 0.25rem;
+}
+
+.past-card .mday {
+  aspect-ratio: auto;
+  height: 2.15rem;
+}
+
+@media (max-height: 700px) {
+  .past-card {
+    gap: 0.6rem;
+  }
+
+  .past-card .mday {
+    height: 1.85rem;
+  }
+
+  .past-day .climb {
+    height: 2.3rem;
+  }
+
+  .past-note {
+    display: none;
+  }
+}
+
 button.mday {
   border: 0;
   font: inherit;
