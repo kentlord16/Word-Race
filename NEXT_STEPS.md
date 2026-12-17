@@ -151,7 +151,8 @@ share picture, hard mode, month calendar, guess chart, welcome-back gift, first-
 ## Owner checklist
 
 Everything that needs the owner's accounts (Apple / Google developer accounts, AdMob, in-app purchases, privacy
-policy details, domain and app links, analytics service, repo rename) is archived in `docs/owner-checklist.md`.
+policy details, domain and app links, analytics service, repo rename) is in the launch plan, `docs/go-live.md`
+(the older flat list: `docs/owner-checklist.md`).
 Don't start those without the owner.
 
 ## Backlog (highest value first)

@@ -17,7 +17,7 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 ☁️ SKY CLIMB — A tower with no top. Floor after floor, tier after tier: how high can you build before it falls?
 ⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
 🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
-🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
+🎁 DAILY REWARDS — A prize wheel, missions, lucky chests, combos, and prizes for every streak milestone.
 💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
 📖 LEARN AS YOU PLAY — Every word that gets away comes with a short meaning, and every word you solve goes in your own word book.
 🏅 BADGES & LEVELS — 31 badges to earn, ranks from Rookie to Mythic.
@@ -26,7 +26,7 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 No account needed. Play offline.
 
 ## Promotional text (App Store, 170 chars; change it any time without a review)
-New: Sky Climb, a tower with no top. Climb tier after tier, beat your best height, and send friends the same floors to beat.
+A new tower every day, 500 levels in Tower City, and Sky Climb: a tower with no top. Send friends the same words and see who climbs higher!
 
 ## What's New (version 1.0)
 Welcome to Word Tower! A new daily tower every day, 500 Tower City levels, Sky Climb, races and friend challenges.
@@ -42,7 +42,9 @@ Primary: Games → Word. Secondary: Games → Puzzle.
 Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads and in-app purchases. The mystery chest is bought with coins, and coins can also be bought, so treat it as a loot box: its odds are shown in the Shop next to it (App Store guideline 3.1.1; Google Play's equivalent).
 
 ## Privacy
-- Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename).
+- Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename or a move
+  to your own domain).
+- Support URL (required by Apple): https://kentlord16.github.io/Word-Race/support.html — fill its contact email.
 - Terms of use (EULA) URL: https://kentlord16.github.io/Word-Race/terms.html — Apple asks for it with any
   subscription: put it in the App Store description or the EULA field. The Shop shows the renewal terms and both links
   under Tower Club.
@@ -69,10 +71,11 @@ Ready to upload in `docs/screenshots/`:
 - `android/` — 1080 × 2160 phone screenshots for Google Play.
 - `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
-Order: daily tower, mid-climb, the fall, topped tower, Tower City, race, rewards, word book (8 shots: Google
-Play's phone limit; the App Store takes up to 10). Regenerate after UI changes with
-`npx vite --port 5199 --strictPort` running, then `node scripts/screenshots.cjs` (captions are in the script; add
-`http://localhost:5199/ ipad` to redo one slot). On iPad the game draws its column larger, so it fills the screen.
+Order: daily tower, mid-climb, the fall, topped tower, a Sky Climb record, Tower City, race, rewards, word book
+(9 on the App Store, which takes up to 10; Google Play's phone limit is 8, so Android leaves out rewards).
+Regenerate after UI changes with `npx vite --port 5199 --strictPort` running, then
+`node scripts/screenshots.cjs` (captions are in the script; add `http://localhost:5199/ ipad` to redo one slot,
+and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws its column larger, so it fills the screen.
 
 ## App preview video
 `docs/preview/word-tower-preview.mp4`: 29.6 s of real play (the home screen, a daily tower climbed floor by floor

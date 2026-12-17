@@ -3,6 +3,7 @@
 //
 //   npx vite --port 5199 --strictPort   (in another terminal)
 //   node scripts/screenshots.cjs [http://localhost:5199/] [ios|android|ipad]
+//   ONLY=sky node scripts/screenshots.cjs …   (just the named shots)
 //
 // Uses the Playwright that ships with the browser image; install `playwright`
 // as a dev dependency if it isn't found.
@@ -28,6 +29,7 @@ const CAPTIONS = {
   climb: ['Climb from', '3 letters to 9'],
   fall: ['One miss and', 'it all comes down'],
   top: ['Top the tower.', 'Brag about it.'],
+  sky: ['Sky Climb:', 'a tower with no top'],
   city: ['500 levels in', 'Tower City'],
   race: ['Race the clock', 'in 3 or 5 minutes'],
   rewards: ['Spin, collect,', 'climb again'],
@@ -45,6 +47,10 @@ const BOOK_WORDS = [
 const bookFor = (today) => Object.fromEntries(BOOK_WORDS.flatMap((words, ago) => words.map((w) => [w, today - ago])));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ONLY=sky,city node scripts/screenshots.cjs …  redoes just those shots (the others keep their files).
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const want = (...names) => !ONLY || names.some((n) => ONLY.includes(n));
 
 /** A save that looks like someone who's been playing a couple of weeks. */
 function livedIn(today, { spun = true, book = false } = {}) {
@@ -65,7 +71,7 @@ function livedIn(today, { spun = true, book = false } = {}) {
     lastSpin: spun ? today : today - 1,
     spinStreak: 6,
     lastSeen: today,
-    best: { 'race-3': { solved: 9, guesses: 31 }, 'race-5': { solved: 14, guesses: 52 } },
+    best: { 'race-3': { solved: 9, guesses: 31 }, 'race-5': { solved: 14, guesses: 52 }, climb: { solved: 12, guesses: 41 } },
     badges: { first: today - 12, streak7: today - 5, top: today - 12, combo3: today - 3 },
     city: { stars, lives: 5, nextAt: 0, streak: 3, hotBest: 4, shown: 24 },
     event: { week: Math.floor((today - 1) / 7), points: 186, claimed: [0, 1, 2] },
@@ -99,7 +105,7 @@ async function capture(platform) {
   }
 
   // Home.
-  {
+  if (want('home')) {
     const { ctx, shot } = await phone();
     await sleep(600);
     await shot('home');
@@ -107,7 +113,7 @@ async function capture(platform) {
   }
 
   // The daily tower: mid-climb, then the fall.
-  {
+  if (want('climb', 'fall')) {
     const { ctx, page, g, today, type, shot } = await phone();
     const seed = await g('return g.dailySeed("tower", a[0])', today);
     await page.getByText('Start climbing').click();
@@ -136,7 +142,7 @@ async function capture(platform) {
   }
 
   // An anytime tower climbed to the top.
-  {
+  if (want('top')) {
     const { ctx, page, g, type, shot } = await phone(undefined, { stubRandom: true });
     const seed = await g('return g.newSeed()');
     await page.getByText('Start an anytime tower').click();
@@ -154,8 +160,38 @@ async function capture(platform) {
     await ctx.close();
   }
 
+  // Sky Climb: a record height, with the tower it built.
+  if (want('sky')) {
+    const { ctx, page, g, type, shot } = await phone(undefined, { stubRandom: true });
+    const seed = await g('return g.newSeed()');
+    await page.locator('.daily.climb').click();
+    await page.evaluate(() => { Math.random = window.__random; });
+    await sleep(900);
+    const boards = [];
+    for (let f = 0; f < 17; f++) {
+      const w = await g('return g.nextWord("tower", a[0], a[1], g.CLIMB_LENGTHS)', seed, boards);
+      // A real climb: most floors take a guess or two first.
+      const tries = f % 4 === 0 ? 0 : f % 4 === 3 ? 2 : 1;
+      const pool = tries ? await g('return g.wordsForSeed(a[0], a[1])', seed, w.length) : [];
+      for (const x of pool.filter((x) => x !== w).slice(0, tries)) { await type(x); await sleep(1100); }
+      await type(w);
+      boards.push({ word: w, solved: true, guesses: tries + 1 });
+      await sleep(2300);
+    }
+    // Then a fall: the record stands at 17.
+    const w = await g('return g.nextWord("tower", a[0], a[1], g.CLIMB_LENGTHS)', seed, boards);
+    const pool = await g('return g.wordsForSeed(a[0], a[1])', seed, w.length);
+    const rows = await page.locator('.board .row').count();
+    for (const x of pool.filter((x) => x !== w).slice(0, rows)) { await type(x); await sleep(500); }
+    await sleep(2600);
+    await page.locator('.reveal').click();
+    await sleep(3200);
+    await shot('sky');
+    await ctx.close();
+  }
+
   // Tower City.
-  {
+  if (want('city')) {
     const { ctx, page, shot } = await phone();
     await page.locator('.tabbar').getByText('City').click();
     await sleep(1200);
@@ -164,7 +200,7 @@ async function capture(platform) {
   }
 
   // A race in progress.
-  {
+  if (want('race')) {
     const { ctx, page, g, type, shot } = await phone(undefined, { stubRandom: true });
     const seed = await g('return g.newSeed()');
     await page.getByRole('tab', { name: /Race/ }).click();
@@ -187,7 +223,7 @@ async function capture(platform) {
   }
 
   // Rewards: the daily spin, ready to go.
-  {
+  if (want('rewards')) {
     const { ctx, page, shot } = await phone({ spun: false });
     await page.locator('.tabbar').getByText('Rewards').click();
     await sleep(900);
@@ -199,7 +235,7 @@ async function capture(platform) {
   }
 
   // The word book, open on Profile.
-  {
+  if (want('book')) {
     const { ctx, page, shot } = await phone({ book: true });
     await page.locator('.tabbar').getByText('Profile').click();
     await sleep(900);
@@ -219,6 +255,7 @@ const PROPS = {
   climb: [['bulb', -6, 32, 25, -12], ['star', 79, 26, 24, 14], ['plus', 80, 70, 21, 8]],
   fall: [['shield', -6, 34, 26, -10], ['heart', 78, 62, 24, 12]],
   top: [['trophy', -6, 28, 28, -10], ['crown', 76, 44, 27, 12], ['buddy-cheer', -7, 74, 29, -4]],
+  sky: [['balloon', -6, 24, 25, -10], ['skyclimb', 77, 46, 27, 8], ['chest-star', -7, 74, 26, -6]],
   city: [['star', 79, 26, 23, 12], ['chest-star', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
   race: [['bolt', -6, 28, 24, -12], ['stopwatch', 77, 48, 26, 10], ['flag-checkered', -5, 78, 23, -8]],
   rewards: [['coins-pile', 75, 26, 27, 10], ['chest-jackpot', -7, 62, 28, -10], ['star', 80, 80, 21, 12]],
@@ -238,7 +275,8 @@ async function frame(platform, shots) {
     : { font: platform === 'ios' ? 44 : 38, width: '78%', radius: 44, inner: 34, pad: 10 };
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: out.width / 2, height: out.height / 2 }, deviceScaleFactor: 2 });
-  const order = ['home', 'climb', 'fall', 'top', 'city', 'race', 'rewards', 'book'];
+  // Google Play takes 8 phone shots; the App Store takes 10.
+  const order = ['home', 'climb', 'fall', 'top', 'sky', 'city', 'race', 'rewards', 'book'].filter((n) => !(platform === 'android' && n === 'rewards'));
   for (const [i, name] of order.entries()) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;

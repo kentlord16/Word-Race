@@ -1,5 +1,7 @@
 # Owner checklist (archived)
 
+> **The step-by-step launch plan is now `docs/go-live.md`.** This list stays for reference.
+
 Archived on 16 Dec 2026 so the handoff notes stay about work that can be done without the owner. Everything below
 needs the owner's accounts, money or decisions; the code for each is already in place and waiting.
 

@@ -49,8 +49,9 @@ export function askAdConsent(): Promise<void> {
 }
 
 async function initAds() {
-  const { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents } = await import('@capacitor-community/admob');
-  await AdMob.initialize({ initializeForTesting: ADMOB.testing });
+  const { AdMob, MaxAdContentRating, RewardAdPluginEvents, InterstitialAdPluginEvents } = await import('@capacitor-community/admob');
+  // Ads fit a game rated 4+ / Everyone: nothing past PG.
+  await AdMob.initialize({ initializeForTesting: ADMOB.testing, maxAdContentRating: MaxAdContentRating.ParentalGuidance });
   const ids = Capacitor.getPlatform() === 'ios' ? ADMOB.ios : ADMOB.android;
 
   setAdProvider({
