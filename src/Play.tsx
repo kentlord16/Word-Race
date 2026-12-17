@@ -748,6 +748,10 @@ export function Play(props: Props) {
         {revealing && (
           <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} disabled={adBusy} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
+            {/* A fall just short of the top says so: the closest calls are the ones worth another go. */}
+            {outcome === 'fell' && !gaveUp && goal && goal - solvedCount <= 2 && (
+              <span className="so-close">{goal - solvedCount === 1 ? 'So close: that was the top floor!' : 'So close: one floor from the top!'}</span>
+            )}
             <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
             <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>
               {[...answer].map((letter, i) => (

@@ -7388,3 +7388,18 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* A fall one or two floors from the top. */
+.so-close {
+  margin-top: -0.3rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffe27a;
+  animation: wobble 0.6s 0.15s ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .so-close {
+    animation: none;
+  }
+}

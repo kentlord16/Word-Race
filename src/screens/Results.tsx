@@ -93,6 +93,8 @@ export function Done(props: DoneProps) {
   // Every tower is a climb to the top now: daily or anytime.
   const goal = goalOf(result);
   const top = tower && score.solved >= goal;
+  // Fell on the very top floor: the closest call there is.
+  const soClose = tower && !top && !result.gaveUp && goal - score.solved === 1;
   // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
   // Levels are the same for everyone too (and a challenge link can't carry their floor lengths).
   const challengeable = !result.daily && !result.level;
@@ -108,7 +110,9 @@ export function Done(props: DoneProps) {
     : result.level
       ? top
         ? `Level ${result.level} cleared!`
-        : `Level\u00a0${result.level} — the\u00a0tower\u00a0fell`
+        : soClose
+          ? `Level\u00a0${result.level} — so\u00a0close!`
+          : `Level\u00a0${result.level} — the\u00a0tower\u00a0fell`
       : tower
       ? top
         ? result.powers.length === 0
@@ -116,7 +120,9 @@ export function Done(props: DoneProps) {
           : 'You reached the top!'
         : result.gaveUp
           ? `You stopped at floor ${score.solved + 1}`
-          : 'The tower fell'
+          : soClose
+            ? 'So close! Fell on the top floor'
+            : 'The tower fell'
       : score.solved === 0
         ? 'Tough one'
         : newBest
