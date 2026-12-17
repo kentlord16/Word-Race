@@ -8170,3 +8170,49 @@ button.coin-pill {
     animation: none;
   }
 }
+
+/* Home: Sky Climb, the tower with no top. */
+.daily.climb .daily-icon {
+  background: linear-gradient(180deg, #9be2ff, #4fb4e8);
+  box-shadow: 0 4px 0 #2f86b8;
+}
+
+.daily.climb .daily-icon .icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-top: -0.3rem;
+}
+
+.climb-best {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+  border-radius: 1rem;
+  background: rgba(255, 216, 77, 0.16);
+  color: var(--sun);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.climb-best .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Play: Sky Climb moments (a new tier, a best passed). */
+.toast.climb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: linear-gradient(180deg, #9be2ff, #4fb4e8);
+  color: var(--ink);
+  animation: toast-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+  box-shadow: 0 4px 0 #2f86b8, 0 10px 24px rgba(20, 0, 80, 0.35);
+}
+
+.toast.climb .icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}

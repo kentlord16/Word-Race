@@ -1,5 +1,5 @@
 // XP and levels: every solved word earns XP, with bonuses for doing it well.
-import { type Board, DAILY_FLOORS, type Result, baseGuesses, scoreOf } from './game';
+import { type Board, DAILY_FLOORS, TIER_FLOORS, type Result, baseGuesses, scoreOf } from './game';
 
 /** XP for one solved word: longer words and fewer guesses earn more. */
 export function xpForBoard(b: Board): number {
@@ -17,8 +17,10 @@ export interface XpGain {
 export function xpForGame(result: Result, wonChallenge: boolean): XpGain {
   const words = result.boards.reduce((n, b) => n + xpForBoard(b), 0);
   const top = result.kind === 'tower' && !!result.daily && scoreOf(result).solved >= DAILY_FLOORS;
+  const tiers = result.endless ? Math.floor(scoreOf(result).solved / TIER_FLOORS) : 0;
   const parts = [
     { label: result.kind === 'tower' ? 'Floors' : 'Words', xp: words },
+    { label: tiers === 1 ? 'Sky Climb tier' : 'Sky Climb tiers', xp: tiers * 60 },
     { label: 'Reached the top', xp: top ? 100 : 0 },
     { label: 'Flawless', xp: top && result.powers.length === 0 ? 50 : 0 },
     { label: 'Challenge won', xp: wonChallenge ? 50 : 0 },

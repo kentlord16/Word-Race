@@ -85,6 +85,12 @@ Re-run it after changing the answer lists. Licenses for WordNet, SCOWL and the g
 say "+N new words in your word book", and Profile → Word book lists them newest first with meanings, filtered by
 length (`screens/WordBook.tsx`). Tapping a floor of the results tower shows that word's meaning underneath. The
 book starts empty for existing players (words weren't kept before). Ideas: collection badges, "word of the day".
+**Sky Climb** (the long-session mode): an endless tower on Home (`ClimbCard`), floors 3→9 letters per tier of 7
+then round again (`CLIMB_LENGTHS`, `tierOf` in `game.ts`; `Result.endless`, `goalOf` is Infinity). The top floor of
+every tier always drops a chest and pays `TIER_COINS`; a toast marks each new tier and passing your best
+(`best.climb`). One continue per climb like other towers; saved mid-climb in `Saved.climb`. Two badges (Cloud
+Climber 14, Skyscraper 35). Not challengeable yet (a challenge link can't say "endless"): add a flag to
+`encodeChallenge` if friends should race heights. Leaderboards for best height want accounts.
 **Spin ladder**: after today's spin, Rewards shows the spin streak as five steps (×1 → ×2 prizes, from
 `spinBonusFor`), with tomorrow's step pulsing.
 

@@ -1,7 +1,7 @@
 // Coins, combos, lucky chests and the daily spin: the little surprises that
 // make "one more game" hard to resist. Everything here is pure and takes its
 // randomness as an argument, so it can be tested.
-import { type Board, DAILY_FLOORS, type Result, scoreOf } from './game';
+import { type Board, DAILY_FLOORS, TIER_FLOORS, type Result, scoreOf } from './game';
 
 // --- Combo: solve words back to back and the multiplier climbs. ---
 
@@ -41,15 +41,20 @@ export function coinsForGame(result: Result, wonChallenge: boolean): CoinGain {
   const words = result.boards.reduce((n, b) => n + coinsForBoard(b), 0);
   const chests = result.boards.reduce((n, b) => n + (b.chest ?? 0), 0);
   const top = result.kind === 'tower' && !!result.daily && scoreOf(result).solved >= DAILY_FLOORS;
+  const tiers = result.endless ? Math.floor(scoreOf(result).solved / TIER_FLOORS) : 0;
   const parts = [
     { label: result.kind === 'tower' ? 'Floors' : 'Words', coins: words },
     { label: 'Lucky chests', coins: chests },
+    { label: tiers === 1 ? 'Sky Climb tier' : 'Sky Climb tiers', coins: tiers * TIER_COINS },
     { label: 'Top of the tower', coins: top ? 50 : 0 },
     { label: 'Flawless', coins: top && result.powers.length === 0 ? 25 : 0 },
     { label: 'Challenge won', coins: wonChallenge ? 30 : 0 },
   ].filter((p) => p.coins > 0);
   return { total: parts.reduce((n, p) => n + p.coins, 0), parts };
 }
+
+/** Coins for each full tier (7 floors) of a Sky Climb. */
+export const TIER_COINS = 25;
 
 /** Coins for reaching a new level, and for each new badge. */
 export const levelUpCoins = (level: number) => 10 * level;

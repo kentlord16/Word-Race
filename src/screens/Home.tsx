@@ -68,6 +68,8 @@ export interface HomeProps {
   onGift: () => void;
   onShop: () => void;
   onResumeAnytime: () => void;
+  /** Start (or pick up) a Sky Climb. */
+  onClimb: () => void;
   onWelcome: () => void;
   /** Credit a share (badges); returns how many badges it earned. */
   onShared: () => number;
@@ -282,6 +284,8 @@ export function Home(props: HomeProps) {
           </svg>
         )}
       </button>
+
+      <ClimbCard saved={saved} onClimb={props.onClimb} />
 
       <EventChip saved={saved} today={today} onOpen={props.onRewards} />
 
@@ -686,6 +690,38 @@ function EventChip({ saved, today, onOpen }: { saved: Saved; today: number; onOp
         </small>
       </span>
       <i style={{ width: `${trackPos(ev.points) * 100}%` }} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Sky Climb: the tower with no top, for when one climb isn't enough. */
+function ClimbCard({ saved, onClimb }: { saved: Saved; onClimb: () => void }) {
+  const best = saved.best.climb?.solved ?? 0;
+  const left = saved.climb ? saved.climb.boards.filter((b) => b.solved).length : 0;
+  return (
+    <button className="daily climb" onClick={onClimb}>
+      <span className="daily-icon" aria-hidden="true">
+        <Icon name="skyclimb" />
+      </span>
+      <span className="daily-text">
+        <strong>Sky Climb</strong>
+        <small>
+          {saved.climb
+            ? `Saved at floor ${left + 1} · keep climbing`
+            : best
+              ? 'Endless floors · beat your best'
+              : 'Endless floors. How high can you go?'}
+        </small>
+      </span>
+      {best > 0 && !saved.climb && (
+        <span className="climb-best" role="img" aria-label={`Your best: ${unit('tower', best)}`}>
+          <Icon name="trophy" />
+          {best}
+        </span>
+      )}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
     </button>
   );
 }

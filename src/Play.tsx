@@ -10,6 +10,7 @@ import {
   POWER_UPS,
   type PowerUp,
   type Result,
+  TIER_FLOORS,
   TOWER_LENGTHS,
   baseGuesses,
   lengthFor,
@@ -21,7 +22,9 @@ import {
   praiseFor,
   runOf,
   scoreGuess,
+  tierOf,
 } from './game';
+import type { ArtName } from './art';
 import { xpForBoard } from './levels';
 import { starsFor } from './campaign';
 import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
@@ -108,6 +111,8 @@ interface Props {
   onCoachDone?: () => void;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   target?: { label: string; score: number; rival: boolean };
+  /** A Sky Climb: no top, a lucky chest every tier, and your best height to beat. */
+  endless?: { best: number };
 }
 
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
@@ -162,6 +167,13 @@ export function Play(props: Props) {
   const solvedCount = boards.filter((b) => b.solved).length;
   const boardRef = useRef<HTMLDivElement>(null);
   const [bonusBanner, setBonusBanner] = useState<string | null>(null);
+  // Sky Climb moments: a tier cleared, a best height passed.
+  const [climbToast, setClimbToast] = useState<{ text: string; art: ArtName; id: number } | null>(null);
+  useEffect(() => {
+    if (!climbToast) return;
+    const t = setTimeout(() => setClimbToast(null), 2200);
+    return () => clearTimeout(t);
+  }, [climbToast]);
   // One row left on a climb where a miss ends it: say so, once per word.
   const [lastCall, setLastCall] = useState(0);
   useEffect(() => {
@@ -425,7 +437,9 @@ export function Play(props: Props) {
       if (combo > 1) board.combo = combo;
       if (frenzy) board.frenzy = true;
       const onBonus = props.bonusFloor !== undefined && solvedCount === props.bonusFloor;
-      const found = rollChest(Math.random, used === 1 || onBonus);
+      // Sky Climb: the top floor of every tier always drops a chest.
+      const tierTop = !!props.endless && (solvedCount + 1) % TIER_FLOORS === 0;
+      const found = rollChest(Math.random, used === 1 || onBonus || tierTop);
       if (found) {
         board.chest = found.coins;
         chestTimer.current = window.setTimeout(() => {
@@ -444,6 +458,16 @@ export function Play(props: Props) {
     }
     if (solved) {
       sfx.solved(climbed - 1);
+      if (props.endless) {
+        const best = props.endless.best;
+        if (climbed % TIER_FLOORS === 0) {
+          setTimeout(() => sfx.top(), 250);
+          setClimbToast({ text: `Tier ${climbed / TIER_FLOORS + 1}! Higher floors ahead`, art: 'skyclimb', id: now });
+        } else if (best > 0 && climbed === best + 1) {
+          setTimeout(() => sfx.bonus(), 250);
+          setClimbToast({ text: `New best: ${climbed} floors!`, art: 'trophy', id: now });
+        }
+      }
       return setOutcome('solved');
     }
     if (oneShot) {
@@ -566,13 +590,22 @@ export function Play(props: Props) {
   const comboNow = comboFor(run);
   const lostCombo = (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
   // How high the climb is, 0 to 1, for the sky behind a tower.
-  const climbed = goal ? Math.min(1, solvedCount / goal) : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length;
+  // A Sky Climb rises from morning toward the stars over its first four tiers.
+  const climbed = goal
+    ? Math.min(1, solvedCount / goal)
+    : props.endless
+      ? Math.min(1, solvedCount / (TIER_FLOORS * 4))
+      : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length;
   const skyFrom = props.skyFrom ?? 0;
   const altitude = tower ? skyFrom + (1 - skyFrom) * climbed : 0;
   const showGo = timed && count === 0 && total - left < GO_FLASH;
   const label = tower ? (solvedCount === 1 ? 'floor' : 'floors') : 'solved';
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
   const level = Math.floor((floorNow - 1) / TOWER_LENGTHS.length) + 1;
+  // Sky Climb: the meter shows the tier being climbed, seven floors at a time.
+  const tier = tierOf(floorNow);
+  const tierBase = (tier - 1) * TIER_FLOORS;
+  const bestInTier = props.endless && props.endless.best > tierBase && props.endless.best <= tierBase + TIER_FLOORS ? props.endless.best - tierBase : 0;
   const revealing = outcome === 'missed' || outcome === 'skipped' || outcome === 'fell';
   // The last row on a climb that falls on a miss: the row glows and helpful power-ups pulse.
   const lastGuess = !!oneShot && !outcome && guesses.length === rows - 1 && rows > 1;
@@ -586,7 +619,7 @@ export function Play(props: Props) {
 
   return (
     <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
-      <h1 className="sr-only">{props.daily ? (tower ? 'Daily tower' : 'Daily race') : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
+      <h1 className="sr-only">{props.daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
       {tower && <Sky altitude={altitude} />}
       <header className="hud">
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
@@ -601,13 +634,23 @@ export function Play(props: Props) {
           </div>
         ) : (
           <div className="hud-mid">
-            <FloorMeter
-              goal={goal ?? TOWER_LENGTHS.length}
-              solved={solvedCount}
-              bonus={props.bonusFloor}
-              rival={props.target?.rival ? props.target : undefined}
-              lengths={props.lengths}
-            />
+            {props.endless ? (
+              <FloorMeter
+                goal={TIER_FLOORS}
+                solved={solvedCount - tierBase}
+                bonus={TIER_FLOORS - 1}
+                rival={bestInTier ? { label: 'Your best', score: bestInTier } : undefined}
+                lengths={props.lengths?.slice(tierBase, tierBase + TIER_FLOORS)}
+              />
+            ) : (
+              <FloorMeter
+                goal={goal ?? TOWER_LENGTHS.length}
+                solved={solvedCount}
+                bonus={props.bonusFloor}
+                rival={props.target?.rival ? props.target : undefined}
+                lengths={props.lengths}
+              />
+            )}
             {props.lengths && <StarMeter stars={onCourse} />}
           </div>
         )}
@@ -634,7 +677,13 @@ export function Play(props: Props) {
             <>
               {props.levelLabel && <>{props.levelLabel} · </>}
               Floor <b>{floorNow}</b>
-              {goal ? ` of ${goal}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+              {goal ? ` of ${goal}` : props.endless ? ` · tier ${tier}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+              {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
+                <em className="bonus-floor">
+                  {' '}
+                  · <Icon name="chest-star" /> chest floor
+                </em>
+              )}
               {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
                   {' '}
                   · <Icon name="star" /> bonus floor
@@ -665,6 +714,10 @@ export function Play(props: Props) {
           {outcome === 'top' ? (
             <div className="toast good big">
               <Icon name="trophy" /> Top of the tower!
+            </div>
+          ) : climbToast ? (
+            <div className="toast climb" key={climbToast.id}>
+              <Icon name={climbToast.art} /> {climbToast.text}
             </div>
           ) : outcome === 'solved' ? (
             <div className="toast good">
@@ -914,7 +967,8 @@ export function Play(props: Props) {
               <>
                 <h2 id="pause-title">{props.daily ? "Give up today's tower?" : 'End this climb?'}</h2>
                 <p className="muted">
-                  Your climb ends at floor {solvedCount + 1} of {goal} and you'll see the word.
+                  Your climb ends at floor {solvedCount + 1}
+                  {goal ? ` of ${goal}` : ''} and you'll see the word.
                   {props.daily
                     ? props.shieldReady
                       ? ' A shield will be used to keep your streak.'

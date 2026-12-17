@@ -5,6 +5,7 @@ import {
   type Challenge,
   floorsOf,
   goalOf,
+  tierOf,
   type Result,
   type Score,
   TOWER_LENGTHS,
@@ -101,7 +102,8 @@ export function Done(props: DoneProps) {
   const soClose = tower && !top && !result.gaveUp && goal - score.solved === 1;
   // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
   // Levels are the same for everyone too (and a challenge link can't carry their floor lengths).
-  const challengeable = !result.daily && !result.level;
+  const challengeable = !result.daily && !result.level && !result.endless;
+  const endless = !!result.endless;
 
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
@@ -117,6 +119,12 @@ export function Done(props: DoneProps) {
         : soClose
           ? `Level\u00a0${result.level} — so\u00a0close!`
           : `Level\u00a0${result.level} — the\u00a0tower\u00a0fell`
+      : endless
+        ? newBest
+          ? 'New best height!'
+          : result.gaveUp
+            ? 'Climb ended'
+            : `Sky Climb · tier ${tierOf(score.solved + 1)}`
       : tower
       ? top
         ? result.powers.length === 0
@@ -210,10 +218,10 @@ export function Done(props: DoneProps) {
           <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
         </svg>
       </button>
-      {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0) && <Confetti big={top} />}
+      {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0 || (endless && newBest)) && <Confetti big={top || (endless && newBest)} />}
       <h1 className="eyebrow">{headline}</h1>
       {result.level && top && (
-        <div className="level-stars" aria-label={`${result.stars} of 3 stars`}>
+        <div className="level-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
           {[1, 2, 3].map((n) => (
             <Icon
               key={n}
@@ -226,11 +234,11 @@ export function Done(props: DoneProps) {
       )}
       <div className="big-score">
         {shown}
-        {tower && <small>/{goal}</small>}
+        {tower && !endless && <small>/{goal}</small>}
       </div>
       <p className="score-line">
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
-        {dailyTower ? 'climbed today' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
+        {dailyTower ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
       {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
       {props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
@@ -302,7 +310,7 @@ export function Done(props: DoneProps) {
         </p>
       )}
 
-      {tower && <TowerView boards={result.boards} goal={goal} lengths={floorsOf(result)} palette={props.towerStyle} />}
+      {tower && <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} lengths={floorsOf(result)} palette={props.towerStyle} />}
 
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
@@ -546,11 +554,28 @@ export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', '
  * The tower you built: one floor per solved word, newest on top. A daily tower
  * also shows the floor it fell on and the floors still to climb.
  */
-export function TowerView({ boards, goal, lengths, palette }: { boards: Board[]; goal?: number; lengths?: readonly number[]; palette?: TowerStyle }) {
+export function TowerView({
+  boards,
+  goal,
+  endless = false,
+  cheer = false,
+  lengths,
+  palette,
+}: {
+  boards: Board[];
+  goal?: number;
+  /** A Sky Climb: no top, but the floor it fell on still shows. */
+  endless?: boolean;
+  /** Brix cheers even though it fell (a Sky Climb's new best). */
+  cheer?: boolean;
+  lengths?: readonly number[];
+  palette?: TowerStyle;
+}) {
   const floors = boards.filter((b) => b.solved);
-  const fellOn = goal ? boards.find((b) => !b.solved && !b.forgiven) : undefined;
+  const fellOn = goal || endless ? boards.find((b) => !b.solved && !b.forgiven) : undefined;
   type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
   const slots: Slot[] = floors.map((b, n) => ({ word: b.word, kind: 'built', n, len: b.word.length }));
+  if (endless && fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
   if (goal) {
     if (fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
     while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: lengths?.[slots.length] ?? TOWER_LENGTHS[slots.length] });
@@ -594,10 +619,10 @@ export function TowerView({ boards, goal, lengths, palette }: { boards: Board[];
           </div>
         ))
         .reverse()}
-      {!goal && floors.length > shown.length && <p className="more">+ {unit('tower', floors.length - shown.length)} below</p>}
+      {!goal && slots.length > shown.length && <p className="more">+ {unit('tower', slots.length - shown.length)} below</p>}
       <span className="ground" aria-hidden="true">
         {/* Brix the builder stands by the tower: cheering at the top, glum if it fell. */}
-        <Icon name={topped ? 'buddy-cheer' : fellOn ? 'buddy-sad' : 'buddy'} className={`ground-buddy${topped ? ' cheer' : ''}`} />
+        <Icon name={topped || cheer ? 'buddy-cheer' : fellOn ? 'buddy-sad' : 'buddy'} className={`ground-buddy${topped || cheer ? ' cheer' : ''}`} />
       </span>
       <p className={`floor-meaning${picked ? ' on' : ''}`} aria-live="polite">
         {picked ? (

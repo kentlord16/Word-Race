@@ -1441,6 +1441,38 @@ def tower():
 
 
 @icon
+def skyclimb():
+    """Sky Climb: a tall candy tower rising through a cloud, a gold star on the roof."""
+    colors = ["#2be0ae", "#ffd84d", "#ffab2e", "#ff5fa2", "#b99cff", "#7fd4ff", "#2be0ae"]
+    parts = []
+    z = -1.02
+    for i, c in enumerate(colors):
+        w = 0.98 - i * 0.07
+        h = 0.25
+        x = 0.05 if i % 2 else -0.05
+        f = box(f"f{i}", (w, 0.5, h), candy(c, rough=0.24, coat=0.9), loc=(x, 0, z + h / 2), edge=0.07)
+        outline(f, 0.026)
+        parts.append(f)
+        n = 3 if w > 0.75 else 2
+        for k in range(n):
+            wx = x + (k - (n - 1) / 2) * 0.22
+            parts.append(box(f"w{i}{k}", (0.12, 0.05, 0.11), candy("#fff7ec", rough=0.2, coat=0.6), loc=(wx, -0.25, z + h / 2), edge=0.025, segs=3))
+        z += h + 0.022
+    # A band of cloud around the middle: the top floors are above the sky.
+    cloud = candy("#ffffff", rough=0.45, coat=0.4)
+    cz = -0.12
+    blobs = puff("cc", [(-0.62, -0.28, cz, 0.2), (-0.36, -0.36, cz - 0.06, 0.17), (0.38, -0.36, cz - 0.05, 0.18), (0.64, -0.26, cz + 0.02, 0.21), (0.88, -0.16, cz - 0.08, 0.14), (-0.86, -0.16, cz - 0.07, 0.14)], cloud)
+    blobs += puff("cs", [(-0.78, -0.1, 0.62, 0.13), (-0.6, -0.12, 0.6, 0.1), (-0.94, -0.08, 0.58, 0.09)], cloud)
+    for b in blobs:
+        outline(b, 0.02)
+    star = slab("star", star_points(5, 0.3, 0.155, 90), 0.12, candy("#ffd02e", rough=0.2, coat=0.9), edge=0.05, segs=6, round_corners=0.03)
+    outline(star, 0.025)
+    star_up = empty("starg", [star], loc=(0, -0.05, z + 0.3), rot=(0, 0, 10))
+    sparks = [sphere(f"sp{i}", r, candy("#ffe066", rough=0.2, coat=0.9, emit=0.6), loc=loc) for i, (loc, r) in enumerate([((0.5, -0.2, 0.95), 0.05), ((0.68, -0.2, 0.72), 0.035)])]
+    group(parts + blobs + [star_up] + sparks, rot=(0, 0, -14))
+
+
+@icon
 def city():
     parts = []
     specs = [(-0.62, 1.0, "#7fd4ff"), (0.0, 1.55, "#9b6bff"), (0.6, 1.2, "#ff5fa2")]

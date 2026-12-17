@@ -15,6 +15,15 @@ export const RACE_LENGTH = 5;
 export const DAILY_FLOORS = 7;
 export const DAILY_LENGTHS = TOWER_LENGTHS.slice(0, DAILY_FLOORS);
 
+/**
+ * Sky Climb: a tower with no top. Floors run 3 letters up to 9, then start over
+ * a tier higher, for as long as you keep solving; one miss and it falls.
+ */
+export const TIER_FLOORS = DAILY_FLOORS;
+export const CLIMB_LENGTHS: readonly number[] = Array.from({ length: 100 * TIER_FLOORS }, (_, i) => DAILY_LENGTHS[i % TIER_FLOORS]);
+/** The tier a floor (1 = the first) is on, counting from 1. */
+export const tierOf = (floor: number) => Math.floor((Math.max(1, floor) - 1) / TIER_FLOORS) + 1;
+
 export type Kind = 'tower' | 'race';
 export const KINDS: Kind[] = ['tower', 'race'];
 
@@ -170,11 +179,14 @@ export interface Result {
   gaveUp?: boolean;
   /** The player ended a timed game before the clock ran out. */
   endedEarly?: boolean;
+  /** A Sky Climb: no top, as high as it goes. */
+  endless?: boolean;
 }
 
 /** The floor lengths of a tower result, and how many floors make the top. */
-export const floorsOf = (r: { floors?: readonly number[] }) => r.floors ?? DAILY_LENGTHS;
-export const goalOf = (r: { floors?: readonly number[] }) => floorsOf(r).length;
+export const floorsOf = (r: { floors?: readonly number[]; endless?: boolean }) => r.floors ?? (r.endless ? CLIMB_LENGTHS : DAILY_LENGTHS);
+/** Floors to the top; a Sky Climb has none (Infinity, so it's never reached). */
+export const goalOf = (r: { floors?: readonly number[]; endless?: boolean }) => (r.endless ? Infinity : floorsOf(r).length);
 
 export interface Score {
   solved: number;
@@ -382,6 +394,10 @@ export function shareText(result: Result, streak = 0, hot = 0): string {
           : `Fell on floor ${solved + 1} of ${goal}`;
       const hotLine = hot > 1 && solved >= goal ? ` · 🔥 ${hot} levels in a row` : '';
       return [`🏙️ Word Tower · Level ${result.level}`, line, ...art, extras + hotLine, 'Can you beat it?'].join('\n');
+    }
+    if (result.endless) {
+      const tier = solved > 0 ? ` · tier ${tierOf(solved)}` : '';
+      return [`☁️ Word Tower · Sky Climb`, `I built ${unit('tower', solved)} high${tier}!`, ...art, extras, 'How high can you go?'].join('\n');
     }
     if (result.daily) {
       const flawless = result.powers.length === 0 ? ' Flawless 💪' : '';

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type Challenge,
+  CLIMB_LENGTHS,
   DAILY_FLOORS,
   goalOf,
   DAILY_RACE_MINUTES,
@@ -100,7 +101,7 @@ import { addToBook } from './book';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean; boosted?: boolean }
+  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
   | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
@@ -405,6 +406,13 @@ export function App() {
     track('game_start', { kind, challenge: !!from });
   }
 
+  /** A Sky Climb: picks up the one left part-way, or starts a new one. */
+  function startClimb() {
+    if (challenge) dropChallenge();
+    setScreen({ name: 'play', kind: 'tower', seed: saved.climb?.seed ?? newSeed(), minutes: null, challenge: null, endless: true });
+    track('game_start', { kind: 'climb', resumed: !!saved.climb });
+  }
+
   /** Start a Tower City level: costs a life (refunded if you clear it). */
   function startLevel(n: number, boost = false): boolean {
     // Unlimited lives: the level costs nothing, so clearing it gives nothing back either.
@@ -451,7 +459,7 @@ export function App() {
       stars: result.stars,
       powers: result.powers.length,
     });
-    const key = result.minutes && !result.daily ? bestKey(result.kind, result.minutes) : null;
+    const key = result.endless ? 'climb' : result.minutes && !result.daily ? bestKey(result.kind, result.minutes) : null;
     const best = key ? saved.best[key] : undefined;
     const newBest = !!key && score.solved > 0 && (!best || compareScores(score, best) > 0);
     const dailyTower = !!result.daily && result.kind === 'tower';
@@ -494,7 +502,8 @@ export function App() {
       missions: missionsAfter,
       ...(from && { rivals: addRival(saved.rivals, from, score, today) }),
       event: { ...ev, points: ev.points + evGain.points },
-      ...(result.kind === 'tower' && !result.daily && !result.level && { anytimeTower: null }),
+      ...(result.kind === 'tower' && !result.daily && !result.level && !result.endless && { anytimeTower: null }),
+      ...(result.endless && { climb: null }),
       games: saved.games + 1,
       solved: saved.solved + score.solved,
       raceHistory,
@@ -522,7 +531,7 @@ export function App() {
     const reached = Array.from({ length: toLevel - fromLevel }, (_, i) => fromLevel + 1 + i);
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
-    if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
+    if (!(result.kind === 'tower' && score.solved < goalOf(result)) || newBest) sfx.finish();
     setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, fresh: added.fresh, bookSize: Object.keys(added.book).length, ...(levelN && {
         hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake },
         chest: { before: starTotal(saved.city.stars), after: starTotal(next.city.stars), opened: saved.city.chests ?? 0 },
@@ -604,7 +613,8 @@ export function App() {
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
-    const anytime = climb && !screen.daily && !screen.level;
+    const endless = climb && !!screen.endless;
+    const anytime = climb && !screen.daily && !screen.level && !endless;
     const lv = screen.level ? levelFor(screen.level) : null;
     const resume = dailyTower
       ? saved.dailyTower?.day === screen.daily
@@ -612,7 +622,9 @@ export function App() {
         : null
       : anytime && saved.anytimeTower?.seed === screen.seed
         ? saved.anytimeTower
-        : null;
+        : endless && saved.climb?.seed === screen.seed
+          ? saved.climb
+          : null;
     // If the word lists changed since this climb was saved, its guesses were made
     // against a different word: keep the solved floors, start the current one fresh.
     const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], boost: NO_BOOST } : resume;
@@ -622,8 +634,9 @@ export function App() {
         kind={screen.kind}
         seed={screen.seed}
         minutes={screen.minutes}
-        goal={lv ? lv.lengths.length : climb ? DAILY_FLOORS : undefined}
-        lengths={lv?.lengths}
+        goal={lv ? lv.lengths.length : climb && !endless ? DAILY_FLOORS : undefined}
+        lengths={lv ? lv.lengths : endless ? CLIMB_LENGTHS : undefined}
+        endless={endless ? { best: saved.best.climb?.solved ?? 0 } : undefined}
         guessCap={lv?.guessCap}
         noPowers={lv?.twist === 'pure'}
         levelLabel={lv ? `Level ${lv.n}` : undefined}
@@ -642,9 +655,12 @@ export function App() {
             ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, ...p, done: false } })
             : anytime
               ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
-              : undefined
+              : endless
+                ? (p: Progress) => update({ climb: { words: WORDS_VERSION, seed: screen.seed, challenge: null, ...p } })
+                : undefined
         }
         onDone={(result) => {
+          if (endless) return finish({ ...result, endless: true }, null);
           if (!lv) return finish({ ...result, daily: screen.daily }, screen.challenge);
           const r = { ...result, level: lv.n, floors: lv.lengths };
           const done = scoreOf(r).solved >= lv.lengths.length;
@@ -721,7 +737,9 @@ export function App() {
             ? scoreOf(result).solved >= goalOf(result)
               ? 'Next level'
               : 'Try again'
-            : result.kind === 'tower'
+            : result.endless
+              ? 'Climb again'
+              : result.kind === 'tower'
               ? result.daily
                 ? 'Anytime tower'
                 : 'New tower'
@@ -736,7 +754,9 @@ export function App() {
                 ? // Cleared: back to the map, where the next level unlocks and its sheet opens.
                   setScreen({ name: 'city', open: Math.min(LEVEL_COUNT, result.level + 1) })
                 : void startLevel(result.level)
-              : start(result.kind, againMinutes),
+              : result.endless
+                ? startClimb()
+                : start(result.kind, againMinutes),
           )
         }
         onHome={() => betweenGames(result, () => setScreen(result.level ? { name: 'city' } : { name: 'home' }))}
@@ -898,6 +918,7 @@ export function App() {
       }}
       onShared={() => shared('home').length}
       streakSave={todaySave && { offer: todaySave, lost: todayLost, onSave: () => saveStreak(today, todaySave.via, todayLost) }}
+      onClimb={startClimb}
       onResumeAnytime={() => {
         const a = saved.anytimeTower;
         if (a) setScreen({ name: 'play', kind: 'tower', seed: a.seed, minutes: null, challenge: a.challenge });

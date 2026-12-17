@@ -90,6 +90,8 @@ export const BADGES: Badge[] = [
   { id: 'first-floor', group: 'Tower', art: 'tower', icon: '🧱', name: 'First Floor', desc: 'Solve your first word', target: 1, value: (p) => p.solved },
   { id: 'ten-letters', group: 'Tower', art: 'tiles', icon: '📏', name: 'Nine Letters', desc: 'Solve a 9-letter word', target: 9, unit: 'letters', value: (p) => p.stats.longest },
   { id: 'sky-high', group: 'Tower', art: 'city', icon: '🏙️', name: 'Sky High', desc: 'Reach the top of an anytime tower', target: 1, value: (p) => p.stats.anytimeTops },
+  { id: 'climb-14', group: 'Tower', art: 'balloon', icon: '🎈', name: 'Cloud Climber', desc: 'Build 14 floors in a Sky Climb', target: 14, unit: 'floors', value: (p) => best(p, 'climb') },
+  { id: 'climb-35', group: 'Tower', art: 'skyclimb', icon: '☁️', name: 'Skyscraper', desc: 'Build 35 floors in a Sky Climb', target: 35, unit: 'floors', value: (p) => best(p, 'climb') },
   { id: 'level-two', group: 'Tower', art: 'swords', icon: '🛸', name: 'Tower Rival', desc: "Beat a friend's tower challenge", target: 1, value: (p) => p.stats.towerWins },
 
   // Tower City
@@ -168,7 +170,7 @@ export function addGame(stats: Stats, { result, challenge, otherDailyDone, raceH
       for (const b of solved) d[Math.min(8, b.guesses)]++;
       return d;
     })(),
-    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && !result.level && score.solved >= DAILY_FLOORS ? 1 : 0),
+    anytimeTops: stats.anytimeTops + (result.kind === 'tower' && !result.daily && !result.level && !result.endless && score.solved >= DAILY_FLOORS ? 1 : 0),
     towerWins: stats.towerWins + (result.kind === 'tower' && challenge && compareScores(score, challenge) > 0 ? 1 : 0),
   };
 }

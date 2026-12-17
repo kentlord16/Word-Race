@@ -14,12 +14,13 @@ Each floor is a hidden word. Guess it in six tries (seven for the longest words)
 
 🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak.
 🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level, and clear them in a row to build a hot streak that sweeps letters off your keyboard. Every 20 stars fills a star chest.
+☁️ SKY CLIMB — A tower with no top. Floor after floor, tier after tier: how high can you build before it falls?
 ⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
 🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
 🎁 DAILY REWARDS — A prize wheel, missions, lucky chests and combos.
 💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
 📖 LEARN AS YOU PLAY — Every word that gets away comes with a short meaning, and every word you solve goes in your own word book.
-🏅 BADGES & LEVELS — 29 badges to earn, ranks from Rookie to Mythic.
+🏅 BADGES & LEVELS — 31 badges to earn, ranks from Rookie to Mythic.
 🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colorblind players.
 
 No account needed. Play offline.

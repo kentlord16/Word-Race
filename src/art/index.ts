@@ -75,6 +75,7 @@ export type ArtName =
   | 'sailboat'
   | 'sandcastle'
   | 'shield'
+  | 'skyclimb'
   | 'sparkle'
   | 'star'
   | 'star-empty'

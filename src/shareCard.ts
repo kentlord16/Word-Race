@@ -1,6 +1,6 @@
 // A picture of a result for sharing: the tower as coloured bricks (no letters,
 // so a friend playing the same words isn't spoiled), or a race's row of squares.
-import { type Result, goalOf, scoreOf } from './game';
+import { type Result, TIER_FLOORS, goalOf, scoreOf, tierOf } from './game';
 import { ART } from './art';
 
 const W = 1080;
@@ -94,7 +94,9 @@ export async function shareCard(
     // Fall back to the system font.
   }
   // Brix, the builder, stands by the tower: cheering at the top, glum if it fell.
-  const brixArt = result.boards.filter((b) => b.solved).length >= goalOf(result) ? 'buddy-cheer' : 'buddy-sad';
+  // (A Sky Climb has no top: a full tier is worth a cheer.)
+  const built = result.boards.filter((b) => b.solved).length;
+  const brixArt = built >= (result.endless ? TIER_FLOORS : goalOf(result)) ? 'buddy-cheer' : 'buddy-sad';
   const [flag, tree, brix, flame, car, star, starEmpty] = await Promise.all(['flag', 'tree', brixArt, 'flame', 'racecar', 'star', 'star-empty'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -136,13 +138,24 @@ export async function shareCard(
     ctx.fill();
     text(ctx, ch, x + tile / 2, 128, 60, '#1d0f52');
   });
-  text(ctx, result.level ? `Level ${result.level}` : result.daily ? `Daily #${result.daily}` : tower ? 'Word Tower' : 'Word Tower · Race', W / 2, 232, 44, '#ffd84d', 600);
+  const endless = !!result.endless;
+  text(
+    ctx,
+    result.level ? `Level ${result.level}` : result.daily ? `Daily #${result.daily}` : endless ? 'Sky Climb' : tower ? 'Word Tower' : 'Word Tower · Race',
+    W / 2,
+    232,
+    44,
+    '#ffd84d',
+    600,
+  );
 
   // The score.
-  const goal = goalOf(result);
-  const big = tower ? `${solved}/${goal}` : String(solved);
+  const goal = endless ? Infinity : goalOf(result);
+  const big = tower && !endless ? `${solved}/${goal}` : String(solved);
   text(ctx, big, W / 2, 340, 150, '#2be0ae');
-  const line = tower
+  const line = endless
+    ? `${solved === 1 ? 'floor' : 'floors'} high · tier ${tierOf(solved + 1)}`
+    : tower
     ? solved >= goal
       ? result.powers.length === 0
         ? 'Flawless climb!'
@@ -160,13 +173,15 @@ export async function shareCard(
   if (tower) {
     // The tower: one brick per floor, bottom up; unreached floors as outlines.
     const baseY = 1130;
-    // Floors get a little thinner on a tall tower so its flag stays clear of the stars or the line above.
-    const step = Math.min(74, (baseY - (stars ? 560 : 480) - 110) / goal);
-    const floorH = step - 10;
-    const solvedBoards = result.boards.filter((b) => b.solved);
+    // A Sky Climb shows its top eight floors and the one it fell on.
+    const solvedBoards = result.boards.filter((b) => b.solved).slice(endless ? -8 : 0);
     // The word that beat you: drawn cracked and tipping, like on the results screen.
-    const fell = solved < goal ? result.boards.find((b) => !b.solved) : undefined;
-    for (let i = 0; i < goal; i++) {
+    const fell = solved < goal ? result.boards.find((b) => !b.solved && !b.forgiven) : undefined;
+    const slots = endless ? solvedBoards.length + (fell ? 1 : 0) : goal;
+    // Floors get a little thinner on a tall tower so its flag stays clear of the stars or the line above.
+    const step = Math.min(74, (baseY - (stars ? 560 : 480) - 110) / Math.max(7, slots));
+    const floorH = step - 10;
+    for (let i = 0; i < slots; i++) {
       const y = baseY - (i + 1) * step;
       const w = 560;
       const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
@@ -242,7 +257,7 @@ export async function shareCard(
     if (icon) drawArt(ctx, flame, W / 2 - width / 2 + icon / 2 - 6, 1216, icon);
     text(ctx, footer, W / 2 + icon / 2, 1220, 40, '#ffffff', 600);
   }
-  const ask = !tower ? 'Same words, same clock. Beat me!' : result.level ? 'Can you beat it?' : result.daily ? 'Same words. Can you reach the top?' : 'Same words. Can you climb higher?';
+  const ask = !tower ? 'Same words, same clock. Beat me!' : endless ? 'How high can you go?' : result.level ? 'Can you beat it?' : result.daily ? 'Same words. Can you reach the top?' : 'Same words. Can you climb higher?';
   text(ctx, ask, W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
