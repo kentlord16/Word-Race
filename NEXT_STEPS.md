@@ -74,6 +74,13 @@ silhouettes ahead). New map props per district (sand pail, sailboat, drifting ho
 mascot in a hard hat (`buddy`, `buddy-cheer`, `buddy-sad` in `art/icons.py` `buddy_model`), waves beside the
 first-word tips, stands by your tower on results (cheers at the top, glum after a fall), greets you on the welcome-back
 card and sits on the out-of-lives sheet. If the owner doesn't want a mascot, swap those four `Icon` names back.
+**Word meanings**: every missed or skipped word shows a short meaning on its reveal and in "The one that got
+away" (`src/meanings.ts`, `MeaningLine` in `shared.tsx`; the table is a lazy chunk, ~100 KB gzipped, fetched a
+few seconds into a game). It's generated from WordNet 3.0 by `scripts/build-meanings.py` (needs `pip install nltk`
+and the WordNet corpus folder; see the script's docstring), with hand-written meanings in `scripts/meanings.txt`
+winning over WordNet for common words whose first sense reads oddly (3–10 letter lists were reviewed once).
+Re-run it after changing the answer lists. Licenses for WordNet, SCOWL and the guess list are on
+`public/credits.html` (Settings → Credits).
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery

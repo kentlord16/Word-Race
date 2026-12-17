@@ -22,7 +22,7 @@ import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
 import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
-import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti } from './shared';
+import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
 import { type EventState } from '../events';
 import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
@@ -579,16 +579,22 @@ export function GotAway({ boards, unfinished }: { boards: Board[]; unfinished?: 
   return (
     <section className="got-away">
       <h2>{count === 1 ? 'The one that got away' : 'The ones that got away'}</h2>
-      <div className="recap">
+      <ul className="missed-words">
         {missed.map((b, i) => (
-          <span key={i}>{b.word}</span>
+          <li key={i}>
+            <b>{b.word}</b>
+            <MeaningLine word={b.word} />
+          </li>
         ))}
         {unfinished && (
-          <span className="timed-out" title="Time ran out on this one">
-            <Icon name="stopwatch" /> {unfinished}
-          </span>
+          <li className="timed-out" title="Time ran out on this one">
+            <b>
+              <Icon name="stopwatch" /> {unfinished}
+            </b>
+            <MeaningLine word={unfinished} />
+          </li>
         )}
-      </div>
+      </ul>
     </section>
   );
 }

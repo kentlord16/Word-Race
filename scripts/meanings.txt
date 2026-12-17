@@ -1,0 +1,347 @@
+# Hand-picked meanings: word|part of speech|meaning. They win over WordNet's first sense.
+# Add a line when a common word's meaning reads oddly (python3 scripts/build-meanings.py to rebuild).
+ace|noun|A playing card with a single spot; also someone brilliantly skilled
+act|noun|Something that people do or cause to happen
+all|adjective|The whole amount or number of
+are|verb|Present tense of “be”: exist or have a quality
+bat|noun|A night-flying mammal with wings; also a club for hitting a ball
+but|conjunction|Used to introduce something that contrasts with what came before
+can|noun|An airtight metal container for food or drink
+few|adjective|A small number of
+fry|verb|Cook in hot fat or oil
+gig|noun|A single booking for a musician or comedian to perform
+lid|noun|A movable top or cover for a container
+mug|noun|A big cup with a handle, usually without a saucer
+mum|noun|Mother (informal); also keeping quiet, as in “mum's the word”
+not|adverb|Used to make a word or statement negative
+out|adverb|Away from the inside or the center
+tap|noun|A gentle blow; also a faucet for drawing water
+van|noun|A truck with an enclosed cargo space
+who|pronoun|What person or people
+wit|noun|The ability to say clever, funny things
+won|verb|Past of “win”: be the winner in a contest or competition
+wow|interjection|An exclamation of surprise or wonder
+cue|noun|A signal for someone to say or do something
+arc|noun|A curved line, like part of a circle
+fed|verb|Past of “feed”: give food to
+dug|verb|Past of “dig”: turn up, loosen, or remove earth
+sat|verb|Past of “sit”: be seated
+led|verb|Past of “lead”: take somebody somewhere
+men|noun|Plural of “man”: adult males
+ate|verb|Past of “eat”: take in solid food
+did|verb|Past of “do”: carry out or perform
+got|verb|Past of “get”: come to have something
+had|verb|Past of “have”: own or hold
+hid|verb|Past of “hide”: put or keep out of sight
+met|verb|Past of “meet”: come together
+ran|verb|Past of “run”: move fast on foot
+and|conjunction|Used to join words or ideas
+for|preposition|Meant to belong to or be used by
+her|pronoun|That woman or girl
+him|pronoun|That man or boy
+how|adverb|In what way or manner
+our|pronoun|Belonging to us
+she|pronoun|That woman or girl
+the|article|Used before a noun to point to someone or something particular
+you|pronoun|The person or people being spoken to
+hey|interjection|A call to get attention, or a casual hello
+bye|interjection|Goodbye
+any|adjective|One or some, no matter which
+hut|noun|A small, simple shelter or house
+kid|noun|A young person; a child
+dip|verb|Put something briefly into a liquid
+dive|verb|Plunge into water headfirst
+mint|noun|An herb with a fresh, cool taste; also a place where coins are made
+bout|noun|A short spell of an activity, illness or fight
+active|adjective|Busy and full of energy; doing things
+bank|noun|A business that keeps and lends money; also the land beside a river
+home|noun|The place where you live
+crane|noun|A tall machine for lifting heavy things; also a long-legged bird
+bear|noun|A large, heavy animal with thick fur; as a verb, to carry or put up with
+born|adjective|Brought into life
+bred|verb|Past of “breed”: raise animals or plants
+buck|noun|A male deer or rabbit; also (informal) a dollar
+cake|noun|A sweet baked food made from flour, sugar and eggs
+chew|verb|Crush food with the teeth
+club|noun|A group of people who meet for a shared interest; also a heavy stick
+daft|adjective|Silly or foolish
+deal|noun|An agreement or arrangement; as a verb, to hand out cards
+doom|noun|A terrible fate that can't be avoided
+fare|noun|The money paid for a trip on a bus, train or plane
+gold|noun|A precious yellow metal
+gone|adjective|No longer here; departed
+hack|verb|Cut roughly; also break into a computer system
+hail|noun|Balls of ice that fall like rain
+holy|adjective|Sacred; set apart for a god or religion
+jack|noun|A device for lifting a car; also a playing card
+jazz|noun|Music with strong rhythms and improvisation, born in New Orleans
+form|noun|The shape or structure of something
+list|noun|A series of names or items written one after another
+lent|verb|Past of “lend”: let someone use something for a while
+earn|verb|Get money or a reward in return for work
+fail|verb|Not succeed
+lazy|adjective|Not wanting to work or make an effort
+gear|noun|A toothed wheel that turns another; also equipment
+lord|noun|A man of high rank, or a ruler
+clip|noun|A small device for holding things together; also a short piece of video
+core|noun|The central or most important part of something
+lend|verb|Let someone use something for a while
+lied|verb|Past of “lie”: said something untrue on purpose
+make|verb|Create or produce something
+main|adjective|Most important; chief
+mate|noun|A friend or partner; one of a pair
+mole|noun|A small burrowing animal with dark fur; also a small dark spot on the skin
+muck|noun|Dirt, mud or something sticky and messy
+must|verb|Have to; be obliged to
+path|noun|A track made for walking
+spur|noun|A spike on a rider's heel; also something that urges you on
+stem|noun|The main stalk of a plant
+slot|noun|A narrow opening for putting something in; also a time set aside
+soil|noun|The top layer of the earth, where plants grow
+tidy|adjective|Neat and in order
+till|preposition|Until; as a noun, a cash drawer
+trek|noun|A long, hard journey, especially on foot
+very|adverb|To a high degree; extremely
+wren|noun|A tiny brown songbird with an upturned tail
+zero|noun|The number 0; nothing at all
+pose|verb|Hold a position to be photographed or painted; also present a question
+tame|adjective|Not wild; used to living with people
+take|verb|Get hold of something; carry something with you
+wade|verb|Walk through water
+some|adjective|An unspecified amount or number of
+only|adverb|No more than; just
+poor|adjective|Having little money
+ward|noun|A room in a hospital; also a district of a city
+above|preposition|Higher than; over
+award|noun|A prize or honor given for an achievement
+board|noun|A flat piece of wood; also a group that runs an organization
+bonus|noun|Something extra, more than you expected
+break|verb|Split into pieces, often by force
+broke|verb|Past of “break”: split into pieces; also (informal) having no money
+cable|noun|A thick wire or rope, often carrying power or signals
+chess|noun|A board game for two where each side tries to checkmate the other's king
+chord|noun|Three or more musical notes played together
+cream|noun|The thick, fatty part of milk
+dealt|verb|Past of “deal”: hand out, as with playing cards
+flock|noun|A group of birds or sheep
+frame|noun|A border that holds a picture or window; a structure that supports something
+found|verb|Past of “find”: discover; also to start an organization
+glove|noun|A covering for the hand with a separate part for each finger
+grave|noun|A place in the ground where a dead person is buried; as an adjective, serious
+groom|noun|A man about to be married; as a verb, to clean and brush an animal
+humor|noun|The quality of being funny
+labor|noun|Hard work
+lodge|noun|A cabin or small house, often in the country
+hobby|noun|Something you do for fun in your spare time
+fleet|noun|A group of ships, planes or vehicles
+faint|adjective|Hard to see or hear; as a verb, to pass out
+fancy|adjective|Elaborate or decorated; not plain
+crisp|adjective|Firm, dry and easy to snap
+grill|noun|A rack for cooking food over a fire
+coral|noun|A hard stony material made by tiny sea creatures, forming reefs
+arena|noun|A large enclosed area for sports or shows
+might|verb|Past of “may”: be possible; as a noun, great strength or power
+mixer|noun|A machine or bowl for mixing; also a drink mixed with spirits
+north|noun|The direction to your left when you face the rising sun
+south|noun|The direction to your right when you face the rising sun
+otter|noun|A playful, furry animal that swims in rivers and seas
+party|noun|A gathering of people to celebrate or have fun
+peach|noun|A soft, juicy fruit with fuzzy skin and a large stone
+pedal|noun|A lever you push with your foot, as on a bike
+penny|noun|A coin worth one cent
+plant|noun|A living thing that grows in the ground, like a tree or flower
+plate|noun|A flat dish for food
+queen|noun|A female ruler, or the wife of a king
+rebel|noun|A person who fights against those in charge
+salty|adjective|Tasting of salt
+shell|noun|The hard outer covering of a nut, egg or sea creature
+spray|noun|A mist of tiny drops of liquid
+stove|noun|A kitchen appliance for cooking
+tally|noun|A running count or score
+table|noun|A piece of furniture with a flat top on legs
+thing|noun|An object, or anything you can name
+tiger|noun|A large wild cat with orange fur and black stripes
+title|noun|The name of a book, film or song; also a championship
+trout|noun|A freshwater fish, popular to catch and eat
+vault|noun|A secure room for keeping valuables; as a verb, to leap over
+whale|noun|A huge sea mammal that breathes through a blowhole
+vinyl|noun|A tough plastic, used for records and flooring
+suite|noun|A set of connected rooms, as in a hotel
+sandy|adjective|Covered with sand; also a light yellowish-brown
+scoop|noun|A spoon-like tool for digging out ice cream or flour; also a news story you get first
+model|noun|A small copy of something; also a person who poses for photos
+mound|noun|A small hill or heap
+stamp|noun|A small sticker you put on a letter to pay for postage
+steam|noun|The hot vapor that rises from boiling water
+slate|noun|A dark gray rock that splits into thin sheets
+plumb|adjective|Exactly vertical
+aerial|noun|An antenna for radio or TV signals; as an adjective, in or from the air
+amount|noun|A quantity of something
+barrel|noun|A large round container with flat ends, often wooden
+binary|adjective|Made of two parts; using only the digits 0 and 1
+browse|verb|Look through things casually
+castle|noun|A large fortified building with towers and thick walls
+church|noun|A building for Christian worship
+circle|noun|A round shape with every point the same distance from the center
+clever|adjective|Quick to learn and understand
+cuckoo|noun|A bird known for its two-note call
+diesel|noun|A heavy fuel for diesel engines
+dragon|noun|A fire-breathing winged monster from stories
+flight|noun|A journey by plane; the act of flying
+floppy|adjective|Soft and hanging loose
+folder|noun|A folded cover for holding loose papers
+evolve|verb|Develop gradually over time
+except|preposition|Not including
+desert|noun|A dry, sandy region with little rain
+famine|noun|A severe shortage of food
+cruise|noun|A vacation on a ship that stops at several places
+credit|noun|Praise for something done; also money you can borrow
+fossil|noun|The remains of an ancient plant or animal preserved in rock
+galaxy|noun|A huge system of stars, like the Milky Way
+glossy|adjective|Shiny and smooth
+hacker|noun|Someone who breaks into computer systems; also a skilled programmer
+hammer|noun|A tool with a heavy head for hitting nails
+immune|adjective|Protected from a disease
+jungle|noun|A thick tropical forest
+junior|adjective|Younger, or lower in rank
+kidney|noun|One of two organs that clean the blood and make urine
+litter|noun|Trash left lying around; also a group of baby animals born together
+mangle|verb|Damage badly by crushing or twisting
+needle|noun|A thin pointed steel pin for sewing
+novice|noun|A beginner
+option|noun|A choice
+palace|noun|The official home of a king, queen or other ruler
+scarce|adjective|In short supply
+scroll|noun|A roll of paper or parchment; as a verb, to move through text on a screen
+sphere|noun|A perfectly round 3D shape, like a ball
+trivia|noun|Little-known facts
+trusty|adjective|Reliable
+vessel|noun|A ship or large boat; also a container for liquid
+weasel|noun|A small, slender animal with a long body and short legs
+yearly|adjective|Happening once a year
+weekly|adjective|Happening once a week
+mobile|adjective|Able to move easily; as a noun, a cell phone
+module|noun|A separate part that can be combined with others
+metric|adjective|Using the meter-based system of measurement
+tricky|adjective|Difficult; needing care
+slight|adjective|Small in amount or degree
+stress|noun|Worry or pressure; also force acting on something
+wizard|noun|A man who practices magic in stories
+salary|noun|Fixed regular pay for work
+tunnel|noun|An underground passage
+launch|verb|Send off, as a rocket or boat; start something new
+resist|verb|Fight against; refuse to give in to
+invite|verb|Ask someone to come to something
+abysmal|adjective|Extremely bad
+battery|noun|A device that stores electric power
+checker|noun|A piece in the game of checkers; also someone who checks
+creator|noun|Someone who makes something new
+cryptic|adjective|Mysterious and hard to understand
+default|noun|What happens or is chosen if you do nothing
+desktop|noun|The top of a desk; also a computer that sits on one
+despite|preposition|Even though; regardless of
+generic|adjective|Not specific; general
+leaflet|noun|A printed sheet of paper with information
+madness|noun|Extreme foolishness; the state of being mad
+monthly|adjective|Happening once a month
+phoenix|noun|A mythical bird that rises from its own ashes
+rectify|verb|Put right; correct
+scanner|noun|A device that copies images into a computer
+scenery|noun|The natural features of a landscape
+startle|verb|Surprise or frighten suddenly
+supreme|adjective|Highest in rank or quality
+topical|adjective|Relating to current events
+transit|noun|Carrying people or goods from place to place
+wedding|noun|A marriage ceremony
+wrapper|noun|A covering for something, like a candy bar
+railway|noun|A track for trains
+recycle|verb|Make used materials into something new
+respect|noun|A feeling of admiration for someone
+proceed|verb|Go on; continue
+consist|verb|Be made up of
+consume|verb|Use up; eat or drink
+closure|noun|The closing of something; a feeling that something is over
+arrival|noun|The act of reaching a place
+awfully|adverb|Very; extremely
+disturb|verb|Interrupt or bother
+explore|verb|Travel through a place to learn about it
+inspire|verb|Fill someone with the urge to do something
+lightly|adverb|Gently; with little weight
+mission|noun|An important task or job
+profile|noun|A side view of a face; a short description of someone
+endless|adjective|Having no end
+fashion|noun|A popular style of clothing or behavior
+acoustic|adjective|Relating to sound; not electric (of a guitar)
+appalled|adjective|Shocked and upset
+assembly|noun|A gathering of people; also putting the parts of something together
+carriage|noun|A horse-drawn vehicle for passengers
+deletion|noun|The act of removing something
+dictator|noun|A ruler with total power
+discount|noun|A reduction in price
+division|noun|Splitting into parts; also the math operation
+exchange|noun|Giving one thing and receiving another
+hardware|noun|Tools and equipment; the physical parts of a computer
+operator|noun|Someone who runs a machine or business
+pacifier|noun|A rubber nipple for a baby to suck on
+pipeline|noun|A long pipe for carrying oil, gas or water
+railroad|noun|A track for trains
+scarcely|adverb|Barely; almost not
+skeleton|noun|The framework of bones in a body
+solution|noun|The answer to a problem
+straight|adjective|Not bent or curved
+verbally|adverb|In spoken words
+terribly|adverb|Very; extremely
+function|noun|The purpose something serves
+fraction|noun|A part of a whole, like ½
+majority|noun|More than half
+monopoly|noun|Complete control of a market by one company
+graffiti|noun|Drawings or writing sprayed or scratched on walls
+alignment|noun|Arrangement in a straight line
+appalling|adjective|Shockingly bad
+celebrate|verb|Do something enjoyable for a special occasion
+chocolate|noun|A sweet food made from roasted cacao beans
+complaint|noun|A statement that something is wrong
+exception|noun|Something that doesn't follow the rule
+extension|noun|An added part; also extra time
+fantastic|adjective|Extremely good
+guideline|noun|A rule or piece of advice on how to do something
+insertion|noun|Putting something into something else
+offensive|adjective|Causing hurt or anger; also for attacking
+premature|adjective|Happening too early
+secretary|noun|A person who handles letters, records and calls for others
+syndicate|noun|A group of people or companies working together
+telescope|noun|A tube with lenses that makes distant things look closer
+transform|verb|Change completely
+universal|adjective|Including or affecting everyone
+volunteer|noun|Someone who offers to do something freely
+promotion|noun|A move to a higher rank or job; also advertising
+quotation|noun|Words repeated from someone else
+repulsive|adjective|Disgusting
+framework|noun|A supporting structure
+mechanism|noun|The working parts of a machine; how something works
+agreement|noun|A shared decision or understanding
+breakdown|noun|A failure to work
+gentlemen|noun|Plural of “gentleman”: polite, well-mannered men
+accidental|adjective|Happening by chance
+apostrophe|noun|The mark ’ used in words like “don't” and “Sam's”
+brightness|noun|The quality of giving off or reflecting light
+calculator|noun|A small device for doing math
+censorship|noun|Blocking speech, books or news thought unacceptable
+completion|noun|The act of finishing something
+congestion|noun|Crowding, as of traffic
+conscience|noun|The inner sense of right and wrong
+expedition|noun|A long journey for a purpose, like exploring
+extinction|noun|The dying out of a species
+minimalist|noun|Someone who prefers very simple designs
+philosophy|noun|The study of ideas about knowledge, truth and life
+reluctance|noun|Unwillingness
+rhetorical|adjective|Asked for effect, not for an answer
+terminator|noun|Someone or something that brings things to an end
+unfriendly|adjective|Not kind or welcoming
+underlying|adjective|Lying beneath; basic
+unbalanced|adjective|Not steady; uneven
+fulfilling|adjective|Making you feel satisfied
+disposable|adjective|Made to be thrown away after use
+suspension|noun|Stopping something for a while; also a car's springs
+atmosphere|noun|The air around the earth; also the mood of a place
+blackboard|noun|A dark board for writing on with chalk

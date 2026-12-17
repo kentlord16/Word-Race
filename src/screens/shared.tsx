@@ -7,6 +7,7 @@ import { Icon, Check, PlayMark } from '../Icon';
 import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
+import { useMeaning } from '../meanings';
 import { type ArtName } from '../art';
 import { HOT_TIERS, LEVELS_PER_DISTRICT, headStart, hotTier, toNextTier } from '../campaign';
 import { type EventState, type Prize, EVENT_TOP, MILESTONES, claimable, daysLeft, prizeText, themeFor, trackPos } from '../events';
@@ -349,5 +350,16 @@ export function StreakSaveCard({ offer, lost, note, onSave }: { offer: StreakSav
         )}
       </button>
     </div>
+  );
+}
+
+/** A word's meaning in one short line ("noun · A tall building"), once it has loaded. */
+export function MeaningLine({ word }: { word: string }) {
+  const m = useMeaning(word);
+  if (!m) return null;
+  return (
+    <span className="meaning">
+      <i>{m.pos}</i> {m.text}
+    </span>
   );
 }

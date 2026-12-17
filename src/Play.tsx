@@ -28,6 +28,8 @@ import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard,
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
 import { Icon, PlayMark } from './Icon';
+import { preloadMeanings } from './meanings';
+import { MeaningLine } from './screens/shared';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
@@ -129,6 +131,11 @@ export function Play(props: Props) {
   // The chest pops a beat after the solve; don't let it pop after the game has ended.
   const chestTimer = useRef(0);
   useEffect(() => () => clearTimeout(chestTimer.current), []);
+  // Meanings are fetched in the background, ready for the first word that gets away.
+  useEffect(() => {
+    const t = setTimeout(preloadMeanings, 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [draft, setDraft] = useState('');
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -750,7 +757,7 @@ export function Play(props: Props) {
         )}
 
         {revealing && (
-          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} disabled={adBusy} aria-live="assertive">
+          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}${outcome === 'fell' && canContinue ? ' has-offer' : ''}`} onClick={dealNext} disabled={adBusy} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
             {/* A fall just short of the top says so: the closest calls are the ones worth another go. */}
             {outcome === 'fell' && !gaveUp && goal && goal - solvedCount <= 2 && (
@@ -764,6 +771,7 @@ export function Play(props: Props) {
                 </i>
               ))}
             </span>
+            <MeaningLine word={answer} />
             {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">So close! One letter off</span>}
             {lostCombo && (
               <span className="combo-lost">
