@@ -511,7 +511,6 @@ function StarChest({ total, opened, onOpen }: { total: number; opened: number; o
       <button
         className={`star-chest${ready ? ' ready' : ''}`}
         onClick={open}
-        aria-label={ready ? `Open the star chest${ready > 1 ? `, ${ready} full` : ''}` : `Star chest, ${stars} of ${STAR_CHEST} stars`}
       >
         <Icon name="chest-star" />
         {ready > 1 && (
@@ -522,7 +521,8 @@ function StarChest({ total, opened, onOpen }: { total: number; opened: number; o
         <span className="chest-bar" aria-hidden="true">
           <i style={{ transform: `scaleX(${stars / STAR_CHEST})` }} />
         </span>
-        <small aria-hidden="true">{ready ? 'Open!' : `${stars}/${STAR_CHEST}`}</small>
+        <small>{ready ? 'Open!' : `${stars}/${STAR_CHEST}`}</small>
+        <span className="sr-only">{ready ? ` Star chest full${ready > 1 ? `, ${ready} waiting` : ''}` : ' stars toward the star chest'}</span>
       </button>
       {hint && (
         <span className="chest-hint" role="status">
