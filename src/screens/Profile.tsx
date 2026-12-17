@@ -302,8 +302,9 @@ function SettingsSheet({ saved, onSetting, onRestore, notif, onClose }: Omit<Bad
   useFocusTrap(card, true, onClose);
   const [restoring, setRestoring] = useState<'busy' | string | null>(null);
   const [showHow, setShowHow] = useState(false);
-  const toggles: { key: 'hardMode' | 'sound' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
+  const toggles: { key: 'hardMode' | 'sound' | 'music' | 'haptics' | 'reminders'; name: string; help?: string }[] = [
     { key: 'sound', name: 'Sound' },
+    { key: 'music', name: 'Music', help: saved.sound ? undefined : 'Plays when Sound is on.' },
     { key: 'haptics', name: 'Vibration', help: 'On phones that support it.' },
     {
       key: 'reminders',

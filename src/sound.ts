@@ -26,11 +26,26 @@ function tone(freq: number, at: number, length: number, volume: number, type: Os
   osc.stop(start + length);
 }
 
+/** The one audio context, made (and woken) on demand; null where there's no audio. */
+export function audioContext(create = true): AudioContext | null {
+  try {
+    if (!ctx && create) {
+      // iPhone: play as a game should, mixing with the player's own music and quiet on silent.
+      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'ambient';
+      ctx = new AudioContext();
+    }
+    if (ctx && create && ctx.state === 'suspended') void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
 function play(notes: [freq: number, at: number, length: number, volume: number, type?: OscillatorType][]) {
   if (!enabled) return;
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (!audioContext()) return;
     for (const note of notes) tone(...note);
   } catch {
     // No audio available; the game is fine without it.

@@ -71,6 +71,8 @@ export interface Saved {
   seenTutorial: boolean;
   /** Vibration on supported phones. */
   haptics: boolean;
+  /** The music bed (only heard while Sound is on too). */
+  music: boolean;
   /** Tower City: best stars per level, and lives. */
   city: CityState;
   /** A random id for this install, put on gift links so you can't collect your own. */
@@ -173,6 +175,7 @@ const DEFAULTS: Saved = {
   welcomeGift: 0,
   seenTutorial: false,
   haptics: true,
+  music: true,
   city: { stars: {}, lives: 5, nextAt: 0, shown: 1 },
   noAds: false,
   starterPack: false,
@@ -235,7 +238,7 @@ export function save(saved: Saved) {
     const { raceHistory, stats, badges, xp, coins, lastSpin, spinStreak } = saved;
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
-      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
+      ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, music: saved.music, city: saved.city },
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
     };
     localStorage.setItem(KEY, JSON.stringify(data));

@@ -2,6 +2,7 @@
 // knows which provider is underneath. On the web (and until real accounts are
 // set up) ads are clearly labelled test ads and purchases are unavailable; the
 // native app swaps in AdMob and the store's billing (see NEXT_STEPS.md).
+import { withoutMusic } from './music';
 
 // --- Analytics ---
 
@@ -89,14 +90,14 @@ export function setAdProvider(p: AdProvider) {
 
 export async function showRewarded(placement: RewardedPlacement): Promise<boolean> {
   track('ad_offer', { placement });
-  const ok = await provider.rewarded(placement).catch(() => false);
+  const ok = await withoutMusic(() => provider.rewarded(placement)).catch(() => false);
   if (ok) track('ad_reward', { placement });
   return ok;
 }
 
 export async function showInterstitial(): Promise<void> {
   track('ad_interstitial');
-  await provider.interstitial().catch(() => {});
+  await withoutMusic(() => provider.interstitial()).catch(() => {});
 }
 
 /** Rules for between-games ads: gentle, and never for new players or ad-free players. */
