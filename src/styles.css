@@ -195,6 +195,14 @@ button {
   box-shadow: 0 1px 0 var(--white-lip);
 }
 
+/* Can't afford it (or it's busy): clearly not pressable. */
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  filter: saturate(0.6);
+}
+
 .btn.link {
   padding: 0.6rem;
   font-size: 1rem;
@@ -8416,3 +8424,36 @@ button.coin-pill {
   width: 1.6rem;
   height: 1.6rem;
 }
+
+/* Out of lives: a free way to keep playing. */
+.free-play {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(110deg, rgba(127, 212, 255, 0.24), rgba(185, 156, 255, 0.2));
+  box-shadow: inset 0 0 0 1.5px rgba(127, 212, 255, 0.5);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.free-play .icon {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.free-play span {
+  display: grid;
+}
+
+.free-play small {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+

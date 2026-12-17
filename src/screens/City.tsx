@@ -110,6 +110,8 @@ interface CityProps {
   onShown: (n: number) => void;
   onBuyLives: () => void;
   onAdLife?: () => void;
+  /** Out of lives: Sky Climb needs none. */
+  onClimb?: () => void;
   /** Share a gift-a-life link; resolves to how it went. */
   onGift: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   tabs: ReactNode;
@@ -122,7 +124,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onGift, tabs }: CityProps) {
+export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onClimb, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
@@ -301,6 +303,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
           onBuyLives={onBuyLives}
           onBuyUnlimited={onBuyUnlimited}
           onAdLife={onAdLife}
+          onClimb={onClimb}
           onClose={() => setOpen(null)}
         />
       )}
@@ -317,11 +320,12 @@ interface LevelSheetProps {
   onBuyLives: () => void;
   onBuyUnlimited: () => void;
   onAdLife?: () => void;
+  onClimb?: () => void;
   onClose: () => void;
 }
 
 /** A level's details, and the Play button (or how to get a life). */
-export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClose }: LevelSheetProps) {
+export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClimb, onClose }: LevelSheetProps) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const level = levelFor(n);
@@ -471,6 +475,15 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
               Unlimited for an hour · <Icon name="coin" />
               {UNLIMITED_PRICE}
             </button>
+            {onClimb && (
+              <button className="free-play" onClick={onClimb}>
+                <Icon name="skyclimb" />
+                <span>
+                  <b>Keep playing for free</b>
+                  <small>Sky Climb needs no lives</small>
+                </span>
+              </button>
+            )}
           </>
         )}
         <button className="btn link" onClick={onClose}>

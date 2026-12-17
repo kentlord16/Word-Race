@@ -854,6 +854,7 @@ export function App() {
           setSaved((s) => ({ ...s, coins: s.coins - LIFE_PRICE, city: { ...s.city, ...addLife(s.city, Date.now(), MAX_LIVES) } }));
         }}
         onBuyUnlimited={buyUnlimited}
+        onClimb={startClimb}
         onStarChest={openStarChest}
         tabs={tabs}
       />
