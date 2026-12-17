@@ -695,7 +695,7 @@ function DistrictUnlocked({ first }: { first: number }) {
   }, []);
   return (
     <div className="district-unlocked" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
-      <Icon name={d.art} className="district-unlocked-art" />
+      <Icon name={d.landmark} className="district-unlocked-art" />
       <small>New district unlocked</small>
       <b>{d.name}</b>
       <small>

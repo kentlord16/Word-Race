@@ -737,6 +737,401 @@ def chest_star():
     group([*parts[:-2], st], rot=(0, 0, -28))
 
 
+def tapered(name, r0, r1, z0, z1, material, segs=64):
+    """A closed truncated cone from z0 (radius r0) to z1 (radius r1), smooth sides and crisp rims."""
+    ob = lathe(name, [(0, z0), (r0, z0), (r1, z1), (0, z1)], material, segs)
+    smooth(ob, 30)
+    bevel(ob, 0.015, 3, 30)
+    return ob
+
+
+@icon
+def lighthouse():
+    """Harbor Lights: a candy-striped lighthouse on its rock, lamp glowing, a ring of sea around it."""
+    parts = []
+    rock = lathe("rock", chaikin([(0, -1.02), (0.98, -1.02), (1.04, -0.9), (0.86, -0.76), (0.62, -0.7), (0, -0.7)], 2), candy("#7684d8", rough=0.55, coat=0.2))
+    smooth(rock, 50)
+    outline(rock, 0.03)
+    sea = torus("sea", 1.02, 0.07, candy("#3ee0d0", rough=0.2, coat=0.9), loc=(0, 0, -0.97))
+    z0, z1, n = -0.72, 0.42, 4
+    for i in range(n):
+        za, zb = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n
+        ra, rb = 0.56 - 0.2 * i / n, 0.56 - 0.2 * (i + 1) / n
+        seg = tapered(f"s{i}", ra, rb, za, zb, candy("#ff4f6d" if i % 2 == 0 else "#fff6ef", rough=0.24, coat=0.9))
+        outline(seg, 0.025)
+        parts.append(seg)
+    deck = cylinder("deck", 0.47, 0.09, candy("#2f3a8f", rough=0.3, coat=0.7), loc=(0, 0, 0.46), edge=0.03)
+    outline(deck, 0.025)
+    rail = torus("rail", 0.45, 0.022, candy("#2f3a8f", rough=0.3, coat=0.7), loc=(0, 0, 0.62))
+    posts = [cylinder(f"p{k}", 0.018, 0.16, candy("#2f3a8f", rough=0.3, coat=0.7), loc=(0.45 * math.cos(a), 0.45 * math.sin(a), 0.55), edge=0)
+             for k, a in enumerate([math.radians(d) for d in range(0, 360, 30)])]
+    lamp = cylinder("lamp", 0.27, 0.34, principled("lamp", "#ffc21f", rough=0.15, coat=0.5, emit=1.1), loc=(0, 0, 0.68), edge=0.02)
+    frame = [box(f"f{k}", (0.04, 0.04, 0.34), candy("#2f3a8f", rough=0.3, coat=0.7), loc=(0.28 * math.cos(a), 0.28 * math.sin(a), 0.68), edge=0.01, segs=2)
+             for k, a in enumerate([math.radians(d) for d in range(-90, 270, 60)])]
+    roof = tapered("roof", 0.36, 0.0, 0.85, 1.14, candy("#ff4f6d", rough=0.24, coat=0.9), segs=48)
+    outline(roof, 0.025)
+    tip = sphere("tip", 0.06, gold(), loc=(0, 0, 1.17))
+    door = slab("door", [(-0.12, -0.72), (-0.12, -0.52), (-0.085, -0.455), (0, -0.425), (0.085, -0.455), (0.12, -0.52), (0.12, -0.72)], 0.06, candy("#2f3a8f", rough=0.4, coat=0.4), edge=0.015, segs=2)
+    door.location = (0, -0.545, 0)
+    door.rotation_euler = (math.radians(-4.6), 0, 0)
+    window = slab("win", [(-0.065, -0.09), (0.065, -0.09), (0.065, 0.04), (0.045, 0.085), (0, 0.105), (-0.045, 0.085), (-0.065, 0.04)], 0.05, candy("#2f3a8f", rough=0.4, coat=0.4), edge=0.012, segs=2)
+    window.location = (0, -0.43, 0.02)
+    window.rotation_euler = (math.radians(-4.6), 0, 0)
+    group([rock, sea, *parts, deck, rail, *posts, lamp, *frame, roof, tip, door, window], rot=(0, 0, -20))
+
+
+def crenels(prefix, r, z, n, size, material, center=(0, 0)):
+    """Battlement teeth around the top of a round tower."""
+    out = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        b = box(f"{prefix}{k}", size, material, loc=(center[0] + r * math.cos(a), center[1] + r * math.sin(a), z), edge=0.025, segs=3)
+        b.rotation_euler = (0, 0, a)
+        out.append(b)
+    return out
+
+
+def arch(name, w, h, depth, material, loc, tilt=0.0):
+    """A flat round-topped doorway facing the camera."""
+    pts = [(-w / 2, 0), (w / 2, 0)] + [(w / 2 * math.cos(math.radians(a)), h - w / 2 + w / 2 * math.sin(math.radians(a))) for a in range(0, 181, 20)]
+    ob = slab(name, pts, depth, material, edge=0.012, segs=2)
+    ob.location = loc
+    ob.rotation_euler = (math.radians(tilt), 0, 0)
+    return ob
+
+
+@icon
+def sandcastle():
+    """Sandbox Square: a sandcastle on its mound, a pink flag up top and a starfish in the sand."""
+    sand = gradient("sand", "#ffb347", "#ffd98a", lo=-0.8, hi=0.4, rough=0.6, coat=0.25)
+    dark = candy("#d98a3a", rough=0.6, coat=0.2)
+    mound = lathe("mound", chaikin([(0, -1.0), (1.02, -1.0), (1.06, -0.9), (0.84, -0.78), (0, -0.76)], 2), candy("#ffe2a0", rough=0.6, coat=0.2))
+    smooth(mound, 50)
+    outline(mound, 0.03)
+    keep = tapered("keep", 0.4, 0.34, -0.8, 0.18, sand)
+    keep_top = tapered("keept", 0.4, 0.4, 0.18, 0.24, sand)
+    teeth = crenels("kc", 0.35, 0.31, 8, (0.12, 0.1, 0.14), sand)
+    parts = [keep, keep_top, *teeth]
+    for side in (-1, 1):
+        cx = side * 0.66
+        t = lathe(f"t{side}", [(0, -0.8), (0.26, -0.8), (0.22, -0.2), (0, -0.2)], sand)
+        smooth(t, 30)
+        t.location = (cx, 0.05, 0)
+        tt = lathe(f"tt{side}", [(0, -0.2), (0.26, -0.2), (0.26, -0.15), (0, -0.15)], sand)
+        smooth(tt, 30)
+        tt.location = (cx, 0.05, 0)
+        parts += [t, tt, *crenels(f"tc{side}", 0.22, -0.09, 6, (0.1, 0.09, 0.12), sand, center=(cx, 0.05))]
+        outline(t, 0.025)
+    wall = box("wall", (1.3, 0.3, 0.4), sand, loc=(0, 0.12, -0.6), edge=0.04)
+    outline(wall, 0.025)
+    outline(keep, 0.025)
+    door = arch("door", 0.24, 0.34, 0.06, dark, (0, -0.37, -0.8), tilt=-3.5)
+    win = arch("win", 0.11, 0.16, 0.05, dark, (0, -0.355, -0.18), tilt=-3.5)
+    pole = cylinder("pole", 0.022, 0.5, silver(), loc=(0, 0, 0.5), edge=0)
+    flag = slab("flag", [(0, 0), (0.36, -0.1), (0, -0.22)], 0.045, candy("#ff4f8b", rough=0.3, coat=0.8), edge=0.02, segs=3, round_corners=0.02)
+    flag.location = (0.02, 0, 0.74)
+    star = slab("starfish", star_points(5, 0.16, 0.075), 0.06, candy("#ff7a9c", rough=0.4, coat=0.6), edge=0.025, segs=4, round_corners=0.03)
+    star.location = (0.55, -0.62, -0.79)
+    star.rotation_euler = (math.radians(-70), 0, math.radians(12))
+    group([mound, *parts, wall, door, win, pole, flag, star], rot=(0, 0, -18))
+
+
+def plinth(name, rx, ry, color="#3ddc84"):
+    """A soft oval of ground for a landmark to stand on."""
+    ob = lathe(name, chaikin([(0, -1.0), (1.0, -1.0), (1.04, -0.92), (0.96, -0.84), (0, -0.84)], 2), candy(color, rough=0.45, coat=0.4))
+    ob.scale = (rx, ry, 1)
+    smooth(ob, 50)
+    outline(ob, 0.03)
+    return ob
+
+
+@icon
+def brickhouse():
+    """Brick Lane: a little brick townhouse with a purple roof, lit windows and a mint door."""
+    brick = gradient("brick", "#e0533d", "#ff8a5c", lo=-0.85, hi=0.35, rough=0.45, coat=0.5)
+    brick_d = candy("#c9432f", rough=0.5, coat=0.4)
+    trim = candy("#fff6ef", rough=0.3, coat=0.7)
+    roof_m = candy("#7a4fe0", rough=0.3, coat=0.8)
+    ground = plinth("ground", 1.0, 0.72)
+    body = box("body", (1.2, 0.8, 1.0), brick, loc=(0, 0, -0.34), edge=0.05)
+    outline(body, 0.03)
+    # Bricks proud of the front wall, staggered row by row.
+    bricks = []
+    for r in range(7):
+        z = -0.78 + r * 0.14
+        off = 0.0 if r % 2 else 0.12
+        for k in range(-3, 4):
+            x = k * 0.24 + off
+            if abs(x) > 0.5 or (abs(x) < 0.2 and z < -0.3) or (0.22 < abs(x) < 0.5 and -0.3 < z < 0.05):
+                continue
+            bricks.append(box(f"br{r}{k}", (0.2, 0.03, 0.1), brick_d, loc=(x, -0.41, z), edge=0.012, segs=2))
+    roof = slab("roof", [(-0.74, 0), (0.74, 0), (0, 0.62)], 0.96, roof_m, edge=0.06, segs=5, round_corners=0.04)
+    roof.location = (0, 0, 0.14)
+    outline(roof, 0.03)
+    chimney = box("chimney", (0.18, 0.18, 0.36), brick, loc=(0.4, 0.15, 0.5), edge=0.03)
+    outline(chimney, 0.025)
+    door = arch("door", 0.3, 0.46, 0.06, candy("#2bd99a", rough=0.3, coat=0.8), (0, -0.42, -0.84))
+    knob = sphere("knob", 0.025, gold(), loc=(0.08, -0.46, -0.62))
+    windows = []
+    for x in (-0.36, 0.36):
+        windows.append(box(f"wf{x}", (0.3, 0.05, 0.3), trim, loc=(x, -0.42, -0.12), edge=0.02))
+        windows.append(box(f"wg{x}", (0.22, 0.06, 0.22), principled("glow", "#ffd84d", rough=0.2, coat=0.6, emit=0.6), loc=(x, -0.43, -0.12), edge=0.01, segs=2))
+        windows.append(box(f"wb{x}", (0.03, 0.07, 0.22), trim, loc=(x, -0.44, -0.12), edge=0.005, segs=1))
+    attic = cylinder("attic", 0.12, 0.06, principled("glow", "#ffd84d", rough=0.2, coat=0.6, emit=0.6), loc=(0, -0.49, 0.36), rot=(math.radians(90), 0, 0), edge=0.01)
+    attic_rim = torus("atr", 0.12, 0.025, trim, loc=(0, -0.52, 0.36), rot=(math.radians(90), 0, 0))
+    step = box("step", (0.44, 0.16, 0.06), trim, loc=(0, -0.48, -0.87), edge=0.02)
+    group([ground, body, *bricks, roof, chimney, door, knob, *windows, attic, attic_rim, step], rot=(0, 0, -22))
+
+
+@icon
+def gardengate():
+    """Garden Gate: a white arch wound with flowers between two hedges, a picket gate below."""
+    white = candy("#fff8f0", rough=0.3, coat=0.7)
+    hedge = gradient("hedge", "#03683a", "#18b062", lo=-0.3, hi=0.3, rough=0.5, coat=0.3)
+    ground = plinth("ground", 1.06, 0.7, "#a6ec6e")
+    parts = []
+    for side in (-1, 1):
+        h = box(f"hedge{side}", (0.46, 0.5, 0.62), hedge, loc=(side * 0.76, 0.06, -0.53), edge=0.14, segs=6)
+        outline(h, 0.025)
+        parts.append(h)
+        post = cylinder(f"post{side}", 0.08, 1.08, white, loc=(side * 0.44, 0, -0.32), edge=0.02)
+        outline(post, 0.02)
+        parts.append(post)
+    bow = torus("arch", 0.44, 0.08, white, loc=(0, 0, 0.22), rot=(math.radians(90), 0, 0), arc=math.pi)
+    outline(bow, 0.02)
+    parts.append(bow)
+    for k in range(-2, 3):
+        x = k * 0.15
+        p = box(f"pk{k}", (0.09, 0.04, 0.46), white, loc=(x, 0, -0.6), edge=0.02, segs=3)
+        tip = slab(f"pt{k}", [(-0.045, 0), (0.045, 0), (0, 0.07)], 0.04, white, edge=0.01, segs=2)
+        tip.location = (x, 0, -0.37)
+        parts += [p, tip]
+    for z in (-0.72, -0.48):
+        parts.append(box(f"rail{z}", (0.78, 0.035, 0.06), white, loc=(0, -0.03, z), edge=0.015, segs=2))
+    # Flowers wound around the arch and dotted on the hedges.
+    cols = ["#ff5fa2", "#ffd84d", "#ff8a5c", "#c86bff"]
+    i = 0
+    for a in range(5, 180, 16):
+        r = math.radians(a)
+        x, z = 0.44 * math.cos(r), 0.22 + 0.44 * math.sin(r)
+        parts.append(sphere(f"fl{a}", 0.075 if i % 2 else 0.06, candy(cols[i % 4], rough=0.3, coat=0.8), loc=(x, -0.05, z)))
+        if i % 3 == 0:
+            leaf = sphere(f"lf{a}", 0.05, candy("#2bd99a", rough=0.4, coat=0.5), loc=(x * 1.12, -0.02, z + 0.02), scale=(1.3, 0.6, 0.8))
+            parts.append(leaf)
+        i += 1
+    for side in (-1, 1):
+        for j, (dx, dz) in enumerate([(-0.12, -0.3), (0.1, -0.42), (0.02, -0.62)]):
+            parts.append(sphere(f"hf{side}{j}", 0.055, candy(cols[(j + (side > 0)) % 4], rough=0.3, coat=0.8), loc=(side * 0.76 + dx, -0.2, dz)))
+    stone = cylinder("stone", 0.16, 0.04, candy("#d9d2f2", rough=0.5, coat=0.3), loc=(0, -0.42, -0.85), edge=0.015)
+    stone.scale = (1.3, 0.7, 1)
+    group([ground, *parts, stone], rot=(0, 0, -16))
+
+
+@icon
+def glasstowers():
+    """Glass Heights: two glassy skyscrapers with bright mullions and a spire, on a city block."""
+    ground = plinth("ground", 1.0, 0.72, "#b9c2ff")
+    frame = candy("#f4f7ff", rough=0.25, coat=0.8)
+    parts = []
+    specs = [(-0.3, 0.02, 0.62, 1.75, ("#1f6fe0", "#7fe0ff")), (0.42, -0.08, 0.48, 1.05, ("#7b3fe0", "#ff8ad8"))]
+    for i, (x, y, w, h, (c0, c1)) in enumerate(specs):
+        z0 = -0.84
+        glass = gradient(f"glass{i}", c0, c1, lo=-h / 2, hi=h / 2, rough=0.08, coat=1.0)
+        b = box(f"tw{i}", (w, w * 0.8, h), glass, loc=(x, y, z0 + h / 2), edge=0.05)
+        outline(b, 0.028)
+        parts.append(b)
+        # Mullions: bright bands across the front and down it.
+        rows = int(h / 0.22)
+        for r in range(1, rows):
+            parts.append(box(f"mr{i}{r}", (w + 0.01, 0.03, 0.025), frame, loc=(x, y - w * 0.4 - 0.005, z0 + r * h / rows), edge=0.008, segs=1))
+        for c in (-1, 1):
+            parts.append(box(f"mc{i}{c}", (0.025, 0.03, h - 0.06), frame, loc=(x + c * w / 6, y - w * 0.4 - 0.005, z0 + h / 2), edge=0.008, segs=1))
+        cap = box(f"cap{i}", (w + 0.06, w * 0.8 + 0.06, 0.08), frame, loc=(x, y, z0 + h + 0.02), edge=0.025)
+        outline(cap, 0.02)
+        parts.append(cap)
+    spire = tapered("spire", 0.055, 0.018, 0.95, 1.38, candy("#f4f7ff", rough=0.25, coat=0.8), segs=24)
+    spire.location = (-0.3, 0.02, 0)
+    ball = sphere("beacon", 0.05, principled("beacon", "#ff4f6d", rough=0.2, coat=0.6, emit=1.5), loc=(-0.3, 0.02, 1.42))
+    group([ground, *parts, spire, ball], rot=(0, 0, -24))
+
+
+@icon
+def neonsign():
+    """Neon Row: a night-time shopfront with a glowing ring-and-star sign and a striped awning."""
+    ground = plinth("ground", 1.0, 0.7, "#6a6fc0")
+    wall = gradient("nwall", "#2a1366", "#5a2fb0", lo=-0.6, hi=0.6, rough=0.35, coat=0.6)
+    body = box("body", (1.3, 0.7, 1.24), wall, loc=(0, 0.05, -0.22), edge=0.05)
+    outline(body, 0.03)
+    roof = box("roof", (1.38, 0.78, 0.08), candy("#ff4f8b", rough=0.3, coat=0.7), loc=(0, 0.05, 0.42), edge=0.03)
+    pink = principled("neonp", "#ff4fd8", rough=0.2, coat=0.3, emit=2.2)
+    cyan = principled("neonc", "#3ff0ff", rough=0.2, coat=0.3, emit=2.0)
+    ring = torus("ring", 0.3, 0.035, cyan, loc=(0, -0.33, 0.06), rot=(math.radians(90), 0, 0))
+    star = slab("star", star_points(5, 0.2, 0.09), 0.05, pink, edge=0.02, segs=3, round_corners=0.02)
+    star.location = (0, -0.33, 0.06)
+    # Awning: alternating stripes over the shop window.
+    stripes = []
+    for k in range(7):
+        x = -0.6 + k * 0.2
+        m = candy("#ff4f8b" if k % 2 == 0 else "#fff6ef", rough=0.3, coat=0.7)
+        st = box(f"aw{k}", (0.2, 0.34, 0.035), m, loc=(x, -0.43, -0.3), edge=0.012, segs=2)
+        st.rotation_euler = (math.radians(-28), 0, 0)
+        lip = cylinder(f"al{k}", 0.1, 0.035, m, loc=(x, -0.585, -0.385), rot=(math.radians(90), 0, 0), edge=0.01, segs=24)
+        stripes += [st, lip]
+    shop = box("shop", (0.9, 0.05, 0.34), principled("shopglow", "#ffcf4d", rough=0.2, coat=0.5, emit=0.9), loc=(-0.12, -0.31, -0.66), edge=0.02, segs=2)
+    door = box("door", (0.22, 0.06, 0.4), candy("#1c0c4a", rough=0.4, coat=0.4), loc=(0.45, -0.31, -0.64), edge=0.02, segs=2)
+    windows = [box(f"w{k}", (0.16, 0.05, 0.14), principled("winglow", "#ffd84d", rough=0.2, coat=0.5, emit=0.7), loc=(x, -0.31, 0.3), edge=0.015, segs=2)
+               for k, x in enumerate((-0.45, 0.45))]
+    mast = cylinder("mast", 0.02, 0.4, silver(), loc=(0.45, 0.05, 0.62), edge=0)
+    tip = sphere("tip", 0.045, pink, loc=(0.45, 0.05, 0.84))
+    group([ground, body, roof, ring, star, *stripes, shop, door, *windows, mast, tip], rot=(0, 0, -20))
+
+
+def puff(prefix, blobs, material):
+    """A cloud from overlapping spheres: (x, y, z, r) each."""
+    out = []
+    for i, (x, y, z, r) in enumerate(blobs):
+        out.append(sphere(f"{prefix}{i}", r, material, loc=(x, y, z)))
+    return out
+
+
+@icon
+def floatisland():
+    """Sky Gardens: a floating island of grass on a rocky underside, a round tree and flowers on top."""
+    rock = lathe("rock", chaikin([(0, -1.05), (0.25, -0.98), (0.6, -0.62), (0.92, -0.3), (0.98, -0.22), (0, -0.22)], 2), gradient("isl", "#7a4fd0", "#b48cff", lo=-1.0, hi=-0.2, rough=0.55, coat=0.3))
+    smooth(rock, 50)
+    outline(rock, 0.03)
+    grass = lathe("grass", chaikin([(0, -0.24), (1.0, -0.24), (1.04, -0.16), (0.98, -0.08), (0, -0.07)], 2), candy("#4fe07a", rough=0.4, coat=0.5))
+    smooth(grass, 50)
+    outline(grass, 0.025)
+    trunk = cylinder("trunk", 0.07, 0.4, candy("#a0603a", rough=0.5, coat=0.3), loc=(-0.2, 0.1, 0.12), edge=0.02)
+    leaves = gradient("leaves", "#18b062", "#7ff07a", lo=-0.35, hi=0.35, rough=0.4, coat=0.6)
+    crown = [sphere("c0", 0.34, leaves, loc=(-0.2, 0.1, 0.55)), sphere("c1", 0.24, leaves, loc=(-0.44, 0.08, 0.42)), sphere("c2", 0.24, leaves, loc=(0.04, 0.06, 0.44))]
+    for c in crown:
+        outline(c, 0.02)
+    apples = [sphere(f"ap{i}", 0.045, candy("#ff4f6d", rough=0.3, coat=0.8), loc=loc) for i, loc in enumerate([(-0.3, -0.2, 0.6), (-0.05, -0.15, 0.4), (-0.48, -0.12, 0.36)])]
+    cols = ["#ff5fa2", "#ffd84d", "#c86bff", "#ff8a5c"]
+    flowers = []
+    for i, (x, y) in enumerate([(0.45, -0.35), (0.6, -0.05), (0.3, -0.55), (-0.55, -0.45), (0.75, -0.3)]):
+        flowers.append(cylinder(f"st{i}", 0.012, 0.12, candy("#18b062", rough=0.4, coat=0.4), loc=(x, y, -0.02), edge=0))
+        flowers.append(sphere(f"fl{i}", 0.055, candy(cols[i % 4], rough=0.3, coat=0.8), loc=(x, y, 0.05)))
+    drips = [sphere(f"dr{i}", r, candy("#3ee0d0", rough=0.15, coat=1.0), loc=loc) for i, (loc, r) in enumerate([((0.3, -0.3, -0.72), 0.05), ((-0.35, -0.2, -0.62), 0.035)])]
+    group([rock, grass, trunk, *crown, *apples, *flowers, *drips], rot=(0, 0, -16))
+
+
+@icon
+def cloudcastle():
+    """Cloud Nine: a little white-and-lilac castle sitting on a big soft cloud."""
+    cloud = candy("#ffffff", rough=0.45, coat=0.4)
+    blobs = puff("cl", [(0, 0, -0.62, 0.42), (-0.5, 0.05, -0.7, 0.32), (0.52, 0.0, -0.7, 0.34), (-0.86, 0.1, -0.78, 0.22), (0.88, 0.08, -0.8, 0.2), (0.2, -0.22, -0.74, 0.3), (-0.25, -0.2, -0.76, 0.28)], cloud)
+    for b in blobs:
+        outline(b, 0.022)
+    wall_m = gradient("ccw", "#c9b6ff", "#fff6ff", lo=-0.5, hi=0.6, rough=0.3, coat=0.8)
+    roof_m = candy("#8f63ff", rough=0.25, coat=0.9)
+    keep = tapered("keep", 0.26, 0.24, -0.45, 0.45, wall_m)
+    outline(keep, 0.022)
+    cone = tapered("cone", 0.32, 0.0, 0.45, 0.95, roof_m, segs=48)
+    outline(cone, 0.022)
+    parts = [keep, cone]
+    for side in (-1, 1):
+        cx = side * 0.46
+        t = lathe(f"t{side}", [(0, -0.5), (0.17, -0.5), (0.16, 0.05), (0, 0.05)], wall_m)
+        smooth(t, 30)
+        t.location = (cx, 0.05, 0)
+        c = lathe(f"c{side}", [(0, 0.05), (0.22, 0.05), (0, 0.4)], roof_m)
+        smooth(c, 30)
+        c.location = (cx, 0.05, 0)
+        outline(t, 0.02)
+        outline(c, 0.02)
+        parts += [t, c]
+    wall = box("wall", (0.9, 0.24, 0.4), wall_m, loc=(0, 0.1, -0.32), edge=0.04)
+    door = arch("door", 0.18, 0.28, 0.05, candy("#ff8ad8", rough=0.3, coat=0.8), (0, -0.26, -0.47), tilt=-1.2)
+    win = arch("win", 0.09, 0.14, 0.04, principled("ccglow", "#ffd84d", rough=0.2, coat=0.5, emit=0.8), (0, -0.25, 0.12), tilt=-1.2)
+    pole = cylinder("pole", 0.018, 0.3, silver(), loc=(0, 0, 1.05), edge=0)
+    flag = slab("flag", [(0, 0), (0.26, -0.07), (0, -0.15)], 0.04, candy("#ffd84d", rough=0.3, coat=0.8), edge=0.015, segs=3, round_corners=0.015)
+    flag.location = (0.015, 0, 1.19)
+    sparkle_m = principled("ccsp", "#ffe27a", rough=0.2, coat=0.6, emit=0.6)
+    sparkles = []
+    for i, (x, z, r) in enumerate([(-0.78, 0.35, 0.12), (0.8, 0.55, 0.09)]):
+        sp = slab(f"sp{i}", chaikin(star_points(4, r, r * 0.3), 1), 0.04, sparkle_m, edge=0.012, segs=2)
+        sp.location = (x, 0, z)
+        sparkles.append(sp)
+    group([*blobs, *parts, wall, door, win, pole, flag, *sparkles], rot=(0, 0, -14))
+
+
+@icon
+def starspire():
+    """Starlight Spire: a slender night-blue tower, windows lit, a glowing star on its point."""
+    ground = plinth("ground", 0.86, 0.62, "#3a3fa8")
+    wall = gradient("spw", "#1d2a8f", "#5a6cff", lo=-0.85, hi=0.55, rough=0.3, coat=0.8)
+    trim = candy("#ffd84d", rough=0.25, coat=0.8)
+    tower = tapered("tower", 0.36, 0.26, -0.86, 0.5, wall)
+    outline(tower, 0.025)
+    bands = [torus(f"band{i}", r, 0.03, trim, loc=(0, 0, z)) for i, (r, z) in enumerate([(0.345, -0.45), (0.3, 0.05), (0.265, 0.48)])]
+    roof = tapered("roof", 0.34, 0.0, 0.5, 1.12, gradient("spr", "#7a3fe0", "#c08bff", lo=0.5, hi=1.1, rough=0.25, coat=0.9), segs=48)
+    outline(roof, 0.025)
+    glow = principled("spglow", "#ffe27a", rough=0.2, coat=0.5, emit=1.4)
+    star = slab("star", star_points(5, 0.24, 0.11), 0.1, glow, edge=0.035, segs=5, round_corners=0.03)
+    star.location = (0, 0, 1.36)
+    outline(star, 0.02)
+    windows = [arch(f"w{i}", 0.1, 0.17, 0.05, principled("spwin", "#ffcf4d", rough=0.2, coat=0.5, emit=0.8), (0, -0.33 + i * 0.035, z), tilt=-4) for i, z in enumerate([-0.32, 0.12])]
+    door = arch("door", 0.18, 0.28, 0.05, candy("#140c4a", rough=0.4, coat=0.4), (0, -0.37, -0.86), tilt=-4)
+    sparkles = []
+    for i, (x, z, r) in enumerate([(-0.7, 0.9, 0.13), (0.68, 0.55, 0.1), (0.55, 1.25, 0.07), (-0.6, 0.25, 0.07)]):
+        sp = slab(f"sp{i}", chaikin(star_points(4, r, r * 0.3), 1), 0.04, glow, edge=0.012, segs=2)
+        sp.location = (x, 0, z)
+        sparkles.append(sp)
+    moon = slab("moon", chaikin([(math.cos(math.radians(a)) * 0.2, math.sin(math.radians(a)) * 0.2) for a in range(40, 330, 20)] + [(math.cos(math.radians(a)) * 0.13 + 0.08, math.sin(math.radians(a)) * 0.13) for a in range(320, 40, -20)], 1), 0.06, candy("#fff2b0", rough=0.3, coat=0.7), edge=0.02, segs=3)
+    moon.location = (-0.72, 0.1, 0.55)
+    group([ground, tower, *bands, roof, star, *windows, door, *sparkles], rot=(0, 0, -14))
+
+
+def snowy_mountain(name, r, h, low, high, loc, **kw):
+    """A smooth mountain with a wavy snow cap (as in the peak icon), coloured low to high."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r, radius2=0.04, depth=h)
+    m = from_bm(name, bm, gradient(name, low, high, lo=-h / 2, hi=h / 2, **kw))
+    m.location = (loc[0], loc[1], loc[2] + h / 2)
+    bevel(m, 0.06, 4, 30)
+    smooth(m, 50)
+    outline(m, 0.03)
+    snow_h = h * 0.34
+    cap_r = r * 0.34 + 0.03
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=cap_r, radius2=0.05, depth=snow_h)
+    slope = r / h
+    for v in bm.verts:
+        if v.co.z < 0:
+            a = math.atan2(v.co.y, v.co.x)
+            v.co.z -= 0.07 + 0.08 * math.sin(a * 7)
+            rad = slope * (snow_h / 2 - v.co.z) * 1.05 + 0.03
+            v.co.x, v.co.y = rad * math.cos(a), rad * math.sin(a)
+    sn = from_bm(name + "snow", bm, candy("#ffffff", rough=0.3, coat=0.7))
+    sn.location = (loc[0], loc[1], loc[2] + h - snow_h / 2 + 0.01)
+    bevel(sn, 0.04, 4, 30)
+    smooth(sn, 50)
+    return [m, sn]
+
+
+@icon
+def goldpeak():
+    """Golden Summit: three golden mountains with snowy caps, a flag on the top and coins at the foot."""
+    ground = plinth("ground", 1.04, 0.72, "#ffcf5a")
+    gk = dict(rough=0.2, metal=0.35, coat=0.9)
+    parts = [
+        *snowy_mountain("big", 0.78, 1.8, "#ff8a1f", "#ffe066", (0.0, 0.1, -0.86), **gk),
+        *snowy_mountain("left", 0.52, 1.1, "#ff9a2e", "#ffd84d", (-0.66, 0.22, -0.86), **gk),
+        *snowy_mountain("right", 0.56, 1.25, "#ff7a2e", "#ffcf4d", (0.66, 0.18, -0.86), **gk),
+    ]
+    pole = cylinder("pole", 0.022, 0.42, silver(), loc=(0.0, 0.1, 1.12), edge=0)
+    flag = slab("flag", [(0, 0), (0.34, -0.09), (0, -0.2)], 0.045, candy("#ff4f8b", rough=0.3, coat=0.8), edge=0.02, segs=3, round_corners=0.02)
+    flag.location = (0.02, 0.1, 1.32)
+    outline(flag, 0.018)
+    coins = []
+    for i, (x, y, z, rx) in enumerate([(0.42, -0.52, -0.8, 70), (0.62, -0.42, -0.79, 62), (-0.5, -0.52, -0.8, 75)]):
+        coins.append(cylinder(f"coin{i}", 0.12, 0.045, gold(), loc=(x, y, z), rot=(math.radians(rx), 0, math.radians(20 * i)), edge=0.012, segs=32))
+    group([ground, *parts, pole, flag, *coins], rot=(0, 0, -10))
+
+
 @icon
 def trophy():
     """A candy-gold cup with a white star, on a violet plinth."""

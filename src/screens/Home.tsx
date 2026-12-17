@@ -497,7 +497,7 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
   return (
     <button className="city-card" onClick={onCity}>
       <span className="city-skyline" aria-hidden="true" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
-        <Icon name={d.art} />
+        <Icon name={d.landmark} />
         {chestReady && <Icon name="chest-star" className="skyline-chest" />}
       </span>
       <span className="daily-text">

@@ -62,7 +62,10 @@ from the Shop or the out-of-lives sheet; the map pill and Play chips show ∞ an
 (`STAR_CHEST` = 20 map stars, `city.chests` opened) sits in the City header: it fills as stars land (the results
 screen shows the bar filling), wiggles gold when full, and pays 100–200 coins plus 30 minutes of unlimited lives on
 every other chest; the City tab gets a dot and Home's city card shows the chest while one is waiting. New icon:
-`chest-star`.
+`chest-star`. Each district has a Blender **landmark** (`DISTRICTS[].landmark`: sandcastle, brick house, garden gate,
+glass towers, neon shopfront, lighthouse, floating island, cloud castle, star spire, golden peaks) on its map banner,
+the level sheet, Home's city card and the district-unlocked card. Locked map levels show their number with a lock
+badge. A fall on the top floor says "So close"; a retry with no lives opens that level's sheet.
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
@@ -88,7 +91,7 @@ the column larger, with 13" iPad store screenshots in `docs/screenshots/ipad/`; 
 before the phone's one-time notification prompt; a rendered sun and moon in the play sky; soft UI blips on buttons.
 
 Round before (graphics and store polish): every emoji in the interface replaced by a Blender-rendered icon set
-(`art/`, see `art/README.md`; 68 icons, re-render with `python art/build.py`), app icon, launch screen and Play
+(`art/`, see `art/README.md`; 78 icons, re-render with `python art/build.py`), app icon, launch screen and Play
 feature graphic rendered in Blender (`art/store.py`), store screenshots with 3D props; flying coins and counters
 that roll up on payouts; tab switches that cross-fade (View Transitions); settings moved into a sheet behind the
 Profile gear (name, sound, vibration, reminders, hard mode, transfer, how to play, Restore purchases, privacy,

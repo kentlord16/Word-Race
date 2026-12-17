@@ -152,7 +152,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
       zones.push({ n, wash: d.wash, nodes });
       nodes.push(
         <li key={`d${n}`} className="district" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
-          <Icon name={d.art} className="district-icon" /> {d.name}
+          <Icon name={d.landmark} className="district-icon" /> {d.name}
           <small>
             Levels {n}–{n + LEVELS_PER_DISTRICT - 1}
           </small>
@@ -321,7 +321,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
     >
       <div className="pause-card level-card-sheet" ref={card}>
         <p className="eyebrow">
-          <Icon name={d.art} /> {d.name}
+          <Icon name={d.landmark} /> {d.name}
         </p>
         <h2 id="level-title">Level {n}</h2>
         {level.boss && (
