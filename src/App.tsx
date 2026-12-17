@@ -728,7 +728,10 @@ export function App() {
         onAgain={() =>
           betweenGames(result, () =>
             result.level
-              ? void startLevel(scoreOf(result).solved >= goalOf(result) ? Math.min(LEVEL_COUNT, result.level + 1) : result.level)
+              ? scoreOf(result).solved >= goalOf(result)
+                ? // Cleared: back to the map, where the next level unlocks and its sheet opens.
+                  setScreen({ name: 'city', open: Math.min(LEVEL_COUNT, result.level + 1) })
+                : void startLevel(result.level)
               : start(result.kind, againMinutes),
           )
         }

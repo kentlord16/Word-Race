@@ -127,7 +127,6 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
   const unlocked = unlockedLevel(saved.city.stars);
   const last = Math.min(LEVEL_COUNT, unlocked + 12);
   const totalStars = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
-  const [open, setOpen] = useState<number | null>(openLevel ?? null);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     current.current?.scrollIntoView({ block: 'center' });
@@ -135,6 +134,14 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
   // A newly unlocked level: you hop up from the level you cleared and its lock pops off.
   // Decided once, so the animation plays through after it's marked as shown.
   const [fresh] = useState(() => unlocked > 1 && unlocked > (saved.city.shown ?? unlocked) && !!saved.city.stars[unlocked - 1]);
+  // A level asked for on arrival opens its sheet: straight away, or once the unlock has played.
+  const [open, setOpen] = useState<number | null>(fresh ? null : (openLevel ?? null));
+  useEffect(() => {
+    if (!fresh || openLevel === undefined) return;
+    const t = setTimeout(() => setOpen(openLevel), 1700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     // Saves from before the map remembered this start counting from here.
     if (saved.city.shown === undefined) onShown(unlocked);
