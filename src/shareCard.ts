@@ -257,7 +257,7 @@ export async function shareCard(
     if (icon) drawArt(ctx, flame, W / 2 - width / 2 + icon / 2 - 6, 1216, icon);
     text(ctx, footer, W / 2 + icon / 2, 1220, 40, '#ffffff', 600);
   }
-  const ask = !tower ? 'Same words, same clock. Beat me!' : endless ? 'How high can you go?' : result.level ? 'Can you beat it?' : result.daily ? 'Same words. Can you reach the top?' : 'Same words. Can you climb higher?';
+  const ask = !tower ? 'Same words, same clock. Beat me!' : endless ? 'Same words. How high can you go?' : result.level ? 'Can you beat it?' : result.daily ? 'Same words. Can you reach the top?' : 'Same words. Can you climb higher?';
   text(ctx, ask, W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
