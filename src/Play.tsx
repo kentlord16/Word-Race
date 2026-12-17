@@ -845,6 +845,8 @@ export function Play(props: Props) {
 
       {coaching && (
         <div className="coach" role="note" aria-live="polite">
+          <Icon name={guesses.length >= 2 ? 'buddy-cheer' : 'buddy'} className="coach-buddy" key={Math.min(guesses.length, 2)} />
+          <span className="coach-text">
           {guesses.length === 0 ? (
             <>
               <b>Guess the {answer.length}-letter word.</b> Type any word and press <span className="coach-go">GO</span>.
@@ -859,6 +861,7 @@ export function Play(props: Props) {
               {tower && goal ? `Solve it to build floor 1 — ${goal} floors to the top!` : 'Solve it and the next word drops straight in.'}
             </>
           )}
+          </span>
         </div>
       )}
 

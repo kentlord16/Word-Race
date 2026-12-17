@@ -446,7 +446,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
         ) : (
           <>
             <p className="out-of-lives">
-              Out of lives — next in <b>{mmss(nextAt - now)}</b>
+              <Icon name="buddy-sad" size="2.1em" /> Out of lives — next in <b>{mmss(nextAt - now)}</b>
             </p>
             {onAdLife && (
               <button className="btn primary" onClick={onAdLife} autoFocus>

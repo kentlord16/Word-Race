@@ -563,7 +563,10 @@ export function TowerView({ boards, goal, lengths, palette }: { boards: Board[];
         ))
         .reverse()}
       {!goal && floors.length > shown.length && <p className="more">+ {unit('tower', floors.length - shown.length)} below</p>}
-      <span className="ground" aria-hidden="true" />
+      <span className="ground" aria-hidden="true">
+        {/* Brix the builder stands by the tower: cheering at the top, glum if it fell. */}
+        <Icon name={topped ? 'buddy-cheer' : fellOn ? 'buddy-sad' : 'buddy'} className={`ground-buddy${topped ? ' cheer' : ''}`} />
+      </span>
     </section>
   );
 }

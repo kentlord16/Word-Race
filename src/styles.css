@@ -3298,6 +3298,39 @@ button {
   background-image: url('./art/pine.webp');
 }
 
+/* Brix takes the pine's spot. */
+.ground:has(.ground-buddy)::after {
+  display: none;
+}
+
+.ground .ground-buddy {
+  position: absolute;
+  right: -0.2rem;
+  bottom: 0.45rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  transform-origin: 50% 100%;
+  animation: buddy-hop 0.55s 1s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.ground .ground-buddy.cheer {
+  animation:
+    buddy-hop 0.55s 1s cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    buddy-bounce 0.9s 1.6s ease-in-out 4;
+}
+
+@keyframes buddy-bounce {
+  30% {
+    transform: translateY(-0.45rem) scale(1.02, 0.98);
+  }
+  55% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  75% {
+    transform: none;
+  }
+}
+
 /* A real flip: white on the way up, its colour on the way down. */
 @keyframes flip-hit {
   0% {
@@ -4644,13 +4677,11 @@ button.coin-pill {
 .coach {
   --tile: 1.5rem;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.3rem 0.4rem;
+  gap: 0.5rem;
   width: calc(100% - 1rem);
   margin: 0.4rem 0.5rem 0;
-  padding: 0.55rem 0.8rem;
+  padding: 0.45rem 0.8rem 0.45rem 0.5rem;
   border-radius: 0.9rem;
   background: var(--sun);
   color: var(--ink);
@@ -4658,6 +4689,31 @@ button.coin-pill {
   text-align: center;
   box-shadow: 0 4px 0 #d9a900;
   animation: toast-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.coach-text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.4rem;
+}
+
+/* Brix, the builder, pops in beside each tip. */
+.coach .coach-buddy {
+  flex: none;
+  width: 2.7rem;
+  height: 2.7rem;
+  margin-block: -0.35rem;
+  animation: buddy-hop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes buddy-hop {
+  from {
+    transform: translateY(0.6rem) scale(0.6);
+    opacity: 0;
+  }
 }
 
 .coach .tile {

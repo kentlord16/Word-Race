@@ -1198,6 +1198,98 @@ def balloon():
     group([env, *gores, basket, *ropes], rot=(0, 0, -10))
 
 
+def buddy_model(mood):
+    """Brix, the tower's builder: a letter tile with a face, a hard hat and stubby arms.
+
+    mood: "wave" (hi there), "cheer" (both arms up, happy squint) or "sad" (droopy, sweat drop).
+    """
+    obs = []
+    body = box("body", (1.3, 0.95, 1.22), gradient("bodym", "#12c995", "#4ff0c4", lo=-0.61, hi=0.61, rough=0.22, coat=0.9), edge=0.28, segs=8)
+    outline(body, 0.035)
+    obs.append(body)
+    # A lighter face plate, like a tile's top.
+    plate = box("plate", (1.06, 0.1, 0.98), candy("#8ff7da", rough=0.25, coat=0.8), loc=(0, -0.44, 0.0), edge=0.045, segs=6)
+    obs.append(plate)
+    ink = candy("#24163f", rough=0.2, coat=0.9)
+    white = principled("eyeshine", "#ffffff", rough=0.2, coat=0.5, emit=0.6)
+    fy = -0.51
+    if mood == "cheer":
+        # Happy squint: little upside-down arcs.
+        for x in (-0.25, 0.25):
+            obs.append(torus(f"eye{x}", 0.11, 0.035, ink, loc=(x, fy - 0.01, 0.1), rot=(math.radians(90), 0, 0), arc=math.pi))
+    else:
+        dz = 0.08 if mood == "wave" else 0.03
+        for x in (-0.25, 0.25):
+            e = sphere(f"eye{x}", 0.115, ink, loc=(x, fy, dz), scale=(1, 0.45, 1.25))
+            obs.append(e)
+            obs.append(sphere(f"shine{x}", 0.04, white, loc=(x + 0.035, fy - 0.06, dz + 0.06), scale=(1, 0.5, 1)))
+        if mood == "sad":
+            for x in (-0.25, 0.25):
+                brow = cylinder(f"brow{x}", 0.022, 0.17, ink, loc=(x, fy - 0.01, 0.26), rot=(0, math.radians(90 + (-24 if x < 0 else 24)), 0), edge=0.01, segs=16)
+                obs.append(brow)
+    for x in (-0.38, 0.38):
+        obs.append(sphere(f"cheek{x}", 0.09, candy("#ff7ab6", rough=0.4, coat=0.3), loc=(x, fy + 0.02, -0.13), scale=(1, 0.3, 0.6)))
+    if mood == "sad":
+        obs.append(torus("mouth", 0.09, 0.028, ink, loc=(0, fy - 0.01, -0.26), rot=(math.radians(90), 0, 0), arc=math.pi))
+        drop = lathe("drop", chaikin([(0, 0.16), (0.03, 0.1), (0.075, 0.02), (0.07, -0.04), (0.035, -0.075), (0, -0.08)], 2), candy("#7fd4ff", rough=0.1, coat=1.0))
+        drop.location = (0.56, fy + 0.05, 0.42)
+        smooth(drop, 60)
+        obs.append(drop)
+    elif mood == "cheer":
+        mouth = lathe("mouth", chaikin([(0, 0.0), (0.16, 0.0), (0.13, -0.08), (0.06, -0.13), (0, -0.14)], 2), candy("#c42f74", rough=0.3, coat=0.6))
+        mouth.scale = (1, 0.25, 1)
+        mouth.location = (0, fy + 0.02, -0.14)
+        obs.append(mouth)
+    else:
+        obs.append(torus("mouth", 0.1, 0.028, ink, loc=(0, fy - 0.01, -0.08), rot=(math.radians(-90), 0, 0), arc=math.pi))
+    # Hard hat: a yellow dome with a brim and a ridge.
+    hatm = gradient("hatm", "#ffb21e", "#ffe36b", lo=0.0, hi=0.42, rough=0.2, coat=1.0)
+    dome = lathe("dome", chaikin([(0, 0.42), (0.3, 0.38), (0.48, 0.2), (0.52, 0.0), (0, 0.0)], 2), hatm)
+    smooth(dome, 60)
+    brim = cylinder("brim", 0.66, 0.07, candy("#ffc935", rough=0.2, coat=1.0), loc=(0, -0.06, 0.0), edge=0.03)
+    brim.scale = (1, 1.02, 1)
+    ridge = torus("ridge", 0.5, 0.045, candy("#ff8a3d", rough=0.25, coat=1.0), loc=(0, 0, 0.09))
+    knob = sphere("knob", 0.1, candy("#ffc935", rough=0.2, coat=1.0), loc=(0, 0, 0.41), scale=(1, 1, 0.7))
+    hat = group([dome, brim, ridge, knob], rot=(0, -6 if mood != "sad" else 4, 0), loc=(0.04, 0.02, 0.69))
+    for o in (dome, brim, ridge):
+        outline(o, 0.03)
+    obs.append(hat)
+    # Arms: round-ended stubs; angles per mood (degrees from hanging straight down).
+    arm_m = candy("#12c995", rough=0.22, coat=0.9)
+    angles = {"wave": (-25, 150), "cheer": (-145, 145), "sad": (-12, 12)}[mood]
+    for side, ang in zip((-1, 1), angles):
+        a = math.radians(ang)
+        cx, cz = side * 0.66, -0.1
+        L = 0.42
+        ex, ez = cx + side * abs(math.sin(a)) * L * 0.5, cz - math.cos(a) * L * 0.5
+        arm = cylinder(f"arm{side}", 0.1, L, arm_m, loc=(ex, -0.02, ez), rot=(0, -side * abs(a) if True else 0, 0), edge=0.045, segs=32)
+        outline(arm, 0.03)
+        hx, hz = cx + side * abs(math.sin(a)) * L, cz - math.cos(a) * L
+        hand = sphere(f"hand{side}", 0.13, arm_m, loc=(hx, -0.02, hz))
+        outline(hand, 0.03)
+        obs += [arm, hand]
+    for x in (-0.3, 0.3):
+        foot = sphere(f"foot{x}", 0.18, candy("#7d5ae0", rough=0.3, coat=0.8), loc=(x, -0.06, -0.66), scale=(1.1, 1.3, 0.6))
+        outline(foot, 0.03)
+        obs.append(foot)
+    return obs
+
+
+@icon
+def buddy():
+    group(buddy_model("wave"), rot=(-4, 0, -12))
+
+
+@icon
+def buddy_cheer():
+    group(buddy_model("cheer"), rot=(-4, 0, 8))
+
+
+@icon
+def buddy_sad():
+    group(buddy_model("sad"), rot=(-4, 0, -6))
+
+
 @icon
 def trophy():
     """A candy-gold cup with a white star, on a violet plinth."""
