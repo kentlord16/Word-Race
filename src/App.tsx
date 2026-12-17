@@ -711,7 +711,8 @@ export function App() {
         onSaveStreak={() => (saveOffer ? saveStreak(result.daily!, saveOffer.via, lostStreak) : Promise.resolve(false))}
         bestStreak={bestStreakOf(saved.history)}
         shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
-        againLives={result.level ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
+        // A retry spends a life right away; Next level goes to the map first, so its sheet shows the cost.
+        againLives={result.level && scoreOf(result).solved < goalOf(result) ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
         againLabel={
           result.level
             ? scoreOf(result).solved >= goalOf(result)

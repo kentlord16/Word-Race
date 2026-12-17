@@ -66,7 +66,7 @@ export interface DoneProps {
   /** A shield saved the streak when this daily tower fell. */
   shielded: boolean;
   againLabel: string;
-  /** Lives the again button spends (Tower City levels): one, or none while unlimited lives run. */
+  /** Lives the again button spends (a Tower City retry): one, or none while unlimited lives run. */
   againLives?: 1 | '∞';
   /** Tower City hot streak after this level, and the streak this level lost (0 if none). */
   hot?: { streak: number; lost: number };
