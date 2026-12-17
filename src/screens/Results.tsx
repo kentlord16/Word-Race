@@ -23,7 +23,7 @@ import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
 import { bookPrize, lastBookPage, nextBookPage } from '../book';
-import { type CoinGain, type StreakSaveOffer } from '../rewards';
+import { type CoinGain, type StreakPrize, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
 import { type EventState } from '../events';
@@ -37,6 +37,8 @@ export interface DoneProps {
   /** Words this game added to the word book, and how many it holds now. */
   fresh?: string[];
   bookSize?: number;
+  /** A daily streak milestone this climb reached, and what it paid. */
+  streakPrize?: StreakPrize;
   /** Word book prize pages this game reached. */
   bookPages?: number[];
   challenge: Challenge | null;
@@ -267,6 +269,7 @@ export function Done(props: DoneProps) {
                 : 'Reach the top tomorrow to start a streak.'}
         </p>
       )}
+      {props.streakPrize && <StreakPrizeLine prize={props.streakPrize} />}
       {dailyTower && props.streakSave && !props.shielded && (
         <StreakSaveCard
           offer={props.streakSave}
@@ -403,6 +406,25 @@ export function JarLine({ before, after }: { before: number; after: number }) {
         {nowReady ? ' — ready to open in the Shop!' : after >= JAR.max ? ' — it’s full' : ''}
       </span>
       <b>{after.toLocaleString()}</b>
+    </p>
+  );
+}
+
+/** A streak milestone: the daily habit pays off. */
+function StreakPrizeLine({ prize }: { prize: StreakPrize }) {
+  return (
+    <p className="jar-line streak-prize ready">
+      <Icon name="flame" />
+      <span>
+        {prize.days}-day streak prize! <em>+{prize.coins} coins</em>
+        {prize.shields > 0 && (
+          <>
+            {' '}
+            and {prize.shields === 1 ? 'a streak shield' : `${prize.shields} streak shields`}
+          </>
+        )}
+      </span>
+      {prize.shields > 0 && <Icon name="shield" />}
     </p>
   );
 }

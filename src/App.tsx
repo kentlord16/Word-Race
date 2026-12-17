@@ -37,6 +37,8 @@ import {
   openMystery,
   type StreakSaveOffer,
   streakSaveOffer,
+  type StreakPrize,
+  streakPrizeFor,
   WELCOME_BACK_COINS,
 } from './rewards';
 import {
@@ -107,7 +109,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -552,10 +554,17 @@ export function App() {
     const fromLevel = levelOf(saved.xp).level;
     const toLevel = levelOf(next.xp).level;
     const reached = Array.from({ length: toLevel - fromLevel }, (_, i) => fromLevel + 1 + i);
-    const allCoins = withExtras(coins, reached, badges.length);
-    setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
+    // A daily streak reaching a milestone pays a prize (a shield that won't fit pays its price instead).
+    const streakNow = dailyTower && score.solved >= DAILY_FLOORS ? streakOf(next.history, result.daily!) : 0;
+    const prize = streakNow ? streakPrizeFor(streakNow) : null;
+    const shieldsIn = prize ? Math.min(prize.shields, Math.max(0, MAX_SHIELDS - withBadges.shields)) : 0;
+    const prizeCoins = prize ? prize.coins + (prize.shields - shieldsIn) * SHIELD_PRICE : 0;
+    const extras = withExtras(coins, reached, badges.length);
+    const allCoins = prize ? { total: extras.total + prizeCoins, parts: [...extras.parts, { label: `${prize.days}-day streak`, coins: prizeCoins }] } : extras;
+    if (prize) track('streak_prize', { days: prize.days });
+    setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total, shields: withBadges.shields + shieldsIn });
     if (!(result.kind === 'tower' && score.solved < goalOf(result)) || newBest) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, fresh: added.fresh, bookSize: Object.keys(added.book).length, bookPages, ...(levelN && {
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, fresh: added.fresh, bookSize: Object.keys(added.book).length, bookPages, ...(prize && { streakPrize: { days: prize.days, coins: prizeCoins, shields: shieldsIn } }), ...(levelN && {
         hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake },
         chest: { before: starTotal(saved.city.stars), after: starTotal(next.city.stars), opened: saved.city.chests ?? 0 },
       }) });

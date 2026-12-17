@@ -114,3 +114,17 @@ describe('saving a fallen streak', () => {
     expect(streakSaveOffer({ ...base, lost: 0 })).toBeNull();
   });
 });
+
+describe('streak prizes', () => {
+  it('pays at each milestone, and every 100 days after a year', async () => {
+    const { streakPrizeFor, nextStreakPrize } = await import('./rewards');
+    expect(streakPrizeFor(2)).toBeNull();
+    expect(streakPrizeFor(3)).toEqual({ days: 3, coins: 50, shields: 0 });
+    expect(streakPrizeFor(7)?.shields).toBe(1);
+    expect(streakPrizeFor(400)).toEqual({ days: 400, coins: 750, shields: 2 });
+    expect(streakPrizeFor(450)).toBeNull();
+    expect(nextStreakPrize(0).days).toBe(3);
+    expect(nextStreakPrize(30).days).toBe(50);
+    expect(nextStreakPrize(365).days).toBe(400);
+  });
+});

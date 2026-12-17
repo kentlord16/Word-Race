@@ -24,7 +24,7 @@ import { levelOf } from '../levels';
 import { type Gift, type GiftCheck } from '../gifts';
 import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
-import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor } from '../rewards';
+import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor, streakPrizeFor } from '../rewards';
 import { type DailyTower, type Saved, bestKey } from '../store';
 import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow, starChest, starTotal, unlimitedLives } from '../campaign';
 import { mmss, unlockedLevel, useNow } from './City';
@@ -661,11 +661,18 @@ export function StreakTarget({ today, history }: { today: number; history: Recor
   const doneToday = !!history[today]?.top;
   if (history[today] && !doneToday) return null;
   const { target, day } = nextStreakTarget(streak, today, doneToday);
+  const prize = streakPrizeFor(target);
   const date = dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   return (
     <p className="streak-target">
       <Icon name="medal" /> Hit a <b>{target}-day streak</b> by {date}
-      {streak > 0 && <small> · {target - streak} to go</small>}
+      {prize && (
+        <span className="streak-target-prize" role="img" aria-label={`, prize ${prize.coins} coins${prize.shields ? ' and a shield' : ''}`}>
+          <Icon name="coin" />
+          {prize.coins}
+          {prize.shields > 0 && <Icon name="shield" />}
+        </span>
+      )}
     </p>
   );
 }

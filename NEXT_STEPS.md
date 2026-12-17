@@ -95,6 +95,9 @@ one; a toast marks each new tier and passing your best
 (`best.climb`). One continue per climb like other towers; saved mid-climb in `Saved.climb`. Two badges (Cloud
 Climber 14, Skyscraper 35). Challenge links carry it (`t=climb`, `Challenge.endless`): the friend climbs the same
 floors with your height marked on the meter and a "You passed Sam!" toast. Leaderboards for best height want accounts.
+**Streak prizes**: the daily tower streak pays at 3, 7, 14, 30, 50, 100 and 365 days (then every 100):
+coins, and from 7 days a streak shield (`streakPrizeFor` in `rewards.ts`; a shield that won't fit pays its
+price). The daily card shows the next milestone's prize; results show a prize line.
 **Music** (`src/music.ts`): a soft procedural bed (F-major chords, bass, a kalimba melody on a pentatonic random
 walk, reverb), about 10 dB under the sound effects; on by default, its own toggle in Settings, silent while
 Sound is off, during ads (`withoutMusic`) and while the app is hidden. Starts on the first tap (browser rule).

@@ -187,14 +187,14 @@ export function runOfDays(history: Record<number, unknown>): number {
   return best;
 }
 
-const STREAK_TARGETS = [3, 7, 14, 30, 50, 100, 365];
+export const STREAK_TARGETS = [3, 7, 14, 30, 50, 100, 365];
 
 /**
  * The next streak milestone and the day you'd hit it by reaching the top every
  * day from now. `doneToday` is whether today's tower already counts.
  */
 export function nextStreakTarget(streak: number, today: number, doneToday: boolean): { target: number; day: number } {
-  const target = STREAK_TARGETS.find((t) => t > streak) ?? streak + 100;
+  const target = STREAK_TARGETS.find((t) => t > streak) ?? (Math.floor(streak / 100) + 1) * 100;
   const toGo = target - streak;
   return { target, day: today + toGo - (doneToday ? 0 : 1) };
 }

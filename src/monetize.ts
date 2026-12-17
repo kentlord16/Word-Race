@@ -13,6 +13,7 @@ export type Event =
   | 'star_chest'
   | 'book_page'
   | 'get_app'
+  | 'streak_prize'
   | 'level_clear'
   | 'level_fail'
   | 'ad_offer'

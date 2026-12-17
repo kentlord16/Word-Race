@@ -7823,7 +7823,7 @@ button.coin-pill {
   font-weight: 600;
 }
 
-.book-line em {
+.jar-line em {
   color: var(--sun);
   font-style: normal;
   font-weight: 700;
@@ -8390,3 +8390,29 @@ button.coin-pill {
   }
 }
 
+
+/* The next streak milestone's prize, on the daily tower card. */
+.streak-target-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  background: rgba(255, 216, 77, 0.16);
+  color: var(--sun);
+  font-size: 0.85rem;
+  font-weight: 700;
+  vertical-align: 0.05em;
+  white-space: nowrap;
+}
+
+.streak-target-prize .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.streak-prize .icon:last-child {
+  width: 1.6rem;
+  height: 1.6rem;
+}

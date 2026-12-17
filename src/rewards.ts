@@ -53,6 +53,39 @@ export function coinsForGame(result: Result, wonChallenge: boolean): CoinGain {
   return { total: parts.reduce((n, p) => n + p.coins, 0), parts };
 }
 
+// --- Streak milestones: the daily tower streak pays out as it grows. ---
+
+export interface StreakPrize {
+  days: number;
+  coins: number;
+  shields: number;
+}
+
+const STREAK_PRIZES: [days: number, coins: number, shields: number][] = [
+  [3, 50, 0],
+  [7, 100, 1],
+  [14, 150, 1],
+  [30, 300, 1],
+  [50, 400, 1],
+  [100, 750, 2],
+  [365, 2000, 2],
+];
+
+/** The prize for a streak that has just reached `days`, if that's a milestone (every 100 days past a year). */
+export function streakPrizeFor(days: number): StreakPrize | null {
+  const hit = STREAK_PRIZES.find(([d]) => d === days);
+  if (hit) return { days, coins: hit[1], shields: hit[2] };
+  return days > 365 && days % 100 === 0 ? { days, coins: 750, shields: 2 } : null;
+}
+
+/** The next milestone after a streak of `days`, and its prize. */
+export function nextStreakPrize(days: number): StreakPrize {
+  for (let d = days + 1; ; d++) {
+    const prize = streakPrizeFor(d);
+    if (prize) return prize;
+  }
+}
+
 /** Coins for each full tier (7 floors) of a Sky Climb. */
 export const TIER_COINS = 25;
 
