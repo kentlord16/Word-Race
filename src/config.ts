@@ -28,3 +28,9 @@ export const SITE_URL = 'https://kentlord16.github.io/Word-Race/';
  * Android finds the Play listing by itself.
  */
 export const APP_STORE_ID = '';
+
+/**
+ * The Android package name once the game is live on Google Play (the applicationId, e.g. app.wordtower).
+ * With it (and APP_STORE_ID for iPhones), players on the web version see a "Get the app" card on Home.
+ */
+export const PLAY_STORE_ID = '';

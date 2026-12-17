@@ -11,6 +11,7 @@ export type Event =
   | 'level_start'
   | 'star_chest'
   | 'book_page'
+  | 'get_app'
   | 'level_clear'
   | 'level_fail'
   | 'ad_offer'

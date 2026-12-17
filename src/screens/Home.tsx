@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { armOf } from '../experiments';
+import { GetAppCard } from './GetApp';
 import {
   type Challenge,
   DAILY_FLOORS,
@@ -141,6 +142,8 @@ export function Home(props: HomeProps) {
       </div>
 
       <Logo />
+
+      <GetAppCard games={saved.games} today={today} />
 
       {saved.welcomeGift > 0 && (
         <section className="welcome card">

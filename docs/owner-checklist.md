@@ -22,17 +22,21 @@ These need accounts in your name; everything in code is ready to switch on.
    give back `remove_ads`/`starter_pack`, and `clubExpiry()` sets `clubUntil` from the subscription's expiry.
 4. **Privacy policy and terms:** fill the placeholders in `public/privacy.html` and `public/terms.html`; they're served
    at `<site>/privacy.html` and `<site>/terms.html`.
-5. **Ratings:** the app asks for a store rating after a big win (topping the daily tower, a 3-star level, a won
+5. **Store ids in `src/config.ts`:** once listed, set `APP_STORE_ID` (the digits in the App Store URL) and
+   `PLAY_STORE_ID` (the Android package name). Besides the iOS rating link below, they switch on a "Better in
+   the app" card on Home for phone players of the web version (where challenge links land), pointing to the
+   right store and to the progress transfer.
+6. **Ratings:** the app asks for a store rating after a big win (topping the daily tower, a 3-star level, a won
    challenge or a new best) for players with 10+ games on 3+ days — at most 3 times, 120 days apart. Once the App
    Store listing exists, put its Apple ID in `APP_STORE_ID` (`src/config.ts`) to show "Rate Word Tower" in Settings
    on iOS too (Android shows it already).
-6. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
-7. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
+7. **Store listing:** `docs/store-listing.md` has the copy, keywords, rating notes and screenshot list.
+8. **Links that open the app:** challenge and gift links point at the web game (`SITE_URL` in `src/config.ts`), so
    until this is done a friend who has the app collects a gifted life in their *browser's* save, not the app's.
    To have them open the installed app instead, move the site to its own domain and set up Universal Links
    (`apple-app-site-association`) and Android App Links (`assetlinks.json`) there, then handle
    `App.addListener('appUrlOpen')` in `src/native.ts` by setting `location.hash` from the URL.
-8. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
+9. **Optional services:** Firebase (Analytics via `addAnalyticsSink` — see `docs/analytics.md` for the events and a
    soft-launch plan — and Crashlytics), and later Auth + Firestore for
    accounts/leaderboards.
 
