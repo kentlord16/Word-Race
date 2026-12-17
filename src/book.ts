@@ -30,3 +30,31 @@ export function bookWords(book: Book, length?: number): string[] {
     .filter((w) => !length || w.length === length)
     .sort((a, b) => book[b] - book[a] || a.localeCompare(b));
 }
+
+// --- Milestones: filling the book pays out, a little more each page. ---
+
+const PAGES = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000];
+
+/** The book sizes that pay a prize, in order, up to and including `upTo` (every 500 past 1,000). */
+function pagesUpTo(upTo: number): number[] {
+  const out = PAGES.filter((m) => m <= upTo);
+  for (let m = 1500; m <= upTo; m += 500) out.push(m);
+  return out;
+}
+
+/** The next book size that pays, after `size` words. */
+export function nextBookPage(size: number): number {
+  return PAGES.find((m) => m > size) ?? (Math.floor(size / 500) + 1) * 500;
+}
+
+/** The last book size that paid, at or below `size` (0 before the first). */
+export function lastBookPage(size: number): number {
+  const pages = pagesUpTo(size);
+  return pages.length ? pages[pages.length - 1] : 0;
+}
+
+/** Coins for filling the book to `page` words. */
+export const bookPrize = (page: number) => (page <= 10 ? 20 : page <= 25 ? 30 : page <= 50 ? 50 : page <= 100 ? 75 : page <= 200 ? 100 : page <= 500 ? 150 : 250);
+
+/** The prize pages passed going from `before` to `after` words. */
+export const pagesCrossed = (before: number, after: number) => pagesUpTo(after).filter((m) => m > before);

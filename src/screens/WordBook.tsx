@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { type Book, bookWords, countsByLength } from '../book';
+import { type Book, bookPrize, bookWords, countsByLength, lastBookPage, nextBookPage } from '../book';
 import { dailyNumber } from '../game';
 import { preloadMeanings } from '../meanings';
 import { useFocusTrap } from '../useFocusTrap';
@@ -14,6 +14,8 @@ export function WordBookCard({ book }: { book: Book }) {
   const [open, setOpen] = useState(false);
   const total = Object.keys(book).length;
   const newest = bookWords(book).slice(0, 3);
+  const next = nextBookPage(total);
+  const from = lastBookPage(total);
   return (
     <>
       <button className="word-book-card" onClick={() => setOpen(true)} onPointerEnter={preloadMeanings} onFocus={preloadMeanings} aria-haspopup="dialog">
@@ -28,6 +30,15 @@ export function WordBookCard({ book }: { book: Book }) {
               ))}
             </span>
           )}
+          <span className="word-book-prize">
+            <span className="word-book-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${(total - from) / (next - from)})` }} />
+            </span>
+            <small>
+              {(next - total).toLocaleString()} more to {next.toLocaleString()} words · <Icon name="coin" /> {bookPrize(next)}
+              <span className="sr-only"> coins</span>
+            </small>
+          </span>
         </span>
         <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 5l7 7-7 7" />

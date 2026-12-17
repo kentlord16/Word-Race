@@ -10,6 +10,7 @@ export type Event =
   | 'game_end'
   | 'level_start'
   | 'star_chest'
+  | 'book_page'
   | 'level_clear'
   | 'level_fail'
   | 'ad_offer'

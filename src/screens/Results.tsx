@@ -22,6 +22,7 @@ import { shareCard } from '../shareCard';
 import { type TowerStyle } from '../towerStyles';
 import { shareBase, shareLink } from '../native';
 import { JAR } from '../monetize';
+import { bookPrize, lastBookPage, nextBookPage } from '../book';
 import { type CoinGain, type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
@@ -36,6 +37,8 @@ export interface DoneProps {
   /** Words this game added to the word book, and how many it holds now. */
   fresh?: string[];
   bookSize?: number;
+  /** Word book prize pages this game reached. */
+  bookPages?: number[];
   challenge: Challenge | null;
   newBest: boolean;
   best?: Score;
@@ -315,7 +318,7 @@ export function Done(props: DoneProps) {
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
       {props.jar && <JarLine {...props.jar} />}
-      {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} />}
+      {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
       {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
       {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
@@ -404,15 +407,28 @@ export function JarLine({ before, after }: { before: number; after: number }) {
   );
 }
 
-/** New words for the word book: collecting is half the fun. */
-export function BookLine({ fresh, size }: { fresh: string[]; size: number }) {
+/** New words for the word book: collecting is half the fun, and every page of it pays. */
+export function BookLine({ fresh, size, pages = [] }: { fresh: string[]; size: number; pages?: number[] }) {
+  const page = pages[pages.length - 1];
+  const next = nextBookPage(size);
+  const from = lastBookPage(size);
   return (
-    <p className="jar-line book-line">
+    <p className={`jar-line book-line${page ? ' ready' : ''}`} style={{ '--fill': (size - from) / (next - from) } as CSSProperties}>
       <Icon name="books" />
       <span>
-        +{fresh.length} new {fresh.length === 1 ? 'word' : 'words'} in your word book
+        +{fresh.length} new {fresh.length === 1 ? 'word' : 'words'}
+        {page ? (
+          <>
+            {' '}— word book hit {page.toLocaleString()}! <em>+{pages.reduce((n, m) => n + bookPrize(m), 0)} coins</em>
+          </>
+        ) : (
+          ' in your word book'
+        )}
       </span>
-      <b>{size.toLocaleString()}</b>
+      <b aria-label={`${size} of ${next} words to the next prize`}>
+        {size.toLocaleString()}
+        <small>/{next.toLocaleString()}</small>
+      </b>
     </p>
   );
 }

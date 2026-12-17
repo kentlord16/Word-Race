@@ -84,7 +84,9 @@ Re-run it after changing the answer lists. Licenses for WordNet, SCOWL and the g
 **Word book**: every solved word is kept with the day it was first solved (`Saved.book`, `src/book.ts`); results
 say "+N new words in your word book", and Profile → Word book lists them newest first with meanings, filtered by
 length (`screens/WordBook.tsx`). Tapping a floor of the results tower shows that word's meaning underneath. The
-book starts empty for existing players (words weren't kept before). Ideas: collection badges, "word of the day".
+book starts empty for existing players (words weren't kept before). Every "page" of the book pays coins
+(10, 25, 50, 100 … 1,000, then every 500: `pagesCrossed`/`bookPrize`); the results line and the Profile card show
+progress to the next prize. Ideas: collection badges, "word of the day".
 **Sky Climb** (the long-session mode): an endless tower on Home (`ClimbCard`), floors 3→9 letters per tier of 7
 then round again (`CLIMB_LENGTHS`, `tierOf` in `game.ts`; `Result.endless`, `goalOf` is Infinity). The top floor of
 every tier always drops a chest and pays `TIER_COINS`; a toast marks each new tier and passing your best
