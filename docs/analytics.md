@@ -38,6 +38,11 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `ad_interstitial` | A between-games ad was shown | — |
 | `purchase_attempt` / `purchase_done` | A real-money purchase started / went through | `id` |
 | `purchase_restore` | Restore purchases found the account's products | `count` |
+| `past_start` | A past tower started from the calendar | `day`, `ago` (days back), `coins` (0 = today's free one) or `resumed` |
+| `book_page` | The word book reached a prize page | `words` |
+| `streak_prize` | A daily streak milestone paid out | `days` |
+| `get_app` | The web "Better in the app" card was used | `action` (open/dismiss), `store` |
+| `cloud_restore` | A fresh iPhone install found progress in iCloud | `action` (restore/fresh), `games` |
 
 ## What to watch in a soft launch
 
@@ -57,6 +62,9 @@ for 2–4 weeks before a full release. The numbers that decide whether the game 
    first purchases; if it doesn't, test its price or contents.
 7. **Economy:** coins earned versus spent (`shop_buy`). If most players sit on thousands of coins, prices are too
    low or there's too little to buy; if they never afford a theme, income is too low.
+8. **Past towers:** `past_start` per player per day, and how many are paid (`coins` > 0). Paid catch-ups are a coin
+   sink; if almost nobody pays, the free one a day is enough for most, which is fine. If new players start many
+   past towers in their first week, the backlog is doing its job as extra content.
 
 ## A/B tests
 

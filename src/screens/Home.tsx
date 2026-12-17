@@ -413,7 +413,11 @@ export function HowToPlay() {
       </ul>
       <p className="muted">
         Six guesses a word (seven for words of 9 letters or more). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a
-        word and the tower falls. Reach the top every day to build a streak.
+        word and the tower falls. Reach the top every day to build a streak. Missed a day? Climb it later from the calendar
+        (one free catch-up a day): it fills in your month, though the streak stays as it was.
+      </p>
+      <p className="muted">
+        <b>Sky Climb</b>: a tower with no top. Power-ups refill every 7 floors; how high can you go?
       </p>
       <p className="muted">
         <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.{' '}

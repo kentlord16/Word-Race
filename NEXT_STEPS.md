@@ -44,7 +44,23 @@ A running backlog for whoever picks this up next — human or AI. Finished items
 
 ## Recently done (for context)
 
-Newest round (repeat play and store readiness): **Sky Climb** (endless tower; power-ups refill each tier; record
+Latest round ("App Store winner" pass): **Past towers** (`src/past.ts`, `screens/PastTowers.tsx`): every daily
+tower stays playable from the calendar (Profile, or the daily card once today's climb is done); one catch-up a
+day is free, then `PAST_PRICE` (50) coins; a catch-up saves as it goes (`Saved.pastTower`), never changes the
+streak, keeps its best in `Saved.past`, and shows as an outlined check; topping every day of a month is a full
+month (results celebrate; badges Catch Up and Full Month, 33 badges now, new `calendar-star` icon).
+**Game Center** on iPhone/iPad (`src/gameCenter.ts`, `ios/App/App/GameCenter.swift`): sign-in after the first
+game, six leaderboards and every badge as an achievement with progress; Profile has Leaderboards/Achievements
+buttons on iOS; setup list, points and images: `docs/game-center.md`, `art/store/game-center/`
+(`python3 art/game_center.py`). **App links**: links that open the app are read (`initAppLinks`/`linkHash` in
+`native.ts`); the domain side is `docs/app-links.md`. **Safe saves** (`src/backup.ts`): phone apps copy every
+save to Preferences and restore it before start if the web view lost it; iPhone also keeps a copy in iCloud
+key-value storage (`CloudSave.swift`) and a fresh install offers it back on Home (`screens/CloudRestore.tsx`).
+**Widget** (`src/widget.ts`, `App/HomeWidget.swift`, `widget-source/WordTowerWidget.swift`): code ready; the
+widget target is added in Xcode (`docs/widget.md`). The iOS app's own plugins are registered in
+`GameBridgeViewController` (GameCenter.swift). Entitlements: Game Center and iCloud KVS (`App.entitlements`).
+
+Round before (repeat play and store readiness): **Sky Climb** (endless tower; power-ups refill each tier; record
 pays per floor; friend challenges), **streak prizes** (and reminders that name one a climb away), **word book
 prizes**, a soft **music** bed, a **first-game A/B test** (`experiments.ts`), a "Better in the app" card for web
 players (`getApp.ts`, off until store ids are set), ad consent and tracking prompts moved off the first screen,
@@ -165,6 +181,9 @@ Don't start those without the owner.
 
 ## Backlog (highest value first)
 
+0. **Google Play Games (Android):** the same leaderboards and achievements as Game Center (IDs and art in
+   `docs/game-center.md`). Needs the Play Console game project and its APP_ID before any code: the SDK crashes at
+   start without it, so guard initialization on the ID being set.
 0. **Accounts, cloud save, leaderboards (big):** Sign in with Apple / Google (Firebase Auth or Supabase), store the
    `Saved` blob per user (merge rules: max of stars/xp/coins history), daily-tower and friends leaderboards, real
    friend lists and gifting lives. Until then, Profile → "Move to a new phone" transfer codes cover device moves.
