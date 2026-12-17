@@ -5094,10 +5094,21 @@ button.coin-pill {
 
 /* A district: a full-width wash of its sky colors, fading out at both ends. */
 .district-zone {
+  position: relative;
+  isolation: isolate;
   padding: 0 1.25rem;
+}
+
+/* The district's wash fades in and out at its ends; only the wash, so boss levels and banners stay crisp. */
+.district-zone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: linear-gradient(0deg, var(--za), var(--zb));
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+  pointer-events: none;
 }
 
 .zone-path {
@@ -5106,7 +5117,7 @@ button.coin-pill {
   align-items: center;
   gap: 1.7rem;
   margin: 0;
-  padding: 1.5rem 0 3rem;
+  padding: 1.5rem 0 1.6rem;
   list-style: none;
 }
 
