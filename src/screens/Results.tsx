@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent as KeyEvent, useEffect, useRef, useState } from 'react';
+import { preloadMeanings } from '../meanings';
 import {
   type Board,
   type Challenge,
@@ -31,6 +32,9 @@ export interface DoneProps {
   result: Result;
   /** The coin jar before and after this game. */
   jar?: { before: number; after: number };
+  /** Words this game added to the word book, and how many it holds now. */
+  fresh?: string[];
+  bookSize?: number;
   challenge: Challenge | null;
   newBest: boolean;
   best?: Score;
@@ -303,6 +307,7 @@ export function Done(props: DoneProps) {
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
       {props.jar && <JarLine {...props.jar} />}
+      {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} />}
       {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
       {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
       {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
@@ -387,6 +392,19 @@ export function JarLine({ before, after }: { before: number; after: number }) {
         {nowReady ? ' — ready to open in the Shop!' : after >= JAR.max ? ' — it’s full' : ''}
       </span>
       <b>{after.toLocaleString()}</b>
+    </p>
+  );
+}
+
+/** New words for the word book: collecting is half the fun. */
+export function BookLine({ fresh, size }: { fresh: string[]; size: number }) {
+  return (
+    <p className="jar-line book-line">
+      <Icon name="books" />
+      <span>
+        +{fresh.length} new {fresh.length === 1 ? 'word' : 'words'} in your word book
+      </span>
+      <b>{size.toLocaleString()}</b>
     </p>
   );
 }
@@ -541,6 +559,12 @@ export function TowerView({ boards, goal, lengths, palette }: { boards: Board[];
   // The highest built floor wears the roof; a tower climbed to the top flies a flag.
   const roofAt = shown.map((x) => x.kind).lastIndexOf('built');
   const topped = !!goal && floors.length >= goal;
+  // Tap a floor to read its word's meaning underneath.
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = (word: string) => {
+    preloadMeanings();
+    setPicked((p) => (p === word ? null : word));
+  };
   return (
     <section className="tower-view" aria-label={`Your tower: ${floors.map((b) => b.word).join(', ')}`}>
       {shown
@@ -549,7 +573,15 @@ export function TowerView({ boards, goal, lengths, palette }: { boards: Board[];
             key={slot.n}
             className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}${
               i === roofAt && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
-            }`}
+            }${slot.word ? ' tappable' : ''}${slot.word && slot.word === picked ? ' picked' : ''}`}
+            {...(slot.word && {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `${slot.word}: show its meaning`,
+              'aria-pressed': slot.word === picked,
+              onClick: () => pick(slot.word!),
+              onKeyDown: (e: KeyEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(slot.word!)),
+            })}
             style={
               {
                 '--n': i,
@@ -567,6 +599,15 @@ export function TowerView({ boards, goal, lengths, palette }: { boards: Board[];
         {/* Brix the builder stands by the tower: cheering at the top, glum if it fell. */}
         <Icon name={topped ? 'buddy-cheer' : fellOn ? 'buddy-sad' : 'buddy'} className={`ground-buddy${topped ? ' cheer' : ''}`} />
       </span>
+      <p className={`floor-meaning${picked ? ' on' : ''}`} aria-live="polite">
+        {picked ? (
+          <>
+            <b>{picked}</b> <MeaningLine word={picked} />
+          </>
+        ) : (
+          'Tap a floor to see what its word means'
+        )}
+      </p>
     </section>
   );
 }

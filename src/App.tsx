@@ -96,12 +96,13 @@ import { Rewards } from './screens/Rewards';
 import { Badges } from './screens/Profile';
 import { Shop } from './screens/Shop';
 import { Done } from './screens/Results';
+import { addToBook } from './book';
 
 type Screen =
   | { name: 'home' }
   | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; level?: number; free?: boolean; boosted?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -475,6 +476,7 @@ export function App() {
       ? { total: baseCoins.total + levelPay, parts: [...baseCoins.parts, { label: prevStars ? 'New stars' : 'Level clear', coins: levelPay }] }
       : baseCoins;
     const stake = saved.city.stake ?? 0;
+    const added = addToBook(saved.book, result.boards, today);
     const next: Saved = {
       ...saved,
       ...(levelN && {
@@ -488,6 +490,7 @@ export function App() {
       xp: saved.xp + xp.total,
       coins: saved.coins + coins.total,
       jar: jarAfter(saved.jar, score.solved),
+      book: added.book,
       missions: missionsAfter,
       ...(from && { rivals: addRival(saved.rivals, from, score, today) }),
       event: { ...ev, points: ev.points + evGain.points },
@@ -520,7 +523,7 @@ export function App() {
     const allCoins = withExtras(coins, reached, badges.length);
     setSaved({ ...withBadges, coins: withBadges.coins + allCoins.total - coins.total });
     if (!(result.kind === 'tower' && score.solved < goalOf(result))) sfx.finish();
-    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, ...(levelN && {
+    setScreen({ name: 'done', result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed, event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar }, fresh: added.fresh, bookSize: Object.keys(added.book).length, ...(levelN && {
         hot: { streak: next.city.streak ?? 0, lost: cleared ? 0 : stake },
         chest: { before: starTotal(saved.city.stars), after: starTotal(next.city.stars), opened: saved.city.chests ?? 0 },
       }) });

@@ -2,6 +2,7 @@ import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
 import type { EventState } from './events';
 import type { Rival, Rivals } from './rivals';
+import type { Book } from './book';
 import type { Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
@@ -101,6 +102,8 @@ export interface Saved {
   reminderAskDay: number;
   /** Coins in the coin jar (not spendable until it's broken open; see JAR in monetize.ts). */
   jar: number;
+  /** The word book: every word solved, with the day it was first solved (see book.ts). */
+  book: Book;
 }
 
 export interface CityState {
@@ -185,6 +188,7 @@ const DEFAULTS: Saved = {
   reminderAsks: 0,
   reminderAskDay: 0,
   jar: 0,
+  book: {},
 };
 
 const isObj = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -205,6 +209,7 @@ export function load(): Saved {
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
+      book: isObj(raw.book) ? raw.book : {},
       // Only well-formed rivals: one bad entry (from a hand-edited code, say) shouldn't break the Profile tab.
       rivals: Object.fromEntries(
         Object.entries(isObj(raw.rivals) ? raw.rivals : {}).filter(
@@ -228,7 +233,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book },
     };
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
@@ -268,7 +273,7 @@ export async function exportCode(): Promise<string> {
 function looksLikeSave(d: unknown): boolean {
   if (!isObj(d)) return false;
   const s = d as Record<string, unknown>;
-  const objects = ['best', 'history', 'stats', 'badges', 'city', 'raceHistory', 'rivals'];
+  const objects = ['best', 'history', 'stats', 'badges', 'city', 'raceHistory', 'rivals', 'book'];
   const numbers = ['coins', 'xp', 'games', 'solved', 'shields'];
   if (objects.some((k) => k in s && !isObj(s[k]))) return false;
   if (numbers.some((k) => k in s && typeof s[k] !== 'number')) return false;

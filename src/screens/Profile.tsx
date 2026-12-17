@@ -10,6 +10,7 @@ import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf, Avatar } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon, Check } from '../Icon';
+import { WordBookCard } from './WordBook';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
 export function ProfileSummary({ saved }: { saved: Saved }) {
@@ -79,6 +80,7 @@ export function ProfileSummary({ saved }: { saved: Saved }) {
           </div>
         ))}
       </dl>
+      <WordBookCard book={saved.book} />
       <MonthCalendar history={saved.history} />
       <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />

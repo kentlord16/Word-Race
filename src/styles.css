@@ -7688,6 +7688,11 @@ button.coin-pill {
   margin-block: auto;
 }
 
+/* Bottom sheets (settings, word book) stay docked to the bottom edge. */
+.settings-sheet > * {
+  margin-block: auto 0;
+}
+
 @media (max-height: 700px) {
   .level-card-sheet {
     gap: 0.55rem;
@@ -7787,4 +7792,269 @@ button.coin-pill {
   outline: 3px solid var(--sun);
   outline-offset: -3px;
   border-radius: 1rem;
+}
+
+/* Results: words new to the word book. */
+.book-line b {
+  color: var(--mint);
+}
+
+/* Profile: the word book's door. */
+.word-book-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: linear-gradient(135deg, rgba(43, 224, 174, 0.22), rgba(127, 212, 255, 0.12));
+  box-shadow:
+    inset 0 0 0 1.5px rgba(43, 224, 174, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.word-book-card:active {
+  transform: scale(0.98);
+}
+
+.word-book-card .word-book-art {
+  flex: none;
+  width: 3.4rem;
+  height: 3.4rem;
+  filter: drop-shadow(0 6px 8px rgba(20, 0, 80, 0.35));
+}
+
+.word-book-text {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.word-book-text b {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.word-book-text small {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+
+.word-book-newest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.word-book-newest i {
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.word-book-card .chev {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+/* The word book sheet. */
+.word-book {
+  height: 88vh;
+  height: 88dvh;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.word-book h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.word-book h2 .icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.book-filter {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 -1.1rem;
+  padding: 0.1rem 1.1rem 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.book-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.book-filter button {
+  display: grid;
+  flex: 1 0 2.6rem;
+  justify-items: center;
+  padding: 0.3rem 0.4rem 0.25rem;
+  border: 0;
+  border-radius: 0.8rem;
+  line-height: 1.15;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.book-filter button small {
+  color: var(--soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.book-filter button.on {
+  background: #fff;
+  color: var(--ink, #2a1070);
+}
+
+.book-filter button.on small {
+  color: inherit;
+  opacity: 0.65;
+}
+
+.book-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.book-list b {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.book-new {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.4rem;
+  background: var(--sun);
+  color: #4a2a00;
+  font-size: 0.62rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+
+.book-list .meaning {
+  font-size: 0.83rem;
+}
+
+.book-more {
+  justify-self: center;
+}
+
+.book-more small {
+  margin-left: 0.3rem;
+  opacity: 0.7;
+  font-size: 0.8em;
+}
+
+.book-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+}
+
+.book-empty .book-empty-buddy {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.book-empty p {
+  color: var(--soft);
+  line-height: 1.45;
+}
+
+.book-empty b {
+  display: block;
+  color: #fff;
+}
+
+/* Results: tap a floor to read its word's meaning. */
+.tower-view .floor.tappable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.15s;
+}
+
+.tower-view .floor.tappable:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.tower-view .floor.picked {
+  filter: brightness(1.12);
+  box-shadow:
+    0 4px 0 var(--lip),
+    0 0 0 3px #fff,
+    0 0 18px 4px rgba(255, 255, 255, 0.35);
+}
+
+.floor-meaning {
+  min-height: 2.6rem;
+  margin-top: 0.45rem;
+  padding: 0 0.5rem;
+  color: var(--soft);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.floor-meaning.on {
+  color: #fff;
+  font-size: 0.88rem;
+}
+
+.floor-meaning b {
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.floor-meaning .meaning {
+  font-size: inherit;
 }

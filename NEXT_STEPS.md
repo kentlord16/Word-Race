@@ -81,6 +81,10 @@ and the WordNet corpus folder; see the script's docstring), with hand-written me
 winning over WordNet for common words whose first sense reads oddly (3–10 letter lists were reviewed once).
 Re-run it after changing the answer lists. Licenses for WordNet, SCOWL and the guess list are on
 `public/credits.html` (Settings → Credits).
+**Word book**: every solved word is kept with the day it was first solved (`Saved.book`, `src/book.ts`); results
+say "+N new words in your word book", and Profile → Word book lists them newest first with meanings, filtered by
+length (`screens/WordBook.tsx`). Tapping a floor of the results tower shows that word's meaning underneath. The
+book starts empty for existing players (words weren't kept before). Ideas: collection badges, "word of the day".
 
 Round before (polish): the daily spin has a gold rim of chasing bulbs, a pin pointer, a star hub and lights up the
 winning slice (store screenshot 7 now shows it); one vector checkmark everywhere instead of the ✓ glyph; the mystery
