@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { armOf } from '../experiments';
 import {
   type Challenge,
   DAILY_FLOORS,
@@ -80,6 +81,8 @@ export interface HomeProps {
 
 export function Home(props: HomeProps) {
   const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges } = props;
+  // A brand-new player's first game (an A/B test: see experiments.ts), pointed out with "Start here".
+  const firstGame = saved.games === 0 && !challenge ? armOf(saved.installId, 'first_game') : null;
   const [showHow, setShowHow] = useState(saved.games === 0);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
@@ -260,14 +263,14 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      <CityCard city={saved.city} onCity={props.onCity} />
+      <CityCard city={saved.city} onCity={props.onCity} first={firstGame === 'city'} />
 
       <DailyTowerCard
         today={today}
         tower={tower}
         history={saved.history}
         onPlay={() => onDaily('tower')}
-        first={saved.games === 0}
+        first={firstGame === 'daily'}
         shields={saved.shields}
         share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
         streakSave={props.streakSave}
@@ -492,7 +495,7 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
 
 
 /** Tower City on Home: your level, your stars, and how far to the next district. */
-function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void }) {
+function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => void; first: boolean }) {
   const { stars } = city;
   const streak = city.streak ?? 0;
   const now = useNow();
@@ -506,7 +509,12 @@ function CityCard({ city, onCity }: { city: Saved['city']; onCity: () => void })
   const next = DISTRICTS[(Math.floor((level - 1) / LEVELS_PER_DISTRICT) + 1) % DISTRICTS.length];
   const last = level + left > LEVEL_COUNT;
   return (
-    <button className="city-card" onClick={onCity}>
+    <button className={`city-card${first ? ' first' : ''}`} onClick={onCity}>
+      {first && (
+        <span className="start-here" aria-hidden="true">
+          Start here
+        </span>
+      )}
       <span className="city-skyline" aria-hidden="true" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
         <Icon name={d.landmark} />
         {chestReady && <Icon name="chest-star" className="skyline-chest" />}

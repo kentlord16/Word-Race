@@ -83,8 +83,10 @@ import {
   showInterstitial,
   showRewarded,
   storeAvailable,
+  setTrackContext,
   track,
 } from './monetize';
+import { armsOf } from './experiments';
 import { withTransition } from './fx';
 import { THEMES } from './themes';
 import { WORDS_VERSION } from './words/answers';
@@ -185,6 +187,7 @@ export function App() {
 
   // Pick up Tower Club renewals the store has charged for since the last visit.
   useEffect(() => {
+    setTrackContext(armsOf(saved.installId));
     track('app_open', { games: saved.games, streak: streakOf(saved.history, dailyNumber()), native: isNative() });
     void clubExpiry().then((expiry) => {
       if (!expiry) return;

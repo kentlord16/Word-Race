@@ -135,8 +135,8 @@ gift-a-life links, rivals, tower styles, an accessibility pass (axe clean), and 
 finding fixed. Earlier: tabs, streak shields, mystery chest, anytime towers saved mid-climb, tower challenges,
 share picture, hard mode, month calendar, guess chart, welcome-back gift, first-word coaching. See `git log`.
 
-**Idea for soft launch:** test sending brand-new players to Tower City level 1 first instead of the daily tower
-(a 3-to-9 climb that ends on one miss is a hard first game). Compare day-1 retention.
+**A/B test running:** `first_game` (`src/experiments.ts`, `docs/analytics.md`) sends half of brand-new players'
+"Start here" to Tower City level 1 instead of the daily tower. Every event carries the arm; compare day-1 retention.
 
 ## Owner checklist
 

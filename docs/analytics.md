@@ -58,6 +58,18 @@ for 2–4 weeks before a full release. The numbers that decide whether the game 
 7. **Economy:** coins earned versus spent (`shop_buy`). If most players sit on thousands of coins, prices are too
    low or there's too little to buy; if they never afford a theme, income is too low.
 
+## A/B tests
+
+`src/experiments.ts` puts each install in one arm of each experiment (hashed from its install id, so it never
+changes), and every event carries the arms as properties (`exp_first_game: 'daily' | 'city'`). Compare the
+numbers above per arm. Running now:
+
+- **`first_game`** — where "Start here" points a brand-new player: today's daily tower (`daily`; 3 to 9 letters,
+  one miss ends it) or Tower City level 1 (`city`; three short floors, a quick first win). Read day-1 and day-7
+  retention and the first-session funnel per arm. Keep the winner by leaving only it in the list.
+
+To try an arm on a test device, set `localStorage['word-tower-arm:first_game']` to the arm (web inspector).
+
 ## Tuning knobs
 
 | What | Where |

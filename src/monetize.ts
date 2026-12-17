@@ -45,7 +45,14 @@ export function addAnalyticsSink(sink: Sink) {
 }
 
 /** Record an event. Kept locally (last 200) until a real analytics service is connected. */
-export function track(event: Event, props: Props = {}) {
+// Properties every event carries (the install's experiment arms).
+let context: Props = {};
+export function setTrackContext(props: Props) {
+  context = props;
+}
+
+export function track(event: Event, own: Props = {}) {
+  const props = { ...context, ...own };
   try {
     const log = JSON.parse(localStorage.getItem(LOG_KEY) ?? '[]') as unknown[];
     log.push([Date.now(), event, props]);
