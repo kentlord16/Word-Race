@@ -156,6 +156,8 @@ export interface AnytimeTower {
 export const bestKey = (kind: Kind, minutes: Minutes) => `${kind}-${minutes}`;
 
 const KEY = 'word-race';
+/** Where the save lives in localStorage (and in the native backups, see backup.ts). */
+export const SAVE_KEY = KEY;
 const DEFAULTS: Saved = {
   name: '',
   sound: true,
@@ -248,6 +250,10 @@ export function load(): Saved {
   }
 }
 
+let afterSave: ((json: string) => void) | null = null;
+/** Hear about every save (the phone apps keep a backup copy: see backup.ts). */
+export const setAfterSave = (fn: (json: string) => void) => (afterSave = fn);
+
 export function save(saved: Saved) {
   try {
     const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip } = saved;
@@ -258,7 +264,9 @@ export function save(saved: Saved) {
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
       ...{ past: saved.past, pastFree: saved.pastFree, pastTower: saved.pastTower },
     };
-    localStorage.setItem(KEY, JSON.stringify(data));
+    const json = JSON.stringify(data);
+    localStorage.setItem(KEY, json);
+    afterSave?.(json);
   } catch {
     // Private mode or full storage: play on without saving.
   }
@@ -304,16 +312,35 @@ function looksLikeSave(d: unknown): boolean {
   return true;
 }
 
-/** Load progress from a transfer code. Returns false if the code isn't valid. */
-export async function importCode(code: string): Promise<boolean> {
+/** The save inside a transfer code (as JSON), or null if the code isn't valid. */
+export async function decodeCode(code: string): Promise<string | null> {
   const clean = code.trim().replace(/\s+/g, '');
   const zipped = clean.startsWith(CODE_PREFIX);
-  if (!zipped && !clean.startsWith(PLAIN_PREFIX)) return false;
-  if (zipped && !canZip) return false;
+  if (!zipped && !clean.startsWith(PLAIN_PREFIX)) return null;
+  if (zipped && !canZip) return null;
   try {
     const bytes = fromB64(clean.slice(4));
     const json = new TextDecoder().decode(zipped ? await pipe(bytes, new DecompressionStream('gzip')) : bytes);
-    if (!looksLikeSave(JSON.parse(json))) return false;
+    return validSave(json) ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether some JSON is a save the game can load. */
+export function validSave(json: string | null | undefined): json is string {
+  try {
+    return !!json && looksLikeSave(JSON.parse(json));
+  } catch {
+    return false;
+  }
+}
+
+/** Load progress from a transfer code. Returns false if the code isn't valid. */
+export async function importCode(code: string): Promise<boolean> {
+  const json = await decodeCode(code);
+  if (!json) return false;
+  try {
     localStorage.setItem(KEY, json);
     return true;
   } catch {

@@ -46,8 +46,12 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
   sound and music (the iPhone silent switch mutes them, as it should), the rating prompt, playing offline,
   test ads (they say "Test Ad"), Game Center (after the first game: a sign-in sheet or "Welcome back"; Profile →
   Leaderboards), and an iPad if you keep iPad support.
-- The iOS app has one plugin of its own, `ios/App/App/GameCenter.swift` (registered in `GameBridgeViewController`,
-  used by `CapacitorView.swift`). If the first build trips on it, that file is where to look.
+- The iOS app has two plugins of its own, `ios/App/App/GameCenter.swift` and `CloudSave.swift` (registered in
+  `GameBridgeViewController`, used by `CapacitorView.swift`). If the first build trips on them, look there.
+- Capabilities come from `ios/App/App/App.entitlements`: **Game Center** and **iCloud (key-value storage)**. In
+  Signing & Capabilities check both show up with no signing errors (automatic signing adds them to the App ID).
+- Saves: every save is also copied to the app's own storage and, on iPhone, to iCloud (`src/backup.ts`). Test:
+  play a few games, delete the app, reinstall (same Apple Account): Home offers "Welcome back! … Bring it back".
 - iPhone-only at first? Set Targeted Device Families to iPhone in Xcode and skip `docs/screenshots/ipad/`.
 
 ## Step 3 — Ads, purchases, analytics

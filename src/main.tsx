@@ -7,6 +7,7 @@ import { CrashGuard } from './Crash';
 import { load } from './store';
 import { Capacitor } from '@capacitor/core';
 import { initNative } from './native';
+import { restoreLocalSave, startBackups } from './backup';
 import { sfx } from './sound';
 
 void initNative();
@@ -31,13 +32,19 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativeP
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
-// Apply the saved tile theme before the first paint, so it doesn't flash.
-document.documentElement.dataset.theme = load().theme;
+function start() {
+  // Apply the saved tile theme before the first paint, so it doesn't flash.
+  document.documentElement.dataset.theme = load().theme;
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <CrashGuard>
+        <App />
+      </CrashGuard>
+    </StrictMode>,
+  );
+}
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <CrashGuard>
-      <App />
-    </CrashGuard>
-  </StrictMode>,
-);
+// Phone apps: keep a backup of every save, and bring the save back first if the web view lost it.
+startBackups();
+if (Capacitor.isNativePlatform()) void restoreLocalSave().finally(start);
+else start();

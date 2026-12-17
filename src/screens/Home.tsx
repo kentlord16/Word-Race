@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { armOf } from '../experiments';
 import { GetAppCard } from './GetApp';
+import { CloudRestoreCard } from './CloudRestore';
 import { PAST_PRICE, pastCost, pastToClimb } from '../past';
 import {
   type Challenge,
@@ -147,6 +148,7 @@ export function Home(props: HomeProps) {
       <Logo />
 
       <GetAppCard games={saved.games} today={today} />
+      <CloudRestoreCard games={saved.games} />
 
       {saved.welcomeGift > 0 && (
         <section className="welcome card">

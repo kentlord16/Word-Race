@@ -8683,3 +8683,27 @@ button.mday.shielded {
   width: 1.4rem;
   height: 1.4rem;
 }
+
+/* ---------- iCloud restore (a reinstall or a new iPhone) ---------- */
+
+.cloud-restore {
+  padding-right: 1rem;
+}
+
+.cloud-restore .cloud-art {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+  filter: drop-shadow(0 4px 8px rgba(20, 0, 80, 0.35));
+}
+
+.cloud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.cloud-actions .btn.primary {
+  color: #fff;
+}

@@ -15,6 +15,7 @@ export type Event =
   | 'get_app'
   | 'streak_prize'
   | 'past_start'
+  | 'cloud_restore'
   | 'level_clear'
   | 'level_fail'
   | 'ad_offer'
