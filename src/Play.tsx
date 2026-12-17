@@ -462,7 +462,7 @@ export function Play(props: Props) {
         const best = props.endless.best;
         if (climbed % TIER_FLOORS === 0) {
           setTimeout(() => sfx.top(), 250);
-          setClimbToast({ text: `Tier ${climbed / TIER_FLOORS + 1}! Higher floors ahead`, art: 'skyclimb', id: now });
+          setClimbToast({ text: `Tier ${climbed / TIER_FLOORS + 1}! Power-ups refilled`, art: 'skyclimb', id: now });
         } else if (best > 0 && climbed === best + 1) {
           setTimeout(() => sfx.bonus(), 250);
           const rival = props.endless.rival;
@@ -514,13 +514,27 @@ export function Play(props: Props) {
     extra: !boost.extra,
   };
 
-  /** A spent power-up can be bought back once per game with coins. */
-  const canBuy = (id: PowerUp) => powers.includes(id) && !bought.includes(id) && props.coins >= POWER_PRICE;
+  // One of each power-up per game; a Sky Climb refills them at every new tier.
+  // A spent one can be bought back with coins, once per free use.
+  const free = 1 + (props.endless ? Math.floor(solvedCount / TIER_FLOORS) : 0);
+  const uses = (list: PowerUp[], id: PowerUp) => list.filter((x) => x === id).length;
+  const powersLeft = (id: PowerUp) => free + uses(bought, id) - uses(powers, id);
+  const canBuy = (id: PowerUp) => powersLeft(id) <= 0 && uses(bought, id) < free && props.coins >= POWER_PRICE;
+  // The buttons bounce back in when a new tier refills them.
+  const [refilled, setRefilled] = useState(false);
+  const freeWas = useRef(free);
+  useEffect(() => {
+    if (free === freeWas.current) return;
+    freeWas.current = free;
+    setRefilled(true);
+    const t = setTimeout(() => setRefilled(false), 1600);
+    return () => clearTimeout(t);
+  }, [free]);
 
   function applyPower(id: PowerUp) {
     dismissTip();
     if (!playable || !canUse[id]) return;
-    if (powers.includes(id)) {
+    if (powersLeft(id) <= 0) {
       if (!canBuy(id) || !props.onSpend(POWER_PRICE)) return;
       setBought([...bought, id]);
     }
@@ -861,10 +875,10 @@ export function Play(props: Props) {
       </section>
 
       <div className={`subbar${oneShot ? ' solo' : ''}`}>
-        <div className="powers" role="group" aria-label="Power-ups, one of each per game" hidden={props.noPowers}>
+        <div className={`powers${refilled ? ' refill' : ''}`} role="group" aria-label={`Power-ups, one of each per ${props.endless ? 'tier' : 'game'}`} hidden={props.noPowers}>
           {POWER_UPS.map((p) => {
-            const used = powers.includes(p.id);
-            const gone = used && bought.includes(p.id);
+            const used = powersLeft(p.id) <= 0;
+            const gone = used && uses(bought, p.id) >= free;
             const forSale = used && !gone;
             return (
               <button
@@ -891,7 +905,7 @@ export function Play(props: Props) {
           })}
           {tip && (
             <div className="power-tip" role="note">
-              Stuck? You get one of each power-up per game.
+              Stuck? You get one of each power-up per {props.endless ? 'tier' : 'game'}.
             </div>
           )}
         </div>

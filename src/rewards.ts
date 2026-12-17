@@ -56,6 +56,9 @@ export function coinsForGame(result: Result, wonChallenge: boolean): CoinGain {
 /** Coins for each full tier (7 floors) of a Sky Climb. */
 export const TIER_COINS = 25;
 
+/** Coins for each floor a Sky Climb builds above your old best height. */
+export const CLIMB_RECORD_COINS = 5;
+
 /** Coins for reaching a new level, and for each new badge. */
 export const levelUpCoins = (level: number) => 10 * level;
 export const BADGE_COINS = 20;

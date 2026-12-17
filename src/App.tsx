@@ -27,6 +27,7 @@ import { type XpGain, levelOf, xpForGame } from './levels';
 import { ALL_DONE_BONUS, addToMissions, allClaimed, freshMissions, isDone, missionsFor } from './missions';
 import {
   BADGE_COINS,
+  CLIMB_RECORD_COINS,
   type CoinGain,
   bonusFloorFor,
   levelUpCoins,
@@ -486,7 +487,15 @@ export function App() {
     const bookPages = pagesCrossed(Object.keys(saved.book).length, Object.keys(added.book).length);
     const bookPay = bookPages.reduce((n, m) => n + bookPrize(m), 0);
     const gameCoins = coinsForGame(result, won);
-    const baseCoins = bookPay ? { total: gameCoins.total + bookPay, parts: [...gameCoins.parts, { label: 'Word book', coins: bookPay }] } : gameCoins;
+    // A Sky Climb pays for every floor above your old best height.
+    const recordPay = result.endless && newBest ? CLIMB_RECORD_COINS * (score.solved - (best?.solved ?? 0)) : 0;
+    const extraParts = [
+      { label: 'Word book', coins: bookPay },
+      { label: 'New best height', coins: recordPay },
+    ].filter((p) => p.coins > 0);
+    const baseCoins = extraParts.length
+      ? { total: gameCoins.total + bookPay + recordPay, parts: [...gameCoins.parts, ...extraParts] }
+      : gameCoins;
     if (bookPages.length) track('book_page', { words: bookPages[bookPages.length - 1] });
     // A cleared level: stars, a coin reward for new stars, and the life back.
     const levelN = result.level;

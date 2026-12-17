@@ -89,7 +89,9 @@ book starts empty for existing players (words weren't kept before). Every "page"
 progress to the next prize. Ideas: collection badges, "word of the day".
 **Sky Climb** (the long-session mode): an endless tower on Home (`ClimbCard`), floors 3→9 letters per tier of 7
 then round again (`CLIMB_LENGTHS`, `tierOf` in `game.ts`; `Result.endless`, `goalOf` is Infinity). The top floor of
-every tier always drops a chest and pays `TIER_COINS`; a toast marks each new tier and passing your best
+every tier always drops a chest and pays `TIER_COINS`, and power-ups refill at each new tier (`free` in Play: one
+of each per tier, each buyable back once per tier); a new best pays `CLIMB_RECORD_COINS` per floor above the old
+one; a toast marks each new tier and passing your best
 (`best.climb`). One continue per climb like other towers; saved mid-climb in `Saved.climb`. Two badges (Cloud
 Climber 14, Skyscraper 35). Challenge links carry it (`t=climb`, `Challenge.endless`): the friend climbs the same
 floors with your height marked on the meter and a "You passed Sam!" toast. Leaderboards for best height want accounts.
