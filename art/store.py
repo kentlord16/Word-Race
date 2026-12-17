@@ -392,10 +392,15 @@ def feature_graphic(hero):
     bg.alpha_composite(glow(W, H, W * 0.72, H * 0.48, 230))
     place(bg, hero, W * 0.72, H * 0.5, 410)
     art = os.path.join(APP, "src", "art")
-    for name, x, y, h, rot in [("coin", 0.9, 0.2, 74, -14), ("star", 0.53, 0.16, 62, 12), ("chest-epic", 0.92, 0.78, 96, 0), ("trophy", 0.545, 0.83, 66, -8)]:
+    for name, x, y, h, rot in [("coin", 0.9, 0.2, 74, -14), ("star", 0.53, 0.16, 62, 12), ("trophy", 0.545, 0.83, 66, -8)]:
         sp = Image.open(os.path.join(art, f"{name}.webp")).convert("RGBA").rotate(rot, resample=Image.BICUBIC, expand=True)
         sp = sp.crop(sp.getchannel("A").getbbox())
         place(bg, sp, W * x, H * y, h)
+    # Brix, the builder, waving from beside the tower (the full-size render when there is one).
+    brix = os.path.join(RENDERS, "buddy.png")
+    sp = Image.open(brix if os.path.exists(brix) else os.path.join(art, "buddy.webp")).convert("RGBA")
+    sp = grounded(sp.crop(sp.getchannel("A").getbbox()))
+    place(bg, sp, W * 0.89, H * 0.77, 132)
     wm1 = wordmark("Word", 118)
     wm2 = wordmark("Tower", 118, fill="#ffd84d")
     bg.alpha_composite(wm1, (64, 92))
