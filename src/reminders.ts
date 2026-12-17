@@ -2,6 +2,7 @@
 // saved state whenever it changes, then handed to the phone's scheduler.
 import { LIFE_REFILL_MS, MAX_LIVES, livesNow } from './campaign';
 import { dailyNumber, streakOf } from './game';
+import { streakPrizeFor } from './rewards';
 import type { Saved } from './store';
 
 export interface Reminder {
@@ -27,17 +28,31 @@ export function planReminders(saved: Saved, now: number): Reminder[] {
   const streak = streakOf(saved.history, today);
   const out: Reminder[] = [];
 
+  // Whichever day the reminder lands on, topping that day's tower makes the streak one longer:
+  // if that's a prize milestone, say so.
+  const prize = streak > 0 ? streakPrizeFor(streak + 1) : null;
+  const prizeText = prize ? `${prize.coins} coins${prize.shields ? ' and a streak shield' : ''}` : '';
+
   const dailyAt = at(date, doneToday || at(date, 0, 18, 30) <= now ? 1 : 0, 18, 30);
   out.push({
     id: 1,
     at: dailyAt,
-    title: "Today's tower is up 🏗️",
-    body: streak > 0 ? `Keep your ${streak}-day streak going: 7 floors, 3 to 9 letters.` : '7 floors, 3 to 9 letters. How high can you climb?',
+    title: prize ? `🎁 A ${prize.days}-day streak prize is waiting` : "Today's tower is up 🏗️",
+    body: prize
+      ? `Reach the top today for ${prizeText}.`
+      : streak > 0
+        ? `Keep your ${streak}-day streak going: 7 floors, 3 to 9 letters.`
+        : '7 floors, 3 to 9 letters. How high can you climb?',
   });
 
   const riskAt = at(date, 0, 21, 0);
   if (streak > 0 && !doneToday && riskAt > now) {
-    out.push({ id: 2, at: riskAt, title: `🔥 Your ${streak}-day streak ends at midnight`, body: "There's still time to climb today's tower." });
+    out.push({
+      id: 2,
+      at: riskAt,
+      title: `🔥 Your ${streak}-day streak ends at midnight`,
+      body: prize ? `There's still time: top today's tower for your ${prize.days}-day prize.` : "There's still time to climb today's tower.",
+    });
   }
 
   const { lives, nextAt } = livesNow(saved.city, now);

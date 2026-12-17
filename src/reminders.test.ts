@@ -32,6 +32,18 @@ describe('reminders', () => {
     const hot = planReminders({ ...s, city: { ...s.city, stars: { 1: 3, 2: 2 }, streak: 2 } }, noon).find((r) => r.id === 3)!;
     expect(hot.body).toContain('Level 3 is ready, and your 2-level hot streak');
   });
+
+  it('mention a streak prize one climb away', () => {
+    const noon = new Date(2026, 11, 12, 12, 0).getTime();
+    const day = dailyNumber(new Date(noon));
+    const six = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [day - n, { floors: 7, top: true, powers: 0 }]));
+    const [daily, risk] = planReminders({ ...base(), history: six }, noon);
+    expect(daily.title).toContain('7-day streak prize');
+    expect(daily.body).toContain('100 coins and a streak shield');
+    expect(risk.body).toContain('7-day prize');
+    const five = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [day - n, { floors: 7, top: true, powers: 0 }]));
+    expect(planReminders({ ...base(), history: five }, noon)[0].title).toBe("Today's tower is up 🏗️");
+  });
 });
 
 describe('asking about reminders', () => {
