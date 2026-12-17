@@ -2221,18 +2221,22 @@ def moon():
 
 @icon
 def anchor():
-    navy = candy("#2f5fe8", rough=0.22, coat=0.9)
-    shaft = box("shaft", (0.18, 0.18, 1.5), navy, loc=(0, 0, 0.05), edge=0.06)
-    bar = box("bar", (0.9, 0.18, 0.16), navy, loc=(0, 0, 0.45), edge=0.06)
-    ring = torus("ring", 0.2, 0.07, candy("#ffc93c", rough=0.22, coat=0.8), loc=(0, 0, 0.98), rot=(math.radians(90), 0, 0))
-    arc = torus("arc", 0.7, 0.09, navy, loc=(0, 0, -0.05), rot=(math.radians(90), math.radians(-200), 0), arc=math.radians(140))
+    navy = gradient("anchorm", "#1f47c8", "#5b8dff", lo=-0.9, hi=1.0, rough=0.22, coat=0.9)
+    gold_m = candy("#ffc93c", rough=0.22, coat=0.9)
+    shaft = box("shaft", (0.26, 0.26, 1.5), navy, loc=(0, 0, 0.05), edge=0.1)
+    bar = cylinder("bar", 0.11, 1.0, navy, loc=(0, 0, 0.47), rot=(0, math.radians(90), 0), edge=0.03)
+    caps = [sphere(f"cap{x}", 0.15, gold_m, loc=(x, 0, 0.47)) for x in (-0.52, 0.52)]
+    ring = torus("ring", 0.22, 0.085, gold_m, loc=(0, 0, 1.02), rot=(math.radians(90), 0, 0))
+    arc = torus("arc", 0.72, 0.13, navy, loc=(0, 0, -0.05), rot=(math.radians(90), math.radians(-200), 0), arc=math.radians(140))
     flukes = [
-        slab("f1", [(-0.88, 0.0), (-0.54, -0.28), (-0.8, -0.42)], 0.18, navy, edge=0.05, segs=3, round_corners=0.03),
-        slab("f2", [(0.88, 0.0), (0.8, -0.42), (0.54, -0.28)], 0.18, navy, edge=0.05, segs=3, round_corners=0.03),
+        slab("f1", chaikin([(-0.98, 0.04), (-0.56, -0.3), (-0.86, -0.5)], 1), 0.22, navy, edge=0.06, segs=3, round_corners=0.03),
+        slab("f2", chaikin([(0.98, 0.04), (0.86, -0.5), (0.56, -0.3)], 1), 0.22, navy, edge=0.06, segs=3, round_corners=0.03),
     ]
-    for o in (shaft, bar, arc):
+    # A candy-striped rope coiled round the shaft.
+    rope = [torus(f"rope{i}", 0.2, 0.055, candy("#ff5f8f" if i % 2 else "#fff3e6", rough=0.35, coat=0.6), loc=(0, 0, 0.0 + i * 0.1), rot=(math.radians(-12), 0, 0)) for i in range(3)]
+    for o in (shaft, bar, arc, ring, *flukes, *caps):
         outline(o, 0.03)
-    group([shaft, bar, ring, arc, *flukes], rot=FACE)
+    group([shaft, bar, *caps, ring, arc, *flukes, *rope], rot=FACE)
 
 
 @icon

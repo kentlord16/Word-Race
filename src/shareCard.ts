@@ -93,7 +93,9 @@ export async function shareCard(
   } catch {
     // Fall back to the system font.
   }
-  const [flag, tree, pine, flame, car, star, starEmpty] = await Promise.all(['flag', 'tree', 'pine', 'flame', 'racecar', 'star', 'star-empty'].map(art));
+  // Brix, the builder, stands by the tower: cheering at the top, glum if it fell.
+  const brixArt = result.boards.filter((b) => b.solved).length >= goalOf(result) ? 'buddy-cheer' : 'buddy-sad';
+  const [flag, tree, brix, flame, car, star, starEmpty] = await Promise.all(['flag', 'tree', brixArt, 'flame', 'racecar', 'star', 'star-empty'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -203,7 +205,7 @@ export async function shareCard(
     roundRect(ctx, 150, baseY, W - 300, 34, 14);
     ctx.fill();
     drawArt(ctx, tree, 190, baseY - 48, 110);
-    drawArt(ctx, pine, W - 188, baseY - 48, 110);
+    drawArt(ctx, brix, W - 172, baseY - 58, 132);
   } else {
     // A race: a square per word, solved in mint.
     const shown = result.boards.slice(0, 30);
