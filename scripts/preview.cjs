@@ -50,7 +50,7 @@ function livedIn(today) {
 (async () => {
   // The window itself runs at the preview's pixel density: the screencast sends frames at the
   // window's real resolution, whereas an emulated density would come out at 390 px wide.
-  const browser = await chromium.launch({ args: [`--force-device-scale-factor=${SCALE}`, `--window-size=${VIEW.width},${VIEW.height}`] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: [`--force-device-scale-factor=${SCALE}`, `--window-size=${VIEW.width},${VIEW.height}`] });
   const ctx = await browser.newContext({ viewport: null });
   const page = await ctx.newPage();
   await page.goto(URL);
@@ -80,9 +80,10 @@ function livedIn(today) {
     await page.locator('.key.enter').click({ delay: 20 });
   };
 
-  await sleep(1300);
+  await sleep(450);
   await page.getByText('Start climbing').click({ delay: 60 });
-  await sleep(1000);
+  await page.locator('.board').waitFor();
+  await sleep(420);
 
   const seed = await g('return g.dailySeed("tower", a[0])', today);
   const boards = [];
@@ -117,6 +118,7 @@ function livedIn(today) {
   console.log('reached the results:', !!floors, 'floors:', floors);
 
   await cdp.send('Page.stopScreencast');
+  if (floors !== '7') throw new Error('Preview did not reach the top. Keeping the previous video.');
 
   // The soundtrack: the game's own music, rendered offline for the length of the video.
   const take = frames.at(-1).t - frames[0].t;
@@ -181,7 +183,7 @@ function livedIn(today) {
       '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
       // The game's music as the soundtrack (App Store previews are expected to carry audio).
       '-i', wav,
-      '-vf', vf, '-r', '30', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-pix_fmt', 'yuv420p', '-crf', '21',
+      '-vf', vf, '-r', '30', '-c:v', 'libx264', '-threads', '4', '-profile:v', 'high', '-level', '4.0', '-pix_fmt', 'yuv420p', '-crf', '21',
       '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out,
     ]);
   // App Store: 886 × 1920 (6.5"–6.9" iPhones), 15–30 s.
