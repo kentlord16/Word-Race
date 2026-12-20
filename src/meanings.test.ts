@@ -10,12 +10,13 @@ describe('meanings', () => {
     expect(parseMeaning('broken')).toBeNull();
   });
 
-  it('covers nearly every answer, with short readable text', () => {
+  it('gives every answer a complete, short meaning', () => {
     const all = Object.values(ANSWERS).flat();
     const have = all.filter((w) => MEANINGS[w]);
-    expect(have.length / all.length).toBeGreaterThan(0.97);
+    expect(have).toHaveLength(all.length);
     for (const w of have) {
       const m = parseMeaning(MEANINGS[w])!;
+      expect(m.text).not.toContain('…');
       expect(m.text.length).toBeLessThanOrEqual(100);
       expect(m.text[0]).toBe(m.text[0].toUpperCase());
     }
