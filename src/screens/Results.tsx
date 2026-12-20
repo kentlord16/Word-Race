@@ -334,7 +334,7 @@ export function Done(props: DoneProps) {
 
 
       {competitionEnabled && eligibleSprint(result) && <QuickMatch result={result} onStart={props.onMatch} />}
-      {sharing && <ShareSheet result={result} name={name} streak={dailyTower ? streak : 0}
+      {sharing && <ShareSheet dailyPair={props.dailyPair} result={result} name={name} streak={dailyTower ? streak : 0}
         hot={top ? props.hot?.streak : 0} onName={onName} towerStyle={props.towerStyle}
         opponent={opponent} field={props.standing?.field} onShared={creditShare} onClose={() => setSharing(false)} />}
 

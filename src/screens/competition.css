@@ -114,3 +114,30 @@
   .first-options .first-more { padding-inline: .35rem; font-size: .94rem; }
   .race-hub h2 { font-size: 1.45rem; }
 }
+
+.home .all-done {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 28rem;
+  background: #263588;
+  text-align: left;
+}
+.all-done .icon { width: 2.15rem; height: 2.15rem; }
+.all-done span { font-size: 1rem; }
+.all-done small { display: block; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.recap-link {
+  margin-left: auto;
+  color: var(--ink);
+  background: var(--mint);
+  box-shadow: 0 3px 0 var(--mint-lip);
+  font-weight: 650;
+  padding: .56rem .8rem;
+  min-height: 44px;
+  border-radius: .95rem;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .home .all-done { padding: .6rem; }
+  .all-done .icon { display: none; }
+}

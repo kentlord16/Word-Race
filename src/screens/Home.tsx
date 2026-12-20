@@ -76,6 +76,7 @@ export function Home(props: HomeProps) {
   const firstGame = firstClimb(saved, !!challenge || !!props.gift);
   const [browse, setBrowse] = useState(false);
   const intro = firstGame && !browse && saved.kind !== 'race' ? firstGame : null;
+  const [recap, setRecap] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
@@ -306,10 +307,20 @@ export function Home(props: HomeProps) {
         </section>
       )}
 
-      {tower?.done && race && (
-        <p className="all-done">
-          <Icon name="trophy" /> <b>Both dailies done!</b> Fresh ones in <NextTowerIn />. Play an anytime tower or a race meanwhile.
-        </p>
+      {!challenge && tower?.done && race && (
+        <div className="all-done">
+          <Icon name="trophy" />
+          <span><b>Both dailies done!</b><small>Next pair in <NextTowerIn /></small></span>
+          {props.dailyPair && (
+            <button className="recap-link" onClick={() => setRecap(true)}>Share both</button>
+          )}
+          {recap && props.dailyPair && <ShareSheet startPaired dailyPair={props.dailyPair}
+            result={props.dailyPair[kind]} name={saved.name} onName={onName} onShared={credit}
+            opponent={kind === 'race' ? props.dailyPair.opponent : undefined}
+            field={kind === 'race' ? props.dailyPair.field : undefined}
+            towerStyle={kind === 'tower' ? props.dailyPair.towerStyle : undefined}
+            streak={kind === 'tower' ? props.dailyPair.streak : 0} onClose={() => setRecap(false)} />}
+        </div>
       )}
 
       {saved.anytimeTower && !challenge && kind === 'tower' && (
@@ -323,7 +334,7 @@ export function Home(props: HomeProps) {
       )}
 
       {!challenge && (kind === 'race' ? (
-        <RaceHub saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
+        <RaceHub dailyPair={props.dailyPair} saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
           onStart={(m, c) => onStart('race', m, c)} onMinutes={minutes => update({ minutes })}
           standing={props.standing} onRank={props.onRank} />
       ) : (
@@ -336,7 +347,7 @@ export function Home(props: HomeProps) {
             history={saved.history}
             onPlay={() => onDaily('tower')}
             shields={saved.shields}
-            share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+            share={{ dailyPair: props.dailyPair, name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
             streakSave={props.streakSave}
             past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
           />
@@ -450,7 +461,7 @@ export interface DailyTowerCardProps {
   onPlay: () => void;
   shields: number;
   /** Lets a finished climb be shared from here, hours later. */
-  share?: { name: string; towerStyle: string; onShared: () => number };
+  share?: { dailyPair?: RankingProps['dailyPair']; name: string; towerStyle: string; onShared: () => number };
   streakSave?: StreakSave | null;
   /** Past towers still to top (shown once today's climb is done), and a catch-up left part-way. */
   past?: { left: number; free: boolean; resume?: number; onOpen: () => void };
@@ -463,7 +474,7 @@ export interface StreakSave {
 }
 
 /** Brag about today's finished climb, any time before the next one. */
-function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
+function ShareDaily({ dailyPair, today, tower, streak, name, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
   const [sharing, setSharing] = useState(false);
   const result: Result = useMemo(() => ({
     kind: 'tower', seed: dailySeed('tower', today), minutes: null, boards: tower.boards, powers: tower.powers, daily: today,
@@ -473,7 +484,7 @@ function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { toda
       <button className="btn secondary share-daily" onClick={() => setSharing(true)}>
         <Icon name="envelope" /> Share today's tower
       </button>
-      {sharing && <ShareSheet result={result} name={name} streak={streak} towerStyle={styleOf(towerStyle)}
+      {sharing && <ShareSheet dailyPair={dailyPair} result={result} name={name} streak={streak} towerStyle={styleOf(towerStyle)}
         onShared={() => { if (onShared() > 0) sfx.badge(); }} onClose={() => setSharing(false)} />}
     </>
   );

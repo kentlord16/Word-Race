@@ -1,7 +1,8 @@
+import type { DailyPair } from './sharing';
 import { removeRescue } from './rescue';
 import { claimRally, rallyReady } from './rally';
 import { opponentFor, type Standing } from './competition';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type Challenge,
   CLIMB_LENGTHS,
@@ -609,6 +610,21 @@ export function App() {
       ? streakSaveOffer({ lost: todayLost, shields: saved.shields, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
       : null;
 
+  const { dailyTower, dailyRace, towerStyle, history: towerHistory } = saved;
+  const dailyPair = useMemo<DailyPair | undefined>(() => {
+    if (!dailyTower?.done || dailyTower.day !== today || dailyRace?.day !== today || dailyRace.result?.daily !== today) return;
+    const standing = ranking?.day === today ? ranking.standing : undefined;
+    return {
+      tower: { kind: 'tower', seed: dailySeed('tower', today), minutes: null, daily: today,
+        boards: dailyTower.boards, powers: dailyTower.powers },
+      race: dailyRace.result,
+      opponent: dailyRace.opponent?.source === 'friend' ? dailyRace.opponent : standing?.opponent ?? dailyRace.opponent,
+      field: standing?.field,
+      towerStyle: styleOf(towerStyle),
+      streak: streakOf(towerHistory, today),
+    };
+  }, [dailyTower, dailyRace, today, ranking, towerStyle, towerHistory]);
+
   const pastLayer =
     pastSheet &&
     createPortal(<PastSheet saved={saved} today={today} day={pastSheet.day} onStart={startPast} onClose={() => setPastSheet(null)} />, document.body);
@@ -741,6 +757,7 @@ export function App() {
         {pastLayer}
         <Done
           {...screen}
+          dailyPair={result.daily === today ? dailyPair : undefined}
           rescue={saved.rescue}
           onRescued={word => setSaved(s => ({ ...s, rescue: removeRescue(s.rescue, word) }))}
           standing={result.daily === ranking?.day ? ranking?.standing : undefined}
@@ -949,6 +966,7 @@ export function App() {
     <>
       {pastLayer}
       <Home
+        dailyPair={dailyPair}
         onImport={(from) => { setChallenge(from); window.scrollTo(0, 0); }}
         standing={today === ranking?.day ? ranking.standing : undefined}
         onRank={onRank}

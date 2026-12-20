@@ -1,10 +1,17 @@
 // A picture of a result for sharing: the tower as coloured bricks (no letters,
 // so a friend playing the same words isn't spoiled), or the race's progress chart.
-import { type Result, TIER_FLOORS, goalOf, scoreOf, tierOf } from './game';
+import { type Result, DAILY_FLOORS, TIER_FLOORS, goalOf, scoreOf, tierOf, unit } from './game';
+import { matchingDailies, type DailyPair } from './sharing';
 import { ART } from './art';
 import { CHART_WIDTH, GOLD, MINT, paintRaceChart } from './paintRaceChart';
 import { clockText, raceChart, raceFrame, splitGap, type RaceChart, type RaceField } from './raceChart';
 import type { RaceOpponent } from './racePace';
+
+interface Palette {
+  bricks: string[];
+  lips: string[];
+}
+type Picture = HTMLImageElement | null;
 
 const W = 1080;
 const H = 1350;
@@ -88,7 +95,7 @@ function drawRace(
 ) {
   const subtitle = chart.rank || splitGap(chart);
   const panelY = subtitle ? 497 : 528;
-  const panelHeight = 576;
+
   // A motion trail under the car and a checkered flag flank the score.
   for (let j = 0; j < 3; j++) {
     ctx.fillStyle = ['#ffdf66', '#ffffffbb', '#ff78af'][j];
@@ -98,6 +105,12 @@ function drawRace(
   drawArt(ctx, car, 226, 326, 251);
   drawArt(ctx, flag, W - 217, 319, 196);
 
+  drawRacePanel(ctx, chart, bolt, watch, panelY);
+  if (subtitle) text(ctx, subtitle, W / 2, panelY + 641, 48, GOLD, 650);
+}
+
+function drawRacePanel(ctx: CanvasRenderingContext2D, chart: RaceChart, bolt: Picture, watch: Picture, panelY: number) {
+  const panelHeight = 576;
   const panel = ctx.createLinearGradient(0, panelY, W, panelY + panelHeight);
   panel.addColorStop(0, '#381c92');
   panel.addColorStop(1, '#201055');
@@ -148,7 +161,6 @@ function drawRace(
     text(ctx, value, x + 25, panelY + 518, 41, '#ffffff', 600, 322);
   });
   if (!metrics.length) text(ctx, 'Final word totals', W / 2, panelY + 518, 41, '#ffffff', 600);
-  if (subtitle) text(ctx, subtitle, W / 2, panelY + panelHeight + 65, 48, GOLD, 650);
 }
 
 /** The floor that fell: red, tilted, glowing, with two jagged cracks and blank windows. */
@@ -191,6 +203,156 @@ function drawFallen(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: nu
   ctx.restore();
 }
 
+interface TowerArt {
+  flag: Picture;
+  tree: Picture;
+  brix: Picture;
+}
+
+function drawTower(ctx: CanvasRenderingContext2D, result: Result, palette: Palette, { flag, tree, brix }: TowerArt) {
+  const { bricks: BRICKS, lips: LIPS } = palette;
+  const { solved } = scoreOf(result);
+  const goal = goalOf(result);
+  const endless = result.endless;
+  const stars = result.level && solved >= goal ? (result.stars ?? 0) : 0;
+  // The tower: one brick per floor, bottom up; unreached floors as outlines.
+  const baseY = 1130;
+  // A Sky Climb shows its top eight floors and the one it fell on.
+  const solvedBoards = result.boards.filter((b) => b.solved).slice(endless ? -8 : 0);
+  // The word that beat you: drawn cracked and tipping, like on the results screen.
+  const fell = solved < goal ? result.boards.find((b) => !b.solved && !b.forgiven) : undefined;
+  const slots = endless ? solvedBoards.length + (fell ? 1 : 0) : goal;
+  // Floors get a little thinner on a tall tower so its flag stays clear of the stars or the line above.
+  const step = Math.min(74, (baseY - (stars ? 560 : 480) - 110) / Math.max(7, slots));
+  const floorH = step - 10;
+  for (let i = 0; i < slots; i++) {
+    const y = baseY - (i + 1) * step;
+    const w = 560;
+    const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
+    if (i < solvedBoards.length) {
+      ctx.fillStyle = LIPS[i % LIPS.length];
+      roundRect(ctx, x, y + 8, w, floorH, 16);
+      ctx.fill();
+      ctx.fillStyle = BRICKS[i % BRICKS.length];
+      roundRect(ctx, x, y, w, floorH, 16);
+      ctx.fill();
+      shine(ctx, x, y, w, floorH);
+      // Windows: one per letter, blank so the word stays a secret.
+      const n = solvedBoards[i].word.length;
+      const ww = 38;
+      const wg = 10;
+      const wx = W / 2 - (n * (ww + wg) - wg) / 2 + (i % 2 ? 18 : -18);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let k = 0; k < n; k++) {
+        roundRect(ctx, wx + k * (ww + wg), y + 14, ww, floorH - 28, 7);
+        ctx.fill();
+      }
+    } else if (fell && i === solvedBoards.length) {
+      drawFallen(ctx, x + w / 2 + 34, y + floorH / 2 - 14, w, floorH, fell.word.length);
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 4;
+      roundRect(ctx, x, y, w, floorH, 16);
+      ctx.stroke();
+    }
+  }
+  if (solved >= goal) drawArt(ctx, flag, W / 2 + 20, baseY - goal * step - 52, 110);
+  // Ground.
+  ctx.fillStyle = '#146b3d';
+  roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);
+  ctx.fill();
+  ctx.fillStyle = '#3ddc84';
+  roundRect(ctx, 150, baseY, W - 300, 34, 14);
+  ctx.fill();
+  drawArt(ctx, tree, 190, baseY - 48, 110);
+  drawArt(ctx, brix, W - 172, baseY - 58, 132);
+}
+
+function drawTitle(ctx: CanvasRenderingContext2D, title: string, palette: Palette, startX: number, y: number, tile: number, gap: number) {
+  [...title].forEach((ch, i) => {
+    const x = startX + i * (tile + gap);
+    ctx.fillStyle = palette.lips[i % palette.lips.length];
+    roundRect(ctx, x, y + tile * .13, tile, tile, tile * .24);
+    ctx.fill();
+    ctx.fillStyle = palette.bricks[i % palette.bricks.length];
+    roundRect(ctx, x, y, tile, tile, tile * .24);
+    ctx.fill();
+    shine(ctx, x, y, tile, tile);
+    text(ctx, ch, x + tile / 2, y + tile * .52, tile * .65, '#1d0f52');
+  });
+}
+
+/** Both dailies share one skyline. The road below the tower leads into the race chart. */
+function drawRecap(
+  ctx: CanvasRenderingContext2D,
+  pair: DailyPair,
+  palette: Palette,
+  towerArt: TowerArt,
+  race: RaceChart,
+  { car, checkered, bolt, watch, flame }: { car: Picture; checkered: Picture; bolt: Picture; watch: Picture; flame: Picture },
+  name = '',
+  streak = 0,
+) {
+  const { solved } = scoreOf(pair.tower);
+  const base = 516;
+  skyline(ctx, base + 11);
+  const logo = { bricks: DEFAULT_BRICKS, lips: DEFAULT_LIPS };
+  drawTitle(ctx, 'WORD', logo, 54, 48, 63, 9);
+  drawTitle(ctx, 'TOWER', logo, 365, 48, 63, 9);
+  roundRect(ctx, 757, 48, 268, 73, 36);
+  ctx.fillStyle = '#331875';
+  ctx.fill();
+  text(ctx, `Daily #${pair.tower.daily}`, 891, 85, 47, GOLD, 650, 230);
+
+  ctx.save();
+  ctx.translate(272, base);
+  ctx.scale(.575, .575);
+  ctx.translate(-W / 2, -1130);
+  drawTower(ctx, pair.tower, palette, towerArt);
+  ctx.restore();
+
+  const center = 784;
+  roundRect(ctx, 541, 170, 486, 321, 52);
+  ctx.fillStyle = '#221466d9';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff50';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  text(ctx, 'Daily Tower', center, 224, 52, '#fff', 650);
+  text(ctx, `${solved}/${DAILY_FLOORS}`, center - 61, 327, 121, MINT);
+  text(ctx, 'floors', center + 114, 350, 45, '#fff', 550);
+  const used = pair.tower.powers.length;
+  const detail = streak > 1 ? `${streak}-day streak` : used ? `${used} power-up${used > 1 ? 's' : ''} used` : 'No power-ups';
+  const showFlame = streak > 1 && flame;
+  if (showFlame) drawArt(ctx, flame, center - 169, 434, 60);
+  text(ctx, detail, center + (showFlame ? 25 : 0), 434, 42, GOLD, 600, showFlame ? 316 : 405);
+
+  const road = ctx.createLinearGradient(0, 550, W, 649);
+  road.addColorStop(0, '#35197a');
+  road.addColorStop(.5, '#4824ad');
+  road.addColorStop(1, '#35197a');
+  ctx.fillStyle = road;
+  ctx.fillRect(0, 546, W, 102);
+  ctx.fillStyle = '#d6bfff';
+  ctx.fillRect(0, 546, W, 5);
+  ctx.fillRect(0, 643, W, 5);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = [GOLD, '#fff', '#ff78af'][i];
+    roundRect(ctx, -8, 576 + 16 * i, 94 - i * 12, 7, 3);
+    ctx.fill();
+  }
+  drawArt(ctx, car, 133, 595, 175);
+  drawArt(ctx, checkered, 975, 594, 122);
+  const stop = race.stop ? `stopped at ${clockText(race.stop)}` : 'ended early';
+  const time = pair.race.endedEarly ? ` · ${stop}` : ` in ${pair.race.minutes} min`;
+  text(ctx, `Daily Race · ${unit('race', race.solved)}${time}`, 564, 597, 49, '#fff', 650, 666);
+
+  drawRacePanel(ctx, race, bolt, watch, 672);
+  const subtitle = race.rank || splitGap(race);
+  if (name) text(ctx, `by ${name}`, subtitle ? 235 : W / 2, 1298, 42, '#fff', 550, subtitle ? 356 : W - 110);
+  if (subtitle) text(ctx, subtitle, name ? 729 : W / 2, 1298, 44, GOLD, 650, name ? 585 : W - 110);
+}
+
 /** Draw the card; resolves to a PNG blob, or null if the browser can't. */
 export async function shareCard(
   result: Result,
@@ -198,13 +360,14 @@ export async function shareCard(
     streak?: number;
     hot?: number;
     name?: string;
-    palette?: { bricks: string[]; lips: string[] };
+    palette?: Palette;
+    dailyPair?: DailyPair;
     opponent?: RaceOpponent;
     field?: RaceField;
   } = {},
 ): Promise<Blob | null> {
-  const BRICKS = opts.palette?.bricks ?? DEFAULT_BRICKS;
-  const LIPS = opts.palette?.lips ?? DEFAULT_LIPS;
+  const pair = matchingDailies(result, opts.dailyPair) ? opts.dailyPair : undefined;
+  const palette = pair?.towerStyle ?? opts.palette ?? { bricks: DEFAULT_BRICKS, lips: DEFAULT_LIPS };
   try {
     await document.fonts?.load(`700 64px ${FONT}`);
   } catch {
@@ -212,12 +375,15 @@ export async function shareCard(
   }
   // Brix, the builder, stands by the tower: cheering at the top, glum if it fell.
   // (A Sky Climb has no top: a full tier is worth a cheer.)
-  const built = result.boards.filter((b) => b.solved).length;
-  const brixArt = built >= (result.endless ? TIER_FLOORS : goalOf(result)) ? 'buddy-cheer' : 'buddy-sad';
+  const climb = pair?.tower ?? result;
+  const built = scoreOf(climb).solved;
+  const brixArt = built >= (climb.endless ? TIER_FLOORS : goalOf(climb)) ? 'buddy-cheer' : 'buddy-sad';
   const tower = result.kind === 'tower';
-  const race = tower ? null : raceChart(result, opts.opponent, opts.field);
-  const [flag, tree, brix, flame, star, starEmpty] = tower ? await Promise.all(['flag', 'tree', brixArt, 'flame', 'star', 'star-empty'].map(art)) : [];
-  const [car, checkered, bolt, watch] = tower ? [] : await Promise.all(['racecar', 'flag-checkered', 'bolt', 'stopwatch'].map(art));
+  const race = pair
+    ? raceChart(pair.race, pair.opponent ?? opts.opponent, pair.field ?? opts.field)
+    : tower ? null : raceChart(result, opts.opponent, opts.field);
+  const [flag, tree, brix, flame, star, starEmpty] = tower || pair ? await Promise.all(['flag', 'tree', brixArt, 'flame', 'star', 'star-empty'].map(art)) : [];
+  const [car, checkered, bolt, watch] = !race ? [] : await Promise.all(['racecar', 'flag-checkered', 'bolt', 'stopwatch'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -242,22 +408,14 @@ export async function shareCard(
     ctx.fill();
   }
 
+  if (pair && race) {
+    drawRecap(ctx, pair, palette, { flag, tree, brix }, race, { car, checkered, bolt, watch, flame }, opts.name?.trim(), pair.streak ?? opts.streak);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  }
+
   // Title tiles.
   const title = tower ? 'TOWER' : 'RACE';
-  const tile = 92;
-  const gap = 14;
-  const startX = W / 2 - (title.length * (tile + gap) - gap) / 2;
-  [...title].forEach((ch, i) => {
-    const x = startX + i * (tile + gap);
-    ctx.fillStyle = LIPS[i % LIPS.length];
-    roundRect(ctx, x, 92, tile, tile, 22);
-    ctx.fill();
-    ctx.fillStyle = BRICKS[i % BRICKS.length];
-    roundRect(ctx, x, 80, tile, tile, 22);
-    ctx.fill();
-    shine(ctx, x, 80, tile, tile);
-    text(ctx, ch, x + tile / 2, 128, 60, '#1d0f52');
-  });
+  drawTitle(ctx, title, palette, W / 2 - (title.length * 106 - 14) / 2, 80, 92, 14);
   const endless = !!result.endless;
   text(
     ctx,
@@ -296,58 +454,8 @@ export async function shareCard(
   }
 
   if (tower) {
-    // The tower: one brick per floor, bottom up; unreached floors as outlines.
-    const baseY = 1130;
-    skyline(ctx, baseY);
-    // A Sky Climb shows its top eight floors and the one it fell on.
-    const solvedBoards = result.boards.filter((b) => b.solved).slice(endless ? -8 : 0);
-    // The word that beat you: drawn cracked and tipping, like on the results screen.
-    const fell = solved < goal ? result.boards.find((b) => !b.solved && !b.forgiven) : undefined;
-    const slots = endless ? solvedBoards.length + (fell ? 1 : 0) : goal;
-    // Floors get a little thinner on a tall tower so its flag stays clear of the stars or the line above.
-    const step = Math.min(74, (baseY - (stars ? 560 : 480) - 110) / Math.max(7, slots));
-    const floorH = step - 10;
-    for (let i = 0; i < slots; i++) {
-      const y = baseY - (i + 1) * step;
-      const w = 560;
-      const x = W / 2 - w / 2 + (i % 2 ? 18 : -18);
-      if (i < solvedBoards.length) {
-        ctx.fillStyle = LIPS[i % LIPS.length];
-        roundRect(ctx, x, y + 8, w, floorH, 16);
-        ctx.fill();
-        ctx.fillStyle = BRICKS[i % BRICKS.length];
-        roundRect(ctx, x, y, w, floorH, 16);
-        ctx.fill();
-        shine(ctx, x, y, w, floorH);
-        // Windows: one per letter, blank so the word stays a secret.
-        const n = solvedBoards[i].word.length;
-        const ww = 38;
-        const wg = 10;
-        const wx = W / 2 - (n * (ww + wg) - wg) / 2 + (i % 2 ? 18 : -18);
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        for (let k = 0; k < n; k++) {
-          roundRect(ctx, wx + k * (ww + wg), y + 14, ww, floorH - 28, 7);
-          ctx.fill();
-        }
-      } else if (fell && i === solvedBoards.length) {
-        drawFallen(ctx, x + w / 2 + 34, y + floorH / 2 - 14, w, floorH, fell.word.length);
-      } else {
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = 4;
-        roundRect(ctx, x, y, w, floorH, 16);
-        ctx.stroke();
-      }
-    }
-    if (solved >= goal) drawArt(ctx, flag, W / 2 + 20, baseY - goal * step - 52, 110);
-    // Ground.
-    ctx.fillStyle = '#146b3d';
-    roundRect(ctx, 150, baseY + 12, W - 300, 34, 14);
-    ctx.fill();
-    ctx.fillStyle = '#3ddc84';
-    roundRect(ctx, 150, baseY, W - 300, 34, 14);
-    ctx.fill();
-    drawArt(ctx, tree, 190, baseY - 48, 110);
-    drawArt(ctx, brix, W - 172, baseY - 58, 132);
+    skyline(ctx, 1130);
+    drawTower(ctx, result, palette, { flag, tree, brix });
   } else if (race) {
     drawRace(ctx, race, car, checkered, bolt, watch);
   }

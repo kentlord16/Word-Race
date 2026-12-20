@@ -4,12 +4,14 @@ import { type Saved, bestKey } from '../store';
 import { type RaceOpponent, racePace } from '../racePace';
 import { type Standing, AlreadyPosted, competitionEnabled, matchRace, postDaily, eligibleSprint } from '../competition';
 import { Icon } from '../Icon';
+import type { DailyPair } from '../sharing';
 import { ShareSheet } from './ShareSheet';
 import { RaceFinish } from './RaceFinish';
 import { NextTowerIn } from './shared';
 import './competition.css';
 
 export interface RankingProps {
+  dailyPair?: DailyPair;
   standing?: Standing;
   onRank: (day: number, result: Standing) => void;
 }
@@ -55,7 +57,7 @@ interface GridProps extends RankingProps {
   onName: (name: string) => void;
 }
 
-export function RaceHub({ saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
+export function RaceHub({ dailyPair, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
   const [share, setShare] = useState(false);
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const result = race?.result;
@@ -91,7 +93,7 @@ export function RaceHub({ saved, today, onDaily, onStart, onMinutes, standing, o
                 <RaceFinish result={result} opponent={opponent} field={standing?.field} />
                 <DailyBoard result={result} opponent={opponent} standing={standing} onRank={onRank} />
                 <button className="btn secondary" onClick={() => setShare(true)}>Share today’s race</button>
-                {share && <ShareSheet result={result} name={saved.name} onName={onName} opponent={opponent}
+                {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={opponent}
                   field={standing?.field} onShared={onShared} onClose={() => setShare(false)} />}
               </>
             )}

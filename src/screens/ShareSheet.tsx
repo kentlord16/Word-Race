@@ -4,7 +4,7 @@ import type { Result } from '../game';
 import { Icon } from '../Icon';
 import { copyText, isNative, nativeSaveImage, shareBase, shareLink, type ShareOutcome } from '../native';
 import { shareCard } from '../shareCard';
-import { shareResult, type ShareDetails } from '../sharing';
+import { matchingDailies, shareResult, type ShareDetails } from '../sharing';
 import type { TowerStyle } from '../towerStyles';
 import { useFocusTrap } from '../useFocusTrap';
 import './ShareSheet.css';
@@ -12,6 +12,8 @@ import './ShareSheet.css';
 interface ShareSheetProps extends ShareDetails {
   result: Result;
   towerStyle?: TowerStyle;
+  /** Only the dedicated recap shortcut opens on both dailies. */
+  startPaired?: boolean;
   onName?: (name: string) => void;
   onShared: () => void;
   onClose: () => void;
@@ -53,11 +55,16 @@ function usePicture(request: { result: Result; options: ShareDetails & { palette
 
 type Action = 'share' | 'invite' | 'score' | 'link' | 'save';
 
-export function ShareSheet({ result, name, onName, streak, hot, opponent, field, towerStyle, onClose, onShared }: ShareSheetProps) {
+export function ShareSheet({
+  result, name, onName, streak, hot, opponent, field, towerStyle, dailyPair, startPaired = false, onClose, onShared,
+}: ShareSheetProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const credited = useRef(false);
   const [expanded, setExpanded] = useState(false);
+  const canPair = matchingDailies(result, dailyPair);
+  const [both, setBoth] = useState(startPaired && canPair);
+  const pair = both && canPair ? dailyPair : undefined;
   const [showName, setShowName] = useState(true);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -67,12 +74,20 @@ export function ShareSheet({ result, name, onName, streak, hot, opponent, field,
   useEffect(() => close.current?.focus(), []);
   const nickname = showName ? name.trim().slice(0, 16) : '';
   const request = useMemo(() => ({
-    result, options: { name: nickname, streak, hot, opponent, field, palette: towerStyle },
-  }), [result, nickname, streak, hot, opponent, field, towerStyle]);
+    result, options: { name: nickname, streak, hot, opponent, field, palette: towerStyle, dailyPair: pair },
+  }), [result, nickname, streak, hot, opponent, field, towerStyle, pair]);
   const picture = usePicture(request);
   const post = shareResult(result, shareBase(), request.options);
   const canShare = isNative() || typeof navigator.share === 'function';
   const race = result.kind === 'race';
+  const icon = race ? 'racecar' : result.endless ? 'skyclimb' : 'tower';
+
+  function chooseBoth(value: boolean) {
+    if (busy || value === both) return;
+    setManual('');
+    setStatus('');
+    setBoth(value);
+  }
 
   async function act(action: Action) {
     if (busy || (action === 'save' && !picture)) return;
@@ -116,26 +131,35 @@ export function ShareSheet({ result, name, onName, streak, hot, opponent, field,
       setStatus('Select the text below to copy it.');
       return;
     }
-    setStatus(outcome === 'copied' ? (invitation ? 'Challenge link copied!' : 'Score copied!') : 'Shared!');
+    setStatus(outcome === 'copied' ? (invitation ? 'Challenge link copied!' : pair ? 'Recap copied!' : 'Score copied!') : 'Shared!');
     if (!credited.current) {
       credited.current = true;
       onShared();
     }
   }
 
-  const hint = post.challengeable ? 'Same words for friends. No spoilers.' : 'No answers shown.';
+  const hint = pair ? 'Both scores. No answers shown.' : post.challengeable ? 'Same words for friends. No spoilers.' : 'No answers shown.';
   const save = (
     <button className={canShare ? '' : 'btn share-main'} disabled={!picture} aria-disabled={busy || !picture} onClick={() => act('save')}>
       <ShareIcon kind="save" /> Save image
     </button>
   );
   return createPortal(
-    <div className={`pause-sheet share-sheet${expanded ? ' enlarged' : ''}`} onClick={(e) => e.target === e.currentTarget && back()}>
+    <div className={`pause-sheet share-sheet${expanded ? ' enlarged' : ''}${pair ? ' share-both' : ''}`} onClick={(e) => e.target === e.currentTarget && back()}>
       <div className="pause-card" role="dialog" aria-modal="true" aria-labelledby="share-title" ref={dialog}
         onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}>
         <header>
-          <Icon name={race ? 'racecar' : result.endless ? 'skyclimb' : 'tower'} size="2.5rem" />
-          <h2 id="share-title">Share your {race ? 'race' : 'tower'}</h2>
+          {canPair && !expanded ? (
+            <div role="group" aria-label="Choose a scorecard" className="share-switch">
+              <button aria-pressed={!both} aria-disabled={busy} onClick={() => chooseBoth(false)}>
+                <Icon name={icon} /> {race ? 'Race' : 'Tower'} only
+              </button>
+              <button aria-pressed={both} aria-disabled={busy} onClick={() => chooseBoth(true)}>
+                <Icon name="calendar-star" /> Both dailies
+              </button>
+            </div>
+          ) : <Icon name={pair ? 'calendar-star' : icon} size="2.5rem" />}
+          <h2 id="share-title" hidden={canPair && !expanded}>Share your {pair ? 'recap' : race ? 'race' : 'tower'}</h2>
           <button className="icon-btn" aria-label={expanded ? 'Back to sharing' : 'Close sharing'} ref={close} onClick={back}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
           </button>
@@ -152,7 +176,7 @@ export function ShareSheet({ result, name, onName, streak, hot, opponent, field,
           ) : (
             <div className="share-placeholder">
               <Icon name={race ? 'flag-checkered' : 'bricks'} size="3.5rem" />
-              <strong>{post.summary}</strong>
+              <strong>{pair && picture === undefined ? post.title : post.summary}</strong>
               <span>{picture === null ? 'Picture unavailable. Share as text.' : 'Drawing your picture…'}</span>
             </div>
           )}
@@ -180,7 +204,7 @@ export function ShareSheet({ result, name, onName, streak, hot, opponent, field,
           )}
           {canShare ? (
             <button className="btn share-main" disabled={picture === undefined} aria-disabled={busy || picture === undefined} onClick={() => act('share')}>
-              <ShareIcon kind="share" /> Share result
+              <ShareIcon kind="share" /> Share {pair ? 'recap' : 'result'}
             </button>
           ) : picture !== null && save}
           {post.challengeable && (
@@ -190,7 +214,7 @@ export function ShareSheet({ result, name, onName, streak, hot, opponent, field,
           )}
           <div className="share-tools">
             {canShare && picture !== null && save}
-            <button aria-disabled={busy} onClick={() => act('score')}><ShareIcon kind="score" /> Copy score</button>
+            <button aria-disabled={busy} onClick={() => act('score')}><ShareIcon kind="score" /> Copy {pair ? 'recap' : 'score'}</button>
             {canShare && post.challengeable && (
               <button aria-disabled={busy} onClick={() => act('link')}><ShareIcon kind="link" /> Copy link</button>
             )}

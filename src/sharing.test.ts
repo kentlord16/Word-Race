@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Capacitor } from '@capacitor/core';
 import { decodeChallenge, type Result } from './game';
-import { shareResult } from './sharing';
+import { matchingDailies, shareResult, type DailyPair } from './sharing';
 import { copyText, nativeSaveImage, shareLink } from './native';
 
 const phone = vi.hoisted(() => ({ share: vi.fn(), writeFile: vi.fn() }));
@@ -141,6 +141,43 @@ describe('spoiler-free share posts and challenges', () => {
     const post = shareResult({ ...race, endedEarly: true, elapsedMs: 45000 }, base, { name: '' });
     expect(post.text).toContain('Stopped at 0:45');
     expect(post.invite).toContain('before stopping early');
+  });
+
+  it('pairs same-day runs in either direction with no spoilers, player identity or single-mode challenge', () => {
+    const dailyPair: DailyPair = {
+      tower, race, streak: 4, field: { rank: 2, total: 6 },
+      opponent: { source: 'friend', label: 'Sam', solved: 1, splits: [6500] },
+    };
+    const post = shareResult(tower, base, { name: '', dailyPair });
+    expect(shareResult(race, base, { name: '', dailyPair })).toEqual(post);
+    expect(post.text).toContain('Word Tower · Daily #7');
+    expect(post.text).toContain('Tower · 2/7 floors · 4-day streak');
+    expect(post.text).toContain('Race · 2 words vs. 1 for a friend');
+    expect(post.text).toContain('0.7 words/min');
+    expect(post.text).toContain('#2 of 6 posted scores');
+    expect(post).toMatchObject({ challengeable: false, invite: '', url: base, fileName: 'word-tower-daily-7-recap.png' });
+    expect(JSON.stringify(post)).not.toMatch(/yak|fern|bison|otter|zebra|mango|coral|\bSam\b/i);
+  });
+
+  it('keeps single-mode sharing for unavailable, stale or non-daily pairs', () => {
+    expect(matchingDailies(tower)).toBe(false);
+    expect(matchingDailies({ ...race, daily: undefined }, { tower, race })).toBe(false);
+    for (const dailyPair of [
+      { tower, race: { ...race, daily: 8, seed: 'day8' } },
+      { tower, race: { ...race, seed: 'day8' } },
+      { tower, race: { ...race, minutes: 5 as const } },
+      { tower: { ...tower, past: 7 }, race },
+      { tower: { ...tower, level: 2 }, race },
+    ]) {
+      expect(shareResult(tower, base, { name: '', dailyPair })).toEqual(shareResult(tower, base, { name: '' }));
+    }
+  });
+
+  it('does not claim a rank or speed for an early stop without a clock', () => {
+    const dailyPair = { tower, race: { ...race, endedEarly: true } };
+    const post = shareResult(tower, base, { name: '', dailyPair, field: { rank: 1, total: 2 } });
+    expect(post.summary).toContain('Ended early');
+    expect(post.summary).not.toMatch(/words\/min|posted scores/);
   });
 
   it('reproduces Sky Climb and keeps custom City levels share-only', () => {
