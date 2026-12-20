@@ -26,7 +26,9 @@ Guess the hidden word on each floor. A line under a letter means it belongs righ
 
 - Earn stars across 500 levels in Tower City.
 - See how far you can go in Sky Climb, a tower with no top.
-- Race to solve five-letter words in three or five minutes.
+- Sprint through five-letter words in three or five minutes. Chase the pace car or your best run and watch the finish again.
+- Send a friend the same words. Share a picture of your tower or a race graph without giving away a single answer.
+- Earn Daily Rally coins for playing both modes. Pick a new look for your tower.
 - Revisit a Daily you missed on the calendar.
 
 Stuck on a floor? Reveal a letter, sweep away wrong letters or take an extra guess. Each word you solve goes into your own word book.
@@ -59,6 +61,11 @@ Primary: Games → Word. Secondary: Games → Puzzle.
 Answer the questionnaire honestly; expected 4+ / Everyone. Note: contains ads and in-app purchases. The mystery chest is bought with coins, and coins can also be bought, so treat it as a loot box: its odds are shown in the Shop next to it (App Store guideline 3.1.1; Google Play's equivalent).
 
 ## Privacy
+
+The static web and phone builds keep race data on the device by default. The optional online edition is enabled only with `VITE_COMPETITION=true` and the same-origin race service. Keep matchmaking out of store copy until that edition ships. Before enabling it in a phone build, review the Apple privacy manifest, App Privacy and Google Play Data safety forms. Include optional game activity (puzzle IDs, score, guess count and solve times) and an installation identifier for matching, deduplication and standings. Review linkage and sharing based on the final setup. The race service does not send those records to ad networks. The latest posted sprint is eligible for seven days and a Daily for up to three days. Cleanup runs in batches on requests.
+
+The ad and store labels below are planning notes for configured phone builds. Verify them against the shipped SDKs and actual data flows.
+
 - Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename or a move
   to your own domain).
 - Support URL (required by Apple): https://kentlord16.github.io/Word-Race/support.html — fill its contact email.
