@@ -4,7 +4,7 @@
 // phone's backups and Android's Auto Backup), and on iPhone to iCloud, where a reinstall or a new
 // iPhone signed in to the same Apple Account finds it.
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { SAVE_KEY, decodeCode, exportCode, setAfterSave, validSave } from './store';
+import { SAVE_KEY, decodeCode, exportCode, setAfterSave, validSave, replaceSave } from './store';
 
 interface CloudSavePlugin {
   put(o: { code: string }): Promise<void>;
@@ -25,7 +25,14 @@ async function writeLocal() {
 }
 
 async function writeCloud() {
-  await cloud.put({ code: await exportCode() });
+  // A fresh install saves its defaults before iCloud has time to answer. Keep those
+  // locally, but never send them over a returning player's recoverable progress.
+  const snapshot = latest;
+  if (!snapshot || !(JSON.parse(snapshot).games > 0) || localStorage.getItem(SAVE_KEY) !== snapshot) return;
+  const code = await exportCode();
+  // A restore, transfer or newer turn can land while compression is in flight.
+  if (snapshot !== latest || localStorage.getItem(SAVE_KEY) !== snapshot) return;
+  await cloud.put({ code });
 }
 
 /** Start copying saves (phone apps only). Copies go out a moment after a change, and at once when the app goes to the background. */
@@ -56,7 +63,7 @@ export function startBackups() {
 export async function restoreLocalSave(): Promise<boolean> {
   if (!native()) return false;
   try {
-    if (localStorage.getItem(SAVE_KEY)) return false;
+    if (validSave(localStorage.getItem(SAVE_KEY))) return false;
     const { Preferences } = await import('@capacitor/preferences');
     const { value } = await Preferences.get({ key: SAVE_KEY });
     if (!validSave(value)) return false;
@@ -81,5 +88,5 @@ export async function cloudSave(): Promise<{ json: string; savedAt: number } | n
 
 /** Replace this device's progress with the iCloud copy (the caller reloads the game). */
 export function adoptCloudSave(json: string) {
-  localStorage.setItem(SAVE_KEY, json);
+  replaceSave(json);
 }

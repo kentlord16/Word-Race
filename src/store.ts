@@ -256,6 +256,12 @@ let afterSave: ((json: string) => void) | null = null;
 /** Hear about every save (the phone apps keep a backup copy: see backup.ts). */
 export const setAfterSave = (fn: (json: string) => void) => (afterSave = fn);
 
+/** Also replace the snapshot queued for native backup, including on transfers and restores. */
+export function replaceSave(json: string) {
+  localStorage.setItem(KEY, json);
+  afterSave?.(json);
+}
+
 export function save(saved: Saved) {
   try {
     const { name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip } = saved;
@@ -266,9 +272,7 @@ export function save(saved: Saved) {
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
       ...{ past: saved.past, pastFree: saved.pastFree, pastTower: saved.pastTower },
     };
-    const json = JSON.stringify(data);
-    localStorage.setItem(KEY, json);
-    afterSave?.(json);
+    replaceSave(JSON.stringify(data));
   } catch {
     // Private mode or full storage: play on without saving.
   }
@@ -343,7 +347,7 @@ export async function importCode(code: string): Promise<boolean> {
   const json = await decodeCode(code);
   if (!json) return false;
   try {
-    localStorage.setItem(KEY, json);
+    replaceSave(json);
     return true;
   } catch {
     return false;
