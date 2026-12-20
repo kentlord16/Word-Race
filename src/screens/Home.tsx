@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { dailyGoal, firstClimb, showGoals } from '../journey';
 import { FirstClimb, Logo } from './FirstClimb';
 export { Logo } from './FirstClimb';
@@ -9,17 +9,15 @@ import {
   type Challenge,
   DAILY_FLOORS,
   DAILY_LENGTHS,
-  DAILY_RACE_MINUTES,
   type DayResult,
   KINDS,
   type Kind,
-  MODES,
   type Minutes,
   POWER_UPS,
   type Result,
   dailySeed,
   scoreOf,
-  shareText,
+  compareScores,
   streakOf,
   unit,
 } from '../game';
@@ -29,19 +27,22 @@ import { type Gift, type GiftCheck } from '../gifts';
 import { rivalOf } from '../rivals';
 import { EVENT_TOP, claimable, currentEvent, daysLeft, themeFor, trackPos } from '../events';
 import { POWER_PRICE, type StreakSaveOffer, bonusFloorFor, streakPrizeFor } from '../rewards';
-import { type DailyTower, type Saved, bestKey } from '../store';
+import { type DailyTower, type Saved } from '../store';
 import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT, LIFE_COINS, MAX_LIVES, districtOf, livesNow, starChest, starTotal, unlimitedLives } from '../campaign';
 import { mmss, unlockedLevel, useNow } from './City';
 import { Avatar, KIND_INFO, dateOf, NextTowerIn, StreakSaveCard } from './shared';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { flyCoins } from '../fx';
-import { shareBase, shareLink } from '../native';
-import { shareCard } from '../shareCard';
+import { ShareSheet } from './ShareSheet';
+import { RaceHub, Invite, type RankingProps } from './Competition';
+import { RaceFinish } from './RaceFinish';
+import { opponentFor } from '../competition';
 import { styleOf } from '../towerStyles';
 import { sfx } from '../sound';
 
-export interface HomeProps {
+export interface HomeProps extends RankingProps {
+  onImport: (challenge: Challenge) => void;
   saved: Saved;
   today: number;
   update: (patch: Partial<Saved>) => void;
@@ -74,20 +75,32 @@ export function Home(props: HomeProps) {
   const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges } = props;
   const firstGame = firstClimb(saved, !!challenge || !!props.gift);
   const [browse, setBrowse] = useState(false);
-  const intro = firstGame && !browse ? firstGame : null;
+  const intro = firstGame && !browse && saved.kind !== 'race' ? firstGame : null;
   const [showHow, setShowHow] = useState(false);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
   const cityCard = <CityCard city={saved.city} onCity={props.onCity} first={firstGame === 'city'} />;
-  const dailyFirst = !tower?.done && (!!tower || !!dailyGoal(saved.history[today - 1]));
+  const future = challenge?.daily && challenge.daily > today;
+  const played = challenge?.daily === today && (challenge.kind === 'tower' ? !!tower?.done : !!race);
+  const myScore = played && challenge.kind === 'tower' && tower ? scoreOf(tower)
+    : played && race?.result ? scoreOf(race.result) : null;
+  const comparison = myScore && challenge ? compareScores(myScore, challenge) : null;
+  const review = () => {
+    if (challenge) update({ kind: challenge.kind });
+    onDecline();
+  };
+  const onName = (name: string) => update({ name });
+  const credit = () => { if (props.onShared()) sfx.badge(); };
+  const cityFirst = firstGame === 'city' && !dailyGoal(saved.history[today - 1]);
   const giftAsCoins = livesNow(saved.city, Date.now()).lives >= MAX_LIVES;
 
   // Enter starts from the keyboard: the challenge, else today's tower, else a quick game.
   const startRef = useRef<() => void>(() => {});
   startRef.current = intro === 'city' ? props.onFirstLevel : () =>
     challenge
-      ? onStart(challenge.kind, challenge.minutes, challenge)
+      ? played || future ? review() : onStart(challenge.kind, challenge.minutes, challenge)
+      : !intro && kind === 'race' ? race ? onStart(kind, minutes) : onDaily('race')
       : !tower?.done
         ? onDaily('tower')
         : kind === 'tower' && saved.anytimeTower
@@ -95,8 +108,11 @@ export function Home(props: HomeProps) {
           : onStart(kind, minutes);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const busy = e.target instanceof HTMLInputElement || e.target instanceof HTMLButtonElement;
-      if (e.key === 'Enter' && !busy) startRef.current();
+      const busy = e.defaultPrevented || (e.target instanceof Element && !!e.target.closest('input,button,summary,textarea,[role=dialog],a'));
+      if (e.key === 'Enter' && !e.repeat && !busy) {
+        e.preventDefault();
+        startRef.current();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -120,7 +136,7 @@ export function Home(props: HomeProps) {
       <FloatingLetters />
       {soundButton}
       <CloudRestoreCard games={saved.games} />
-      <FirstClimb game={intro} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} />
+      <FirstClimb game={intro} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} onRace={() => { update({ kind: 'race' }); setBrowse(true); }} />
     </main>
   );
 
@@ -147,7 +163,16 @@ export function Home(props: HomeProps) {
       </div>
 
       <Logo />
-      {firstGame && <button className="first-more" onClick={() => setBrowse(false)}>Back to first climb</button>}
+      {!challenge && (
+        <div className="kinds main-modes" role="group" aria-label="Game">
+          {KINDS.map(k => (
+            <button key={k} aria-pressed={kind === k} className={'kind' + (kind === k ? ' on' : '')}
+              onClick={() => update({ kind: k })}>
+              <Icon name={k === 'race' ? 'racecar' : 'tower'} /> {KIND_INFO[k].title}
+            </button>
+          ))}
+        </div>
+      )}
 
       <GetAppCard games={saved.games} today={today} />
       <CloudRestoreCard games={saved.games} />
@@ -233,13 +258,23 @@ export function Home(props: HomeProps) {
             <span className="vs-side you">
               <Avatar name={saved.name.trim() || 'You'} />
               <b>You</b>
-              <small>Your move</small>
+              <small>{played ? unit(challenge.kind, myScore?.solved ?? race?.solved ?? 0) : 'Your move'}</small>
             </span>
           </div>
           <p className="vs-line">
-            {challenge.minutes ? 'Same words, same clock.' : challenge.endless ? 'Same floors, no top.' : 'Same words, no clock.'}{' '}
-            <b>{challenge.endless ? 'Climb higher!' : 'Beat them!'}</b>
+            {future ? 'This daily opens on ' + dateOf(challenge.daily!).toLocaleDateString() :
+              played ? comparison === null ? 'Daily already played' :
+                comparison === 0 ? 'Dead heat!' : comparison > 0 ? 'You win!' : (challenge.name || 'Your friend') + ' wins!' :
+              challenge.daily === today ? 'Your one daily attempt · same words for both of you' :
+              challenge.daily ? 'Past daily · play for practice' :
+              challenge.minutes ? 'Same words, same clock.' : challenge.endless ? 'Same floors, no top.' : 'Same words, no clock.'}
           </p>
+          {played && myScore && myScore.solved === challenge.solved && (
+            <p>Guesses · you {myScore.guesses} · {challenge.name || 'Friend'} {challenge.guesses}</p>
+          )}
+          {played && challenge.kind === 'race' && race?.result && (
+            <RaceFinish result={race.result} opponent={opponentFor(saved, challenge.seed, 3, challenge)} />
+          )}
           {(() => {
             const r = rivalOf(saved.rivals, challenge.name);
             return r ? (
@@ -258,12 +293,16 @@ export function Home(props: HomeProps) {
               </p>
             ) : null;
           })()}
-          <button className="btn primary" onClick={() => onStart(challenge.kind, challenge.minutes, challenge)}>
-            Accept the challenge
-          </button>
-          <button className="btn link" onClick={onDecline}>
-            Not now
-          </button>
+          {played || future ? (
+            <button className="btn primary" onClick={review}>{future ? 'Play today’s game' : 'Back to my results'}</button>
+          ) : (
+            <>
+              <button className="btn primary" onClick={() => onStart(challenge.kind, challenge.minutes, challenge)}>
+                Accept the challenge
+              </button>
+              <button className="btn link" onClick={onDecline}>Not now</button>
+            </>
+          )}
         </section>
       )}
 
@@ -273,7 +312,7 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      {saved.anytimeTower && !challenge && (
+      {saved.anytimeTower && !challenge && kind === 'tower' && (
         <button className="btn secondary resume-held" onClick={props.onResumeAnytime}>
           <Icon name="flag" />
           <span>
@@ -283,95 +322,44 @@ export function Home(props: HomeProps) {
         </button>
       )}
 
-      {!dailyFirst && cityCard}
+      {!challenge && (kind === 'race' ? (
+        <RaceHub saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
+          onStart={(m, c) => onStart('race', m, c)} onMinutes={minutes => update({ minutes })}
+          standing={props.standing} onRank={props.onRank} />
+      ) : (
+        <>
+          {cityFirst && cityCard}
 
-      <DailyTowerCard
-        today={today}
-        tower={tower}
-        history={saved.history}
-        onPlay={() => onDaily('tower')}
-        first={firstGame === 'daily'}
-        shields={saved.shields}
-        share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
-        streakSave={props.streakSave}
-        past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
-      />
+          <DailyTowerCard
+            today={today}
+            tower={tower}
+            history={saved.history}
+            onPlay={() => onDaily('tower')}
+            shields={saved.shields}
+            share={{ name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+            streakSave={props.streakSave}
+            past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
+          />
 
-      {dailyFirst && cityCard}
+          {!cityFirst && cityCard}
 
-      <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
-        <span className="daily-icon" aria-hidden="true">
-          <Icon name="bolt" />
-        </span>
-        <span className="daily-text">
-          <strong>{race ? `Daily race: ${unit('race', race.solved)}` : 'Daily race'}</strong>
-          <small>{race ? 'New race tomorrow' : `Same words for everyone · ${DAILY_RACE_MINUTES} min`}</small>
-        </span>
-        {race ? (
-          <span className="daily-check" role="img" aria-label="Done for today">
-            <Check />
-          </span>
-        ) : (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        )}
-      </button>
+          <ClimbCard saved={saved} onClimb={props.onClimb} />
+          <button className={'btn ' + (saved.anytimeTower ? 'link' : 'secondary big')} onClick={() => onStart('tower', null)}>
+            {saved.anytimeTower ? 'Start a new tower instead' : 'Start an anytime tower'}
+          </button>
+        </>
+      ))}
 
-      <ClimbCard saved={saved} onClimb={props.onClimb} />
-
+      {!challenge && kind === 'race' && saved.anytimeTower && (
+        <button className="btn secondary" onClick={props.onResumeAnytime}>
+          <Icon name="flag" /> Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+        </button>
+      )}
+      {!challenge && <Invite onImport={props.onImport} name={saved.name} onName={onName} onShared={credit}
+        sprint={kind === 'race' ? saved.lastSprint : null} opponent={saved.lastSprintOpponent ?? undefined} />}
       {showGoals(saved.games) && <EventChip saved={saved} today={today} onOpen={props.onRewards} />}
 
-      {!challenge && (
-        <section className="play-panel" aria-labelledby="quick-play">
-          <h2 id="quick-play" className="section-title">
-            Quick play
-          </h2>
-          <div className="kinds" role="tablist" aria-label="Game">
-            {KINDS.map((k) => (
-              <button
-                key={k}
-                role="tab"
-                aria-selected={kind === k}
-                className={`kind${kind === k ? ' on' : ''}`}
-                onClick={() => update({ kind: k })}
-              >
-                <Icon name={KIND_INFO[k].art} /> {KIND_INFO[k].title}
-              </button>
-            ))}
-          </div>
-          <p className="blurb">{KIND_INFO[kind].blurb}</p>
-          {kind === 'race' && (
-          <div className="modes" role="radiogroup" aria-label="Length">
-            {MODES.map((m) => {
-              const best = saved.best[bestKey(kind, m)];
-              return (
-                <button
-                  key={m}
-                  role="radio"
-                  aria-checked={minutes === m}
-                  className={`mode${minutes === m ? ' on' : ''}`}
-                  onClick={() => update({ minutes: m })}
-                >
-                  <strong>{m} min</strong>
-                  <small>{best ? `Best ${best.solved}` : m === 3 ? 'Sprint' : 'Marathon'}</small>
-                </button>
-              );
-            })}
-          </div>
-          )}
-          {kind === 'tower' && saved.anytimeTower ? (
-            <button className="btn link" onClick={() => onStart(kind, minutes)}>
-              Start a new tower instead
-            </button>
-          ) : (
-            <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
-              {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
-            </button>
-          )}
-        </section>
-      )}
-
+      {firstGame && <button className="first-more" onClick={() => { update({ kind: 'tower' }); setBrowse(false); }}>Back to first climb</button>}
       <p className="stats">
         <button className="how-toggle" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
           {showHow ? 'Hide how to play' : 'How to play'}
@@ -460,8 +448,6 @@ export interface DailyTowerCardProps {
   tower: DailyTower | null;
   history: Record<number, DayResult>;
   onPlay: () => void;
-  /** Brand-new player: point at the button. */
-  first?: boolean;
   shields: number;
   /** Lets a finished climb be shared from here, hours later. */
   share?: { name: string; towerStyle: string; onShared: () => number };
@@ -478,44 +464,20 @@ export interface StreakSave {
 
 /** Brag about today's finished climb, any time before the next one. */
 function ShareDaily({ today, tower, streak, name, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
-  const [note, setNote] = useState<string | null>(null);
-  // Draw the picture up front: iOS only opens the share sheet straight after a tap.
-  const [card, setCard] = useState<Blob | null>(null);
-  const result: Result = { kind: 'tower', seed: dailySeed('tower', today), minutes: null, boards: tower.boards, powers: tower.powers, daily: today };
-  useEffect(() => {
-    let live = true;
-    shareCard(result, { streak, name: name.trim(), palette: styleOf(towerStyle) })
-      .then((b) => live && setCard(b))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, tower.boards.length, streak, name, towerStyle]);
-
-  async function share() {
-    if (onShared() > 0) sfx.badge();
-    const outcome = await shareLink({ title: 'Word Tower', text: shareText(result, streak), url: shareBase(), image: card, fileName: 'word-tower.png' });
-    setNote(outcome === 'copied' ? 'Copied — paste it anywhere' : outcome === 'failed' ? "Couldn't share from this browser." : null);
-  }
-
+  const [sharing, setSharing] = useState(false);
+  const result: Result = useMemo(() => ({
+    kind: 'tower', seed: dailySeed('tower', today), minutes: null, boards: tower.boards, powers: tower.powers, daily: today,
+  }), [today, tower]);
   return (
     <>
-      <button className="btn secondary share-daily" onClick={share}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12v7.5h14V12" />
-        </svg>
-        Share today's tower
+      <button className="btn secondary share-daily" onClick={() => setSharing(true)}>
+        <Icon name="envelope" /> Share today's tower
       </button>
-      {note && (
-        <p className="share-note" role="status">
-          {note}
-        </p>
-      )}
+      {sharing && <ShareSheet result={result} name={name} streak={streak} towerStyle={styleOf(towerStyle)}
+        onShared={() => { if (onShared() > 0) sfx.badge(); }} onClose={() => setSharing(false)} />}
     </>
   );
 }
-
 
 /** Tower City on Home: your level, your stars, and how far to the next district. */
 function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => void; first: boolean }) {
@@ -580,7 +542,7 @@ function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => 
   );
 }
 /** Today's climb, the streak, and the last week at a glance. */
-export function DailyTowerCard({ today, tower, history, onPlay, first, shields, share, streakSave, past }: DailyTowerCardProps) {
+export function DailyTowerCard({ today, tower, history, onPlay, shields, share, streakSave, past }: DailyTowerCardProps) {
   const floors = tower ? scoreOf(tower).solved : 0;
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
@@ -638,11 +600,6 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
       {!tower?.done ? (
         <>
           <div className="start-wrap">
-            {first && (
-              <span className="start-here" aria-hidden="true">
-                Start here
-              </span>
-            )}
             <button className="btn primary big" onClick={onPlay}>
               {tower && (floors > 0 || tower.guesses.length > 0) ? 'Keep climbing' : 'Start climbing'}
             </button>

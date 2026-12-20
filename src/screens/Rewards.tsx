@@ -10,6 +10,7 @@ import { Icon, PlayMark, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
 import { flyCoins } from '../fx';
+import { Rally } from './Rally';
 
 /** Today's free spin, waiting on the home screen. */
 export interface SpinCardProps {
@@ -209,6 +210,7 @@ export interface RewardsProps {
   onClaim: (i: number) => void;
   event: EventState;
   onClaimEvent: (i: number) => void;
+  onClaimRally: () => void;
   onSpin: (coins: number, xp: number, bonus?: boolean) => void;
   /** Tower Club members get the bonus spin without an ad. */
   club: boolean;
@@ -218,7 +220,7 @@ export interface RewardsProps {
 }
 
 /** The daily spin and missions: everything there is to collect today. */
-export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, onSpin, club, onEarnBonusSpin, tabs }: RewardsProps) {
+export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, onClaimRally, onSpin, club, onEarnBonusSpin, tabs }: RewardsProps) {
   // Kept here, not in the card: the card changes once today's spin is banked,
   // and the wheel has to stay up until the prize has been seen.
   const [wheelOpen, setWheelOpen] = useState(false);
@@ -271,6 +273,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
           onClose={() => setBonusWheel(false)}
         />
       )}
+      <Rally rally={saved.rally} today={today} onClaimRally={onClaimRally} />
       <Missions state={missions} onClaim={onClaim} />
       <EventTrack state={event} day={today} onClaim={onClaimEvent} />
       {tabs}

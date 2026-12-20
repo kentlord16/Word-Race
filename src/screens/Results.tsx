@@ -11,18 +11,21 @@ import {
   type Score,
   TOWER_LENGTHS,
   compareScores,
-  encodeChallenge,
   scoreOf,
-  shareText,
   unit,
 } from '../game';
 import { type Badge } from '../badges';
 import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
-import { shareCard } from '../shareCard';
+import { ShareSheet } from './ShareSheet';
+import { RaceFinish } from './RaceFinish';
+import { type RaceOpponent } from '../racePace';
+import { competitionEnabled, eligibleSprint } from '../competition';
+import { DailyBoard, QuickMatch, type RankingProps } from './Competition';
+import { RallyLine } from './Rally';
+import type { RallyState } from '../rally';
 import { type TowerStyle } from '../towerStyles';
-import { shareBase, shareLink } from '../native';
-import { JAR } from '../monetize';
+import { JAR, storeAvailable } from '../monetize';
 import { bookPrize, lastBookPage, nextBookPage } from '../book';
 import { dayDate } from '../past';
 import { type CoinGain, type StreakPrize, type StreakSaveOffer, nextStreakPrize } from '../rewards';
@@ -32,7 +35,12 @@ import { type EventState } from '../events';
 import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
 
-export interface DoneProps {
+export interface DoneProps extends RankingProps {
+  rally: RallyState | null;
+  onClaimRally: () => void;
+  opponent?: RaceOpponent;
+  onMatch: (opponent: Challenge) => void;
+  pair?: { label: string; play: () => void };
   games: number;
   aim?: number;
   personalGoal?: number;
@@ -104,7 +112,8 @@ export function Done(props: DoneProps) {
   }, [props.badges.length]);
   const score = scoreOf(result);
   const shown = useCountUp(score.solved);
-  const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const opponent = challenge ? props.opponent : props.standing?.opponent ?? props.opponent;
   const [saving, setSaving] = useState<'saved' | null>(null);
   const tower = result.kind === 'tower';
   const dailyTower = tower && !!result.daily;
@@ -113,9 +122,6 @@ export function Done(props: DoneProps) {
   const top = tower && score.solved >= goal;
   // Fell on the very top floor: the closest call there is.
   const soClose = tower && !top && !result.gaveUp && goal - score.solved === 1;
-  // Daily games are the same for everyone already, so they share the game itself; everything else shares a challenge.
-  // Levels are the same for everyone too (and a challenge link can't carry their floor lengths).
-  const challengeable = !result.daily && !result.level;
   const endless = !!result.endless;
 
   const versus = challenge ? compareScores(score, challenge) : 0;
@@ -174,57 +180,22 @@ export function Done(props: DoneProps) {
     const readyAt = Date.now() + 1500;
     const onKey = (e: KeyboardEvent) => {
       const busy = e.target instanceof Element && !!e.target.closest('button, input, summary, [role=button], [role=dialog]');
-      if (e.key === 'Enter' && !e.repeat && !e.defaultPrevented && Date.now() > readyAt && !busy) againRef.current();
+      if (e.key === 'Enter' && !e.repeat && !e.defaultPrevented && Date.now() > readyAt && !busy) {
+        e.preventDefault();
+        againRef.current();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Draw the share picture as soon as results appear: iOS only allows the share
-  // sheet right after a tap, so there's no time to draw it then.
-  const [card, setCard] = useState<Blob | null>(null);
-  useEffect(() => {
-    let live = true;
-    shareCard(result, { streak: dailyTower ? streak : 0, hot: top ? props.hot?.streak : 0, name: name.trim(), palette: props.towerStyle })
-      .then((b) => live && setCard(b))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
-
-  async function share() {
-    const base = shareBase();
-    const url = challengeable
-      ? `${base}#${encodeChallenge({ kind: result.kind, seed: result.seed, minutes: result.minutes, name: name.trim(), ...score, ...(endless && { endless }) })}`
-      : base;
-    const text = shareText(result, dailyTower ? streak : 0, props.hot?.streak ?? 0);
+  function creditShare() {
     const earned = props.onShared();
     if (earned.length) {
-      setBadges([...badges, ...earned]);
+      setBadges(prev => [...prev, ...earned]);
       sfx.badge();
     }
-    const outcome = await shareLink({
-      title: tower ? 'Word Tower' : 'Word Tower · Race',
-      text,
-      url,
-      image: card,
-      fileName: tower ? 'word-tower.png' : 'word-race.png',
-    });
-    if (outcome === 'copied' || outcome === 'failed') setShared(outcome);
   }
-
-  const shareLabel =
-    shared === 'copied'
-      ? 'Copied — paste it anywhere'
-      : challenge
-        ? 'Send your score back'
-        : challengeable
-          ? 'Challenge a friend'
-          : tower
-            ? 'Share my tower'
-            : 'Share my score';
 
   return (
     <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
@@ -255,6 +226,8 @@ export function Done(props: DoneProps) {
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
         {dailyTower && !newDay ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
+      {!tower && <RaceFinish result={result} opponent={opponent} field={props.standing?.field} />}
+      {!tower && result.daily && <DailyBoard result={result} opponent={opponent} standing={props.standing} onRank={props.onRank} />}
       {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
       {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
       {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
@@ -299,7 +272,7 @@ export function Done(props: DoneProps) {
       )}
       {dailyTower && props.reminderAsk && !props.streakSave && <ReminderAsk onAnswer={props.reminderAsk} top={top} />}
 
-      {challenge && (
+      {challenge && tower && (
         <div className="versus">
           <div className={versus >= 0 ? 'lead' : ''}>
             {versus > 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
@@ -324,7 +297,7 @@ export function Done(props: DoneProps) {
 
       {score.solved > 0 && !moment && (
         <p className="muted">
-          {(score.guesses / score.solved).toFixed(1)} guesses per word ·{' '}
+          {score.guesses === score.solved ? '1 guess' : (score.guesses / score.solved).toFixed(1) + ' guesses'} per word ·{' '}
           {result.powers.length ? `${result.powers.length} power-up${result.powers.length === 1 ? '' : 's'}` : 'no power-ups'}
           {newBest && challenge ? ' · new personal best' : ''}
           {!newBest && best ? ` · your best is ${best.solved}` : ''}
@@ -336,6 +309,7 @@ export function Done(props: DoneProps) {
       {(!tower || result.unfinished || result.boards.some(b => b.forgiven)) && <GotAway boards={result.boards} unfinished={result.unfinished} />}
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
+      <RallyLine pair={props.pair} rally={props.rally} today={props.today} onClaimRally={props.onClaimRally} />
       <details className="earned-details" open={showGoals(props.games) && (badges.length > 0 || props.completed.length > 0)}>
         <summary>
           Progress &amp; rewards
@@ -344,7 +318,7 @@ export function Done(props: DoneProps) {
         <div className="earned-list">
           {!showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
           {!showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
-          {props.jar && <JarLine {...props.jar} />}
+          {storeAvailable() && props.jar && <JarLine {...props.jar} />}
           {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
           {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
           {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
@@ -355,20 +329,10 @@ export function Done(props: DoneProps) {
       </details>
 
 
-      {challengeable && (
-        <label className="name-field">
-            <span>Your name</span>
-            <input
-              value={name}
-              onChange={(e) => onName(e.target.value.slice(0, 16))}
-              placeholder="So friends know who to beat"
-              maxLength={16}
-              autoComplete="nickname"
-              enterKeyHint="done"
-            />
-        </label>
-      )}
-      {shared === 'failed' && <p className="muted">Couldn't share from this browser.</p>}
+      {competitionEnabled && eligibleSprint(result) && <QuickMatch result={result} onStart={props.onMatch} />}
+      {sharing && <ShareSheet result={result} name={name} streak={dailyTower ? streak : 0}
+        hot={top ? props.hot?.streak : 0} onName={onName} towerStyle={props.towerStyle}
+        opponent={opponent} field={props.standing?.field} onShared={creditShare} onClose={() => setSharing(false)} />}
 
       {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
 
@@ -386,8 +350,8 @@ export function Done(props: DoneProps) {
             </span>
           )}
         </button>
-        <button className="btn secondary" onClick={share}>
-          {shareLabel}
+        <button className="btn secondary" onClick={() => setSharing(true)}>
+          {challenge && !challenge.random ? 'Send your score back' : tower ? 'Share my tower' : 'Share my race'}
         </button>
       </div>
 

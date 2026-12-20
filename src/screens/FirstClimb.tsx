@@ -7,10 +7,11 @@ interface WelcomeProps {
   game: Arm<'first_game'>;
   onPlay: () => void;
   onMore: () => void;
+  onRace: () => void;
 }
 
-/** One clear start, with the rest of the game a tap away. */
-export function FirstClimb({ game, onPlay, onMore }: WelcomeProps) {
+/** Start a tower in one tap, or switch directly to Race. */
+export function FirstClimb({ game, onPlay, onMore, onRace }: WelcomeProps) {
   const city = game === 'city';
   return (
     <section className="first-climb" aria-label="First climb">
@@ -33,7 +34,10 @@ export function FirstClimb({ game, onPlay, onMore }: WelcomeProps) {
           {city ? <>3 floors · <Icon name="heart" label="Costs" /> 1 life, back if you win</> : '7 floors · no timer · one try a day'}
         </span>
       </div>
-      <button className="first-more" onClick={onMore}>More ways to play <span aria-hidden="true">›</span></button>
+      <div className="first-options">
+        <button className="first-more" onClick={onRace}><Icon name="racecar" /> Race</button>
+        <button className="first-more" onClick={onMore}>More ways to play</button>
+      </div>
     </section>
   );
 }

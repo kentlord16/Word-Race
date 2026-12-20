@@ -5,7 +5,7 @@ import { armOf } from './experiments';
 /** First visit only. Never hide a saved climb, restore, gift, or incoming challenge. */
 export function firstClimb(s: Saved, linked: boolean) {
   if (linked || s.games || s.dailyTower || s.anytimeTower || s.climb || s.pastTower ||
-      s.dailyRace || s.welcomeGift || s.seenTutorial || Object.keys(s.city.stars).length || !s.city.lives) return null;
+      s.dailyRace || s.dailyRaceHeld || s.welcomeGift || s.seenTutorial || Object.keys(s.city.stars).length || !s.city.lives) return null;
   return armOf(s.installId, 'first_game');
 }
 

@@ -1,3 +1,6 @@
+import { advanceRally } from './rally';
+import { raceSplits } from './racePace';
+import { opponentFor, eligibleSprint } from './competition';
 import { type Challenge, type Result, DAILY_FLOORS, MAX_SHIELDS, NO_BOOST, SHIELD_PRICE, bestStreakOf, compareScores, dailyNumber, goalOf, scoreOf, streakOf } from './game';
 import { type Saved, bestKey } from './store';
 import { type Badge, type Progress as BadgeProgress, addGame, newlyEarned } from './badges';
@@ -89,7 +92,8 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     jar: jarAfter(saved.jar, score.solved),
     book: added.book,
     missions: missionsAfter,
-    ...(from && { rivals: addRival(saved.rivals, from, score, today) }),
+    rally: advanceRally(saved.rally, result, today),
+    ...(from && !from.random && { rivals: addRival(saved.rivals, from, score, today) }),
     event: { ...ev, points: ev.points + evGain.points },
     ...(result.kind === 'tower' && !result.daily && !result.past && !result.level && !result.endless && { anytimeTower: null }),
     ...(result.endless && { climb: null }),
@@ -102,7 +106,10 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     raceHistory,
     stats: addGame(saved.stats, { result, challenge: from, otherDailyDone, raceHistory }),
     ...(newBest && key && { best: { ...saved.best, [key]: score } }),
-    ...(dailyRace && { dailyRace: { day: result.daily!, solved: score.solved } }),
+    ...(newBest && result.minutes && { raceSplits: { ...saved.raceSplits, [result.minutes]: raceSplits(result) } }),
+    ...(eligibleSprint(result) && { lastSprint: result, lastSprintOpponent: opponentFor(saved, result.seed, 3, from) }),
+    ...(dailyRace && { dailyRaceHeld: null, dailyRace: { day: result.daily!, solved: score.solved, result,
+      opponent: opponentFor(saved, result.seed, result.minutes!, from) } }),
     ...(dailyTower && {
       dailyTower: { day: result.daily!, boards: result.boards, guesses: [], powers: result.powers, boost: NO_BOOST, done: true },
       history: {

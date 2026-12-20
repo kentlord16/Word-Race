@@ -1,3 +1,5 @@
+import { claimRally, rallyReady } from './rally';
+import { opponentFor, type Standing } from './competition';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   type Challenge,
@@ -106,7 +108,7 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; personalGoal?: number; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; opponent?: ReturnType<typeof opponentFor>; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -168,6 +170,8 @@ export function App() {
     const s = award(load(), day)[0];
     return arrive({ ...s, installId: s.installId || newSeed() + newSeed() }, day);
   });
+  const currentSave = useRef(saved);
+  currentSave.current = saved;
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   // The ad privacy questions wait for a calm moment: back home after a first game.
   const playedOnce = saved.games >= 1;
@@ -194,6 +198,8 @@ export function App() {
       });
     });
   }, []);
+  const [ranking, setRanking] = useState<{ day: number; standing: Standing }>();
+  const onRank = (day: number, standing: Standing) => setRanking({ day, standing });
   const [challenge, setChallenge] = useState(() => decodeChallenge(location.hash));
   // The past towers sheet (the calendar of daily towers to catch up on), open over Home, Profile or results.
   const [pastSheet, setPastSheet] = useState<{ day?: number } | null>(null);
@@ -401,6 +407,10 @@ export function App() {
   }
 
   function start(kind: Kind, minutes: Minutes | null, from: Challenge | null = null) {
+    if (from?.daily && from.daily >= today) {
+      if (from.daily === today) startDaily(kind, from);
+      return;
+    }
     // One saved anytime tower (and one Sky Climb) at a time: say so before a challenge replaces it.
     const saved_ = from?.endless ? saved.climb : saved.anytimeTower;
     if (kind === 'tower' && from && saved_ && saved_.seed !== from.seed) {
@@ -408,6 +418,7 @@ export function App() {
       if (!window.confirm(`This challenge will replace your saved ${from.endless ? 'Sky Climb' : 'tower'} (floor ${floor}). Start it?`)) return;
     }
     if (challenge) dropChallenge();
+    if (saved.kind !== kind) update({ kind });
     if (from?.endless) {
       setScreen({ name: 'play', kind: 'tower', seed: from.seed, minutes: null, challenge: from, endless: true });
       return track('game_start', { kind: 'climb', challenge: true });
@@ -462,7 +473,12 @@ export function App() {
     return true;
   }
 
-  function startDaily(kind: Kind) {
+  function startDaily(kind: Kind, from?: Challenge) {
+    const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
+    const heldRace = saved.dailyRaceHeld?.day === today ? saved.dailyRaceHeld : null;
+    if (kind === 'race' ? saved.dailyRace?.day === today : tower?.done) return;
+    if (challenge) dropChallenge();
+    if (saved.kind !== kind) update({ kind });
     track('game_start', { kind, daily: true });
     setScreen({
       name: 'play',
@@ -470,7 +486,7 @@ export function App() {
       seed: dailySeed(kind, today),
       personalGoal: kind === 'tower' ? dailyGoal(saved.history[today - 1]) : undefined,
       minutes: kind === 'race' ? DAILY_RACE_MINUTES : null,
-      challenge: null,
+      challenge: from ?? (kind === 'tower' ? tower : heldRace)?.challenge ?? null,
       daily: today,
     });
   }
@@ -514,7 +530,7 @@ export function App() {
     if (streakPrize) track('streak_prize', { days: streakPrize.days });
     setSaved(next);
     if (!(result.kind === 'tower' && score.solved < goalOf(result)) || newBest) sfx.finish();
-    setScreen({ name: 'done', ...summary, personalGoal: screen.name === 'play' ? screen.personalGoal : undefined });
+    setScreen({ name: 'done', ...summary, opponent: result.minutes ? opponentFor(saved, result.seed, result.minutes, from) : undefined, personalGoal: screen.name === 'play' ? screen.personalGoal : undefined });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)
@@ -536,6 +552,8 @@ export function App() {
    * dailies, levels or ad-free players) a between-games ad comes first.
    */
   function betweenGames(result: Result, go: () => void) {
+    // No compulsory demo ads on the web, and no interruptions between duels.
+    if (!isNative() || (screen.name === 'done' && screen.challenge)) return go();
     const quickPlay = !result.daily && !result.level;
     const now = Date.now();
     if (!interstitialDue({ games: saved.games, lastAt: saved.lastInterstitial, now, noAds: hasNoAds(saved), quickPlay })) return go();
@@ -576,7 +594,8 @@ export function App() {
   /** Count a share; returns any badge it earned. */
   function shared(where: 'results' | 'home' = 'results'): Badge[] {
     track('share', { screen: where });
-    const [next, badges] = award({ ...saved, stats: { ...saved.stats, shares: saved.stats.shares + 1 } }, today);
+    const latest = currentSave.current;
+    const [next, badges] = award({ ...latest, stats: { ...latest.stats, shares: latest.stats.shares + 1 } }, today);
     setSaved({ ...next, coins: next.coins + badges.length * BADGE_COINS });
     return badges;
   }
@@ -596,11 +615,14 @@ export function App() {
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
+    const dailyRace = !climb && !!screen.daily;
     const endless = climb && !!screen.endless;
     const pastDay = climb ? screen.past : undefined;
     const anytime = climb && !screen.daily && !screen.level && !endless && !pastDay;
     const lv = screen.level ? levelFor(screen.level) : null;
-    const resume = dailyTower
+    const resume = dailyRace && saved.dailyRaceHeld?.day === screen.daily
+      ? saved.dailyRaceHeld
+      : dailyTower
       ? saved.dailyTower?.day === screen.daily
         ? saved.dailyTower
         : null
@@ -616,6 +638,7 @@ export function App() {
     const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], boost: NO_BOOST } : resume;
     return (
       <Play
+        opponent={screen.minutes ? opponentFor(saved, screen.seed, screen.minutes, screen.challenge) : undefined}
         key={screen.seed}
         personalGoal={screen.personalGoal}
         kind={screen.kind}
@@ -637,11 +660,13 @@ export function App() {
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : pastDay ? bonusFloorFor(pastDay) : undefined}
         oneShot={climb}
         resume={fresh ?? undefined}
-        daily={dailyTower}
+        daily={!!screen.daily}
         shieldReady={dailyTower && saved.shields > 0 && streakOf(saved.history, today) > 0}
         onSave={
-          dailyTower
-            ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, ...p, done: false } })
+          dailyRace
+            ? (p: Progress) => update({ dailyRaceHeld: { words: WORDS_VERSION, day: screen.daily!, challenge: screen.challenge ?? undefined, ...p } })
+            : dailyTower
+            ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, challenge: screen.challenge ?? undefined, ...p, done: false } })
             : anytime
               ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, personalGoal: screen.personalGoal, ...p } })
               : endless
@@ -692,6 +717,18 @@ export function App() {
   if (screen.name === 'done') {
     const { result } = screen;
     const aim = nextGoal(result, !!saved.anytimeTower || !!screen.challenge);
+    // After collecting a stamp, the other mode is one tap away. Never
+    // spend a City life or replace a held game to finish the pair.
+    const rally = saved.rally?.day === today ? saved.rally : null;
+    const pair = rally?.tower && !rally.race
+      ? saved.dailyRace?.day === today
+        ? { label: 'Try a 3-minute sprint', play: () => start('race', 3) }
+        : { label: saved.dailyRaceHeld?.day === today ? 'Resume daily race' : 'Play daily race · 3 min', play: () => startDaily('race') }
+      : rally?.race && !rally.tower
+        ? saved.dailyTower?.day === today && saved.dailyTower.done
+          ? { label: saved.anytimeTower ? 'Resume my tower' : 'Play an anytime tower', play: () => playAnytime() }
+          : { label: saved.dailyTower?.day === today ? 'Resume daily tower' : 'Play daily tower', play: () => startDaily('tower') }
+        : undefined;
     const morePast = !!result.past && pastToClimb(today, saved.history, saved.past).length > 0;
     const finalLevel = result.level === LEVEL_COUNT && scoreOf(result).solved >= goalOf(result);
     const nextBadge = closestBadges(progressOf(saved), saved.badges)[0];
@@ -703,6 +740,12 @@ export function App() {
         {pastLayer}
         <Done
           {...screen}
+          standing={result.daily === ranking?.day ? ranking?.standing : undefined}
+          onRank={onRank}
+          pair={pair}
+          onMatch={c => start('race', 3, c)}
+          rally={saved.rally}
+          onClaimRally={() => setSaved(s => claimRally(s, today))}
           games={saved.games}
           aim={aim}
           pastMonth={result.past ? monthProgress(result.past, saved.history, saved.past) : undefined}
@@ -757,7 +800,7 @@ export function App() {
   }
 
   // The tabs share a bottom bar; a dot marks rewards waiting to be collected, or a full star chest on the map.
-  const rewardsWaiting =
+  const rewardsWaiting = rallyReady(saved.rally, today) ||
     saved.lastSpin !== today ||
     claimable(event).length > 0 || missions.claimed.some((c, i) => !c && isDone(missions, i)) || (allClaimed(missions) && !missions.bonusClaimed);
   const tabs = (
@@ -812,6 +855,7 @@ export function App() {
   if (screen.name === 'rewards') {
     return (
       <Rewards
+        onClaimRally={() => setSaved(s => claimRally(s, today))}
         saved={saved}
         today={today}
         missions={missions}
@@ -901,6 +945,9 @@ export function App() {
     <>
       {pastLayer}
       <Home
+        onImport={(from) => { setChallenge(from); window.scrollTo(0, 0); }}
+        standing={today === ranking?.day ? ranking.standing : undefined}
+        onRank={onRank}
         saved={saved}
         onBadges={() => setScreen({ name: 'badges' })}
         onCity={() => setScreen({ name: 'city' })}
