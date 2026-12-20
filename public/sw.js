@@ -1,72 +1,58 @@
-// Offline support. Pages: network first (so updates arrive right away), falling
-// back to the cached copy. Built assets have hashed names, so they are served
-// from the cache once fetched. Word lists are cached as the game loads them.
-// Replaced with a build id at build time (vite.config.ts), so each deploy gets a
-// fresh cache and the old one, with its old bundles, is deleted.
-const CACHE = 'word-race-__BUILD__';
+// The web game registers after load. Native apps already ship these files locally.
+const ROOT = new URL('./', self.location.href).href;
+const PREFIX = 'word-race-' + new URL(ROOT).pathname + '-';
+const CACHE = PREFIX + '__BUILD__';
+const ASSETS = /*__ASSETS__*/ [];
+const INDEX = new URL('index.html', ROOT).href;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png'])));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // Replace the current build only after the new one is usable offline. Limit
+    // concurrent downloads so warming later floors doesn't compete with play.
+    const files = ['./index.html', './manifest.webmanifest', './icon-192.png', ...ASSETS];
+    for (let i = 0; i < files.length; i += 6) {
+      await cache.addAll(files.slice(i, i + 6));
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    // Other games and sites may share this origin. Clean up this scope only.
+    for (const key of await caches.keys()) {
+      if (key === CACHE) continue;
+      const legacy = /^word-race-[a-z0-9]+$/.test(key) && await caches.match(INDEX, { cacheName: key });
+      if (key.startsWith(PREFIX) || legacy) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          // Never let an error page replace the saved copy of the app.
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html')),
-    );
-    return;
-  }
-
-  // Files without a content hash in their name (manifest, icon) can change under
-  // the same name: network first, cache as the fallback.
-  if (!new URL(req.url).pathname.includes('/assets/')) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req)),
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        }),
-    ),
-  );
+  if (req.method !== 'GET' || !req.url.startsWith(ROOT)) return;
+  const url = new URL(req.url);
+  // Landing on a challenge or campaign link uses the same shell. Credits,
+  // privacy and support pages must never replace the offline game.
+  const page = url.origin + url.pathname;
+  const key = req.mode === 'navigate' && (page === ROOT || page === INDEX) ? INDEX : req;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(key);
+    if (hit && req.url.startsWith(ROOT + 'assets/')) return hit;
+    let res;
+    try {
+      res = await fetch(req);
+    } catch (err) {
+      if (hit) return hit;
+      throw err;
+    }
+    if (!res.ok) return hit || res;
+    // This build's index matches its hashed assets. A new index is installed
+    // with its own worker, so an interrupted update keeps the old copy usable.
+    if (key !== INDEX) await cache.put(key, res.clone()).catch(() => {});
+    return res;
+  })());
 });
