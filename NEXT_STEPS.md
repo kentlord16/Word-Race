@@ -3,6 +3,9 @@
 The game is called **Word Tower** (renamed from Word Race; the repo, URL and saved-data key `word-race` keep the old
 name so links and saves keep working).
 
+**New helper? Start with `docs/helper-brief.md`**: the rules, then a step-by-step plan from the first device build
+to launch.
+
 A running backlog for whoever picks this up next — human or AI. Finished items are removed; see `git log` for history.
 
 ## How to work in this repo
