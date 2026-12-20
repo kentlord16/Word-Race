@@ -122,7 +122,8 @@ export function wordsForSeed(seed: string, length = RACE_LENGTH): string[] {
 }
 
 export function newSeed(): string {
-  return Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+  const seed = Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+  return /^(day|tower)\d+$/.test(seed) ? 'x' + seed.slice(1) : seed;
 }
 
 // --- Boards, results, scores ---
@@ -181,6 +182,8 @@ export interface Result {
   gaveUp?: boolean;
   /** The player ended a timed game before the clock ran out. */
   endedEarly?: boolean;
+  /** Race time actually played, excluding pauses. */
+  elapsedMs?: number;
   /** A Sky Climb: no top, as high as it goes. */
   endless?: boolean;
 }
@@ -330,6 +333,11 @@ export interface Challenge extends Score {
   /** null for a tower: towers have no clock. */
   minutes: Minutes | null;
   name: string;
+  /** Cumulative solve times, without word or guess data. */
+  splits?: number[];
+  daily?: number;
+  /** A recorded run supplied by matchmaking, never set from a URL. */
+  random?: boolean;
   /** A Sky Climb: no top, the higher wins. */
   endless?: boolean;
 }
@@ -338,10 +346,14 @@ export function encodeChallenge(c: Challenge): string {
   const params = new URLSearchParams({ c: c.seed, m: String(c.minutes ?? 0), s: String(c.solved), g: String(c.guesses) });
   if (c.kind === 'tower') params.set('t', c.endless ? 'climb' : 'tower');
   if (c.name) params.set('n', c.name);
+  if (c.daily) params.set('d', String(c.daily));
+  if (c.kind === 'race' && c.splits?.length === c.solved && c.solved > 0)
+    params.set('p', c.splits.map(ms => Math.round(ms).toString(36)).join('.'));
   return params.toString();
 }
 
 export function decodeChallenge(hash: string): Challenge | null {
+  if (hash.length > 4096) return null;
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const seed = params.get('c') ?? '';
   const minutes = Number(params.get('m'));
@@ -351,14 +363,27 @@ export function decodeChallenge(hash: string): Challenge | null {
   const kind: Kind = t === 'tower' || t === 'climb' ? 'tower' : 'race';
   // Towers are untimed (m=0); races need a valid length. Old timed-tower links still open, as untimed towers.
   if (!/^[a-z0-9]{1,12}$/.test(seed) || (kind === 'race' && !MODES.includes(minutes as Minutes))) return null;
-  if (!Number.isInteger(solved) || solved < 0 || !Number.isInteger(guesses) || guesses < 0) return null;
+  if (!params.has('s') || !params.has('g') || !Number.isInteger(solved) || solved < 0 ||
+      solved > (kind === 'race' ? 300 : 10000) ||
+      !Number.isInteger(guesses) || guesses < solved || guesses > solved * 8) return null;
+  // Recognize a daily by its reserved seed even if the link lost its day parameter.
+  const day = Number(seed.match(/^(?:day|tower)([1-9]\d*)$/)?.[1]);
+  const daily = !!day && seed === dailySeed(kind, day);
+  if ((day && (!daily || t === 'climb' || (kind === 'tower' ? solved > DAILY_FLOORS : minutes !== DAILY_RACE_MINUTES))) ||
+      (params.has('d') && (!daily || params.get('d') !== String(day)))) return null;
+  const pace = params.get('p');
+  const splits = pace?.split('.').map(value => /^[a-z0-9]{1,4}$/.test(value) ? parseInt(value, 36) : NaN);
+  if (splits && (kind !== 'race' || splits.length !== solved ||
+      !splits.every((ms, i) => ms > (splits[i - 1] ?? 0) && ms <= minutes * 60000))) return null;
   return {
     kind,
     seed,
     minutes: kind === 'tower' ? null : (minutes as Minutes),
     solved,
     guesses,
-    name: (params.get('n') ?? '').trim().slice(0, 16),
+    name: (params.get('n') ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16),
+    ...(daily && { daily: day }),
+    ...(splits && { splits }),
     ...(t === 'climb' && { endless: true }),
   };
 }

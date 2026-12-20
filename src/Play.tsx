@@ -1,6 +1,11 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { guessProblem, loadLength } from './dictionary';
 import './play-polish.css';
+import './race-play.css';
+import { RaceTrack } from './RaceTrack';
+import { racePace, type RaceOpponent } from './racePace';
+import { PlayClock } from './playClock';
 import {
   type Board,
   type Boost,
@@ -60,6 +65,10 @@ export interface Progress {
   bought?: PowerUp[];
   /** Whether the word in progress is being played in hard mode (fixed when it starts). */
   hardBoard?: boolean;
+  /** Active time and the current word's start on the same race clock. */
+  elapsedMs?: number;
+  boardStartedMs?: number;
+  draft?: string;
 }
 
 interface Props {
@@ -85,7 +94,7 @@ interface Props {
   onSpend: (amount: number) => boolean;
   /** Index of today's ⭐ bonus floor (daily tower): solving it always drops a chest. */
   bonusFloor?: number;
-  /** The daily tower (giving up resets the streak). */
+  /** A daily tower or race. Ending uses the day's attempt. */
   daily?: boolean;
   /** A shield will save the streak if this daily tower ends early. */
   shieldReady?: boolean;
@@ -112,6 +121,7 @@ interface Props {
   /** A score to beat: your best for this race, or a friend's in a challenge. */
   personalGoal?: number;
   target?: { label: string; score: number; rival: boolean };
+  opponent?: RaceOpponent;
   /** A Sky Climb: no top, a lucky chest every tier, and a height to beat: your best, or a friend's in a challenge. */
   endless?: { best: number; rival?: string };
 }
@@ -124,8 +134,23 @@ export function Play(props: Props) {
   const total = (minutes ?? 0) * 60_000;
   const tower = kind === 'tower';
 
-  const [count, setCount] = useState(timed ? COUNT_FROM : 0);
-  const [left, setLeft] = useState(total);
+  // A replay stays fixed through pause/resume, purchases and changes to saved scores.
+  const [opponent] = useState<RaceOpponent | null>(() => {
+    if (!minutes || tower) return null;
+    if (props.opponent) return props.opponent;
+    if (props.target) {
+      const { label, score, rival } = props.target;
+      return { label, solved: score, source: rival ? 'friend' : 'best' };
+    }
+    return racePace(minutes, seed);
+  });
+  // A suspended Daily Race comes back with the board covered and the exact
+  // time banked. Reopening during the count-in simply restarts that count.
+  const [restored] = useState(() => timed ? Math.min(total, Math.max(
+    0, Number(resume?.elapsedMs) || 0, Number(resume?.boards[resume.boards.length - 1]?.at) || 0,
+  )) : 0);
+  const [count, setCount] = useState(timed && !restored ? COUNT_FROM : 0);
+  const [left, setLeft] = useState(total - restored);
   const [boards, setBoards] = useState<Board[]>(resume?.boards ?? []);
   const [guesses, setGuesses] = useState<string[]>(resume?.guesses ?? []);
   const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
@@ -142,10 +167,13 @@ export function Play(props: Props) {
     const t = setTimeout(preloadMeanings, 2500);
     return () => clearTimeout(t);
   }, []);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => {
+    const saved = resume?.draft;
+    return timed && typeof saved === 'string' && /^[a-z]{1,5}$/.test(saved) ? saved : '';
+  });
   /** Set while a finished board is still on screen, before the next one drops in. */
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(restored > 0 && restored < total);
   const pauseCard = useRef<HTMLDivElement>(null);
   useFocusTrap(pauseCard, paused);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
@@ -207,13 +235,20 @@ export function Play(props: Props) {
     if (tower) void loadLength(props.lengths ? props.lengths[Math.min(solvedCount + 1, props.lengths.length - 1)] : lengthFor(kind, solvedCount + 1));
   }, [answer.length, kind, tower, solvedCount]);
 
-  // When the current word appeared, and when a timed game's clock runs out — for badges like Speed Demon.
-  const boardStart = useRef(Date.now());
-  /** Clock: ms left when it last started running, and when that was. */
-  const remainRef = useRef(total);
-  const resumedAt = useRef(0);
+  // Active time is independent of the system clock. The HUD is only a display,
+  // never the authority on which side of the last tick a guess landed.
+  const [playClock] = useState(() => new PlayClock(restored));
+  const elapsed = () => playClock.elapsed(performance.now());
+  const boardStart = useRef(Math.max(0, Math.min(restored, Number(resume?.boardStartedMs) || 0)));
   const clockStarted = useRef(false);
-  const timeLeftNow = () => Math.max(0, remainRef.current - (Date.now() - resumedAt.current));
+  const finished = useRef(false);
+
+  function expired(at: number) {
+    if (finished.current) return true;
+    if (!timed || at < total) return false;
+    setLeft(0);
+    return true;
+  }
 
   // A row beyond six makes an entrance: it rises up from below, the board
   // jolts as it lands and a banner says what happened.
@@ -267,33 +302,27 @@ export function Play(props: Props) {
     return () => clearTimeout(t);
   }, [count, paused]);
 
-  // The clock runs off the wall clock while it's running, and banks the time
-  // left whenever it stops (pause, switching apps).
-  useEffect(() => {
-    if (!timed || count !== 0 || paused) return;
-    if (!clockStarted.current) {
+  useLayoutEffect(() => {
+    if (count !== 0 || paused) return;
+    if (timed && !clockStarted.current) {
       clockStarted.current = true;
       sfx.go();
-      boardStart.current = Date.now();
     }
-    resumedAt.current = Date.now();
-    const t = setInterval(() => setLeft(timeLeftNow()), 100);
-    return () => {
-      clearInterval(t);
-      remainRef.current = timeLeftNow();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timed, count, paused]);
+    playClock.start(performance.now());
+    if (!timed) return;
+    const t = window.setInterval(() => setLeft(Math.max(0, total - elapsed())), 100);
+    return () => clearInterval(t);
+  }, [playClock, timed, total, count, paused]);
 
-  // Pausing: the time spent paused doesn't count toward how long a word took.
-  const pausedAt = useRef(0);
   function pause() {
     if (paused || finished.current) return;
-    pausedAt.current = Date.now();
+    playClock.pause(performance.now());
+    const at = elapsed();
+    if (expired(at)) return;
+    if (timed) setLeft(total - at);
     setPaused(true);
   }
   function unpause() {
-    boardStart.current += Date.now() - pausedAt.current;
     setConfirmGiveUp(false);
     setPaused(false);
   }
@@ -304,42 +333,64 @@ export function Play(props: Props) {
     const onHide = () => {
       if (document.hidden) pauseRef.current();
     };
+    onHide();
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [timed]);
 
   const secondsLeft = Math.ceil(left / 1000);
   const low = timed && count === 0 && secondsLeft <= 10;
-  // Overtaking the score you're chasing gets a cheer.
-  const passedTarget = !!props.target && props.target.score > 0 && solvedCount > props.target.score;
+  // Crossing the final mark is distinct from a temporary lead during a replay.
+  const chase = opponent
+    ? { score: opponent.solved, label: opponent.label, rival: opponent.source !== 'best' }
+    : props.target;
+  const passedTarget = !!chase && chase.score > 0 && solvedCount > chase.score;
   useEffect(() => {
-    if (!passedTarget || !props.target) return;
+    if (!passedTarget || !chase) return;
     sfx.chest('epic');
-    setBonusBanner(props.target.rival ? `You passed ${props.target.label}!` : 'New best pace!');
+    setBonusBanner(chase.rival ? `You passed ${chase.label}!` : 'New personal best!');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passedTarget]);
 
   // The final stretch of a timed game pays double coins.
   const frenzy = timed && count === 0 && secondsLeft <= FRENZY_SECONDS && secondsLeft > 0;
   useEffect(() => {
-    if (!frenzy) return;
+    if (!frenzy || restored >= total - FRENZY_SECONDS * 1000) return;
     sfx.chest('rare');
     setBonusBanner('FRENZY! Double coins');
   }, [frenzy]);
   useEffect(() => {
-    if (low && secondsLeft <= 5 && secondsLeft > 0) sfx.tick();
+    if (low && !paused && secondsLeft <= 5 && secondsLeft > 0) sfx.tick(secondsLeft);
   }, [low, secondsLeft]);
 
-  // Keep untimed games saved after every move. A finished board is already in
-  // `boards`, so its guesses and boost aren't saved a second time.
-  const finished = useRef(false);
-  const saveRef = useRef(onSave);
-  saveRef.current = onSave;
+  // A completed word is already in boards. Save the next word empty so
+  // reopening during a reveal cannot repeat it or collect its rewards twice.
+  const saveProgress = useRef(() => {});
+  saveProgress.current = () => {
+    if (finished.current || !onSave) return;
+    const at = Math.min(total, elapsed());
+    onSave({
+      boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost, hardBoard: boardHard,
+      ...(timed && { elapsedMs: at, boardStartedMs: outcome ? at : boardStart.current, draft: outcome ? '' : draft }),
+    });
+  };
   useEffect(() => {
-    // A remounted terminal board was just settled by the effect above. Never reopen it.
-    if (finished.current) return;
-    saveRef.current?.({ boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost, hardBoard: boardHard });
-  }, [boards, guesses, powers, bought, boost, outcome, boardHard]);
+    saveProgress.current();
+  }, [boards, guesses, powers, bought, boost, outcome, boardHard, paused]);
+
+  // The periodic snapshot covers an interrupted run even if the browser
+  // doesn't dispatch pagehide. Flush the final write before unloading.
+  useEffect(() => {
+    if (!timed || !props.daily) return;
+    const save = () => saveProgress.current();
+    const leaving = () => flushSync(save);
+    const t = running ? window.setInterval(save, 5000) : undefined;
+    window.addEventListener('pagehide', leaving);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('pagehide', leaving);
+    };
+  }, [timed, props.daily, running]);
 
   useEffect(() => {
     if (!chest) return;
@@ -350,7 +401,10 @@ export function Play(props: Props) {
   const finish = (unfinished?: string, how: { gaveUp?: boolean; endedEarly?: boolean } = {}) => {
     if (finished.current) return;
     finished.current = true;
-    onDone({ kind, seed, minutes, boards, unfinished, powers, gaveUp: gaveUp || how.gaveUp, endedEarly: how.endedEarly });
+    onDone({
+      kind, seed, minutes, boards, unfinished, powers, gaveUp: gaveUp || how.gaveUp, endedEarly: how.endedEarly,
+      ...(timed && { elapsedMs: Math.min(total, elapsed()) }),
+    });
   };
 
   // Time's up: hand back every finished board, plus the word that was on screen.
@@ -360,6 +414,8 @@ export function Play(props: Props) {
 
   // After a board ends, deal the next one — or end the game.
   const dealNext = () => {
+    const at = elapsed();
+    if (paused || expired(at)) return;
     if (outcome === 'top' || outcome === 'fell') return finish();
     setNudge(null);
     setLastCall(0);
@@ -367,7 +423,7 @@ export function Play(props: Props) {
     setBoost(NO_BOOST);
     setOutcome(null);
     setBoardHard(!!props.hard);
-    boardStart.current = Date.now();
+    boardStart.current = at;
   };
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
@@ -392,7 +448,7 @@ export function Play(props: Props) {
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
-    boardStart.current = Date.now();
+    boardStart.current = elapsed();
     sfx.power();
   }
 
@@ -403,7 +459,9 @@ export function Play(props: Props) {
     if (outcome === 'fell' && props.onContinue && !revived && !gaveUp) return;
     const collapse = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLLAPSE_MS;
     const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: collapse + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
-    const t = setTimeout(() => dealRef.current(), hold);
+    // Resume the reveal where it was paused. In Race, typing can deal instantly.
+    const spent = timed ? elapsed() - (boards[boards.length - 1].at ?? elapsed()) : 0;
+    const t = setTimeout(() => dealRef.current(), Math.max(0, hold - spent));
     return () => clearTimeout(t);
   }, [outcome, paused]);
 
@@ -420,28 +478,45 @@ export function Play(props: Props) {
   }
 
   function press(key: string) {
+    const at = elapsed();
+    if (!running || expired(at)) return;
     dismissTip();
-    if (paused) return;
-    if (outcome && outcome !== 'solved' && key === 'enter') return dealNext();
+    // Catch the first letter of the next word even during the celebration.
+    if (outcome && timed) {
+      if (key === 'back') return;
+      dealNext();
+      if (key.length === 1) {
+        sfx.tap();
+        setDraft(key);
+      }
+      return;
+    }
+    if (outcome && outcome !== 'solved' && key === 'enter' && !adBusy) return dealNext();
     if (!playable) return;
-    if (key === 'enter') return submit();
-    if (key === 'back') return setDraft(draft.slice(0, -1));
+    if (key === 'enter') return submit(at);
+    if (key === 'back') {
+      if (draft) sfx.erase();
+      setNudge(null);
+      return setDraft(draft.slice(0, -1));
+    }
     if (draft.length < answer.length) {
-      sfx.tap();
+      sfx.tap(draft.length);
+      setNudge(null);
       setDraft(draft + key);
     }
   }
 
-  function endBoard(solved: boolean, used: number) {
+  function endBoard(solved: boolean, used: number, at = elapsed()) {
+    if (expired(at)) return;
     const now = Date.now();
-    const board: Board = { word: answer, solved, guesses: used, ms: now - boardStart.current };
+    const board: Board = { word: answer, solved, guesses: used, ms: at - boardStart.current };
     if (boardHard) board.hard = true;
-    if (timed) board.at = total - timeLeftNow();
+    if (timed) board.at = at;
     if (solved) {
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
       const combo = comboFor(runOf(boards) + 1);
       if (combo > 1) board.combo = combo;
-      if (frenzy) board.frenzy = true;
+      if (timed && total - at <= FRENZY_SECONDS * 1000) board.frenzy = true;
       const onBonus = props.bonusFloor !== undefined && solvedCount === props.bonusFloor;
       // Sky Climb: the top floor of every tier always drops a chest.
       const tierTop = !!props.endless && (solvedCount + 1) % TIER_FLOORS === 0;
@@ -492,7 +567,7 @@ export function Play(props: Props) {
     if (playable) endBoard(false, guesses.length);
   }
 
-  function submit() {
+  function submit(at: number) {
     const problem = guessProblem(draft, guesses, answer, boardHard);
     if (problem) {
       sfx.nope();
@@ -504,7 +579,7 @@ export function Play(props: Props) {
     setDraft('');
     const solved = draft === answer;
     if (!solved && next.length < rows) return sfx.reveal(scoreGuess(draft, answer));
-    endBoard(solved, next.length);
+    endBoard(solved, next.length, at);
   }
 
   // A hot streak sweeps the commonest letters that aren't in the word, on every floor.
@@ -536,7 +611,7 @@ export function Play(props: Props) {
 
   function applyPower(id: PowerUp) {
     dismissTip();
-    if (!playable || !canUse[id]) return;
+    if (!playable || !canUse[id] || expired(elapsed())) return;
     if (powersLeft(id) <= 0) {
       if (!canBuy(id) || !props.onSpend(POWER_PRICE)) return;
       setBought([...bought, id]);
@@ -575,25 +650,47 @@ export function Play(props: Props) {
   const pauseRef = useRef(pause);
   pauseRef.current = pause;
 
-  // Physical keyboard. The refs keep the listener pointed at the latest state.
+  // A held Backspace repeats after a deliberate pause. Pointer capture keeps
+  // the release reliable if a thumb drifts off the edge of the keyboard.
   const pressRef = useRef(press);
   pressRef.current = press;
+  const eraseTimer = useRef(0);
+  function stopErasing() {
+    clearTimeout(eraseTimer.current);
+  }
+  function holdBackspace(button: HTMLButtonElement, id: number) {
+    if (draft.length < 2 || !playable) return;
+    button.setPointerCapture(id);
+    let left = draft.length - 1;
+    const repeat = () => {
+      if (!button.hasPointerCapture(id)) return;
+      pressRef.current('back');
+      if (--left > 0) eraseTimer.current = window.setTimeout(repeat, 85);
+    };
+    eraseTimer.current = window.setTimeout(repeat, 380);
+  }
+  useEffect(() => stopErasing, [paused, dealt]);
+
+  // Physical keyboard. The refs keep the listener pointed at the latest state.
   const pauseKeyRef = useRef(() => {});
   pauseKeyRef.current = () => (paused ? unpause() : pause());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const key = e.key.toLowerCase();
-      if (key === 'escape') return pauseKeyRef.current();
+      if (key === 'escape' && !e.repeat) return pauseKeyRef.current();
       if (paused || (key === 'enter' && e.target instanceof HTMLButtonElement)) return;
-      if (key === 'enter' && e.repeat) return;
-      if (key === 'enter') e.preventDefault();
-      if (key === 'enter' || /^[a-z]$/.test(key)) pressRef.current(key);
-      else if (key === 'backspace') pressRef.current('back');
+      if (key !== 'enter' && key !== 'backspace' && !/^[a-z]$/.test(key)) return;
+      e.preventDefault();
+      if (e.repeat && key !== 'backspace') return;
+      // Once typing resumes, Enter submits the word even after clicking a power-up.
+      if (e.target instanceof HTMLButtonElement) e.target.blur();
+      stopErasing();
+      pressRef.current(key === 'backspace' ? 'back' : key);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [paused]);
 
   // Keyboard colours: what the guesses showed, plus what power-ups gave away.
   const keyMarks = letterMarks(guesses, answer);
@@ -606,6 +703,12 @@ export function Play(props: Props) {
   for (const g of guesses) for (let i = 0; i < answer.length; i++) if (g[i] === answer[i]) known.add(i);
 
   const boardNumber = boards.length + (outcome ? 0 : 1);
+  const lastBoard = boards[boards.length - 1];
+  const raceHint = guesses.length
+    ? `${rows - guesses.length} ${rows - guesses.length === 1 ? 'guess' : 'guesses'} left`
+    : lastBoard?.solved && lastBoard.ms !== undefined
+      ? `Last in ${(lastBoard.ms / 1000).toFixed(1)}s`
+      : '5 letters';
   const run = runOf(boards);
   const comboNow = comboFor(run);
   const lostCombo = (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
@@ -638,10 +741,10 @@ export function Play(props: Props) {
   const onCourse = starsFor(outcome ? boards : [...boards, { word: answer, solved: true, guesses: guesses.length + 1 }], powers.length);
 
   return (
-    <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}`}>
+    <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}${low ? ' final-seconds' : ''}`}>
       <h1 className="sr-only">{props.daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
       {tower && <Sky altitude={altitude} />}
-      <header className="hud">
+      <header className="hud" inert={paused}>
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 6v12M15 6v12" />
@@ -649,9 +752,16 @@ export function Play(props: Props) {
         </button>
 
         {timed ? (
-          <div className={`clock${low ? ' low' : ''}`} role="timer" aria-label="Time left">
-            {clock(left)}
-          </div>
+          <>
+            <div className="race-mode">
+              <Icon name={frenzy ? 'bolt' : 'flag-checkered'} />
+              <span>{frenzy ? '2× coins' : props.daily ? 'Daily race' : opponent?.source === 'friend' || opponent?.source === 'player' ? 'Duel' : 'Race'}</span>
+            </div>
+            <div className={`clock${low ? ' low' : ''}`} role="timer" aria-label="Time left">
+              {clock(left)}
+            </div>
+            <span className="sr-only" role="status">{secondsLeft === 10 ? 'Ten seconds left!' : ''}</span>
+          </>
         ) : (
           <div className="hud-mid">
             {props.endless ? (
@@ -690,9 +800,9 @@ export function Play(props: Props) {
           <i className={low ? 'low' : ''} style={{ transform: `scaleX(${left / total})` }} />
         </div>
       )}
-      {!tower && props.target && props.target.score > 0 && <RaceTrack solved={solvedCount} target={props.target} />}
+      {opponent && <RaceTrack solved={solvedCount} opponent={opponent} elapsedMs={total - left} durationMs={total} paused={paused} />}
 
-      <section className={`board-wrap${paused ? ' hidden' : ''}`} aria-hidden={paused}>
+      <section className={`board-wrap${paused ? ' hidden' : ''}`} aria-hidden={paused} inert={paused}>
         <p className="board-info">
           {tower ? (
             <>
@@ -715,6 +825,7 @@ export function Play(props: Props) {
           ) : (
             <>
               Word <b>{boardNumber}</b>
+              {!outcome && <> · {raceHint}</>}
             </>
           )}
           {comboNow > 1 && (
@@ -745,7 +856,7 @@ export function Play(props: Props) {
             </div>
           ) : outcome === 'solved' ? (
             <div className="toast good">
-              {praiseFor(guesses.length, answer.length)}
+              {timed ? `${((boards[boards.length - 1].ms ?? 0) / 1000).toFixed(1)}s!` : praiseFor(guesses.length, answer.length)}
               <span className="xp-pop">+{xpForBoard(boards[boards.length - 1])} XP</span>
               <span className="coin-pop">
                 +{coinsForBoard(boards[boards.length - 1])} <Icon name="coin" />
@@ -852,12 +963,12 @@ export function Play(props: Props) {
               </span>
             )}
             <span className="reveal-hint">
-              {outcome === 'fell' ? (canContinue ? 'Or tap to end the climb' : 'Tap to see your tower') : 'Tap to keep going'}
+              {outcome === 'fell' ? (canContinue ? 'Or tap to end the climb' : 'Tap to see your tower') : 'Tap or type to keep going'}
             </span>
           </button>
         )}
 
-        {chest && (
+        {chest && (!timed || (!nudge && !revealing)) && (
           <div className={`chest-pop ${chest.rarity}`} key={chest.id} aria-live="polite">
             <Icon
               name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
@@ -872,6 +983,9 @@ export function Play(props: Props) {
 
         {(count > 0 || showGo) && (
           <div className="countdown" aria-live="assertive">
+            <div className="start-lights" aria-hidden="true">
+              {[3, 2, 1].map((n) => <i key={n} className={!count ? 'green' : n >= count ? 'lit' : ''} />)}
+            </div>
             <span key={count} className={count === 0 ? 'go' : ''}>
               {count || 'GO!'}
             </span>
@@ -879,7 +993,7 @@ export function Play(props: Props) {
         )}
       </section>
 
-      <div className={`subbar${oneShot ? ' solo' : ''}`}>
+      <div className={`subbar${oneShot ? ' solo' : ''}`} inert={paused}>
         <div className={`powers${refilled ? ' refill' : ''}`} role="group" aria-label={`Power-ups, one of each per ${props.endless ? 'tier' : 'game'}`} hidden={props.noPowers}>
           {POWER_UPS.map((p) => {
             const used = powersLeft(p.id) <= 0;
@@ -915,8 +1029,8 @@ export function Play(props: Props) {
           )}
         </div>
         {!oneShot && (
-          <button className="skip" onClick={skip} disabled={!playable}>
-            Skip
+          <button key={outcome ? 'next' : 'skip'} className={`skip${outcome ? ' next' : ''}`} onClick={outcome ? dealNext : skip} disabled={!running}>
+            {outcome ? 'Next' : 'Skip'}
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />
             </svg>
@@ -951,7 +1065,7 @@ export function Play(props: Props) {
         </div>
       )}
 
-      <div className="keyboard">
+      <div className="keyboard" inert={paused}>
         {KEY_ROWS.map((row) => (
           <div className="key-row" key={row}>
             {[...row].map((k) => {
@@ -959,13 +1073,17 @@ export function Play(props: Props) {
               return (
                 <button
                   key={key}
-                  className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}${hotSwept.includes(key) ? ' hot' : ''}`}`}
+                  className={`key ${key.length > 1 ? `wide ${key}${key === 'enter' && draft.length === answer.length ? ' ready' : ''}` : `letter ${keyMarks.get(key) ?? ''}${hotSwept.includes(key) ? ' hot' : ''}`}`}
                   data-k={key.length === 1 ? key : undefined}
                   aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' :
                     key + (keyMarks.has(key) ? ', ' + ({hit: 'right spot', near: 'wrong spot', miss: 'ruled out'})[keyMarks.get(key)!] : '')}
                   onClick={(e) => { if (e.detail === 0) press(key); }}
+                  onLostPointerCapture={key === 'back' ? stopErasing : undefined}
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
                     e.preventDefault();
+                    stopErasing();
+                    if (key === 'back') holdBackspace(e.currentTarget, e.pointerId);
                     press(key);
                   }}
                 >
@@ -1013,7 +1131,9 @@ export function Play(props: Props) {
                 <h2 id="pause-title">Paused</h2>
                 <p className="muted">
                   {timed
-                    ? `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
+                    ? props.daily
+                      ? `Saved at ${clock(left)}. Ending now locks in your score and uses today’s only race. Finish the full race to compare times.`
+                      : `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
                     : props.daily
                       ? 'Your climb is saved after every guess. Come back any time today.'
                       : onSave
@@ -1030,9 +1150,15 @@ export function Play(props: Props) {
                     <button className="btn secondary" onClick={endNow}>
                       End game &amp; see results
                     </button>
-                    <button className="btn link" onClick={onQuit}>
-                      Quit without saving
-                    </button>
+                    {props.daily && onSave ? (
+                      <button className="btn link" onClick={onQuit}>
+                        Save &amp; leave
+                      </button>
+                    ) : !props.daily && (
+                      <button className="btn link" onClick={onQuit}>
+                        Quit without saving
+                      </button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1103,25 +1229,6 @@ function StarMeter({ stars }: { stars: number }) {
         <Icon key={n} name={n <= stars ? 'star' : 'star-empty'} className={n <= stars ? 'on' : 'lost'} />
       ))}
     </span>
-  );
-}
-
-/** A race track: your car moves with each solve toward the flag you're chasing. */
-function RaceTrack({ solved, target }: { solved: number; target: { label: string; score: number; rival: boolean } }) {
-  const length = Math.max(target.score + 2, solved + 1);
-  const passed = solved > target.score;
-  return (
-    <div className={`race-track${passed ? ' passed' : ''}`} aria-label={`${solved} solved; ${target.label}: ${target.score}`}>
-      <span className="track-flag" style={{ left: `${(target.score / length) * 100}%` }}>
-        <Icon name="flag-checkered" />
-        <small>
-          {target.label} {target.score}
-        </small>
-      </span>
-      <span className="track-car" style={{ left: `${(solved / length) * 100}%` }} aria-hidden="true">
-        <Icon name="racecar" />
-      </span>
-    </div>
   );
 }
 

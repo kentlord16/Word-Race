@@ -68,9 +68,15 @@ export const sfx = {
     play([[760, 0, 0.035, 0.022], [1020, 0.025, 0.045, 0.016]]);
     if (feel) buzz(3);
   },
-  tap: () => {
-    play([[520, 0, 0.05, 0.04, 'triangle']]);
+  /** A quiet upward run over the word. Backspace has its own lower note. */
+  tap: (index = 0) => {
+    const pitch = [440, 494, 523, 587, 659, 740, 784, 880, 988, 1047][index] ?? 520;
+    play([[pitch, 0, 0.055, 0.038, 'triangle']]);
     buzz(4);
+  },
+  erase: () => {
+    play([[294, 0, 0.045, 0.032, 'triangle']]);
+    buzz(3);
   },
   guess: () => play([[330, 0, 0.09, 0.07, 'triangle'], [392, 0.07, 0.1, 0.07, 'triangle']]),
   nope: () => {
@@ -162,9 +168,15 @@ export const sfx = {
     buzz([80, 40, 60, 30, 40]);
   },
   missed: () => play([[330, 0, 0.18, 0.08, 'triangle'], [247, 0.16, 0.3, 0.08, 'triangle']]),
-  count: () => play([[440, 0, 0.12, 0.08]]),
-  go: () => play([[880, 0, 0.3, 0.1]]),
-  tick: () => play([[1000, 0, 0.04, 0.05, 'square']]),
+  count: () => play([[440, 0, 0.14, 0.085], [880, 0, 0.08, 0.03, 'triangle']]),
+  go: () => {
+    play([[880, 0, 0.3, 0.09], [1320, 0.065, 0.21, 0.05, 'triangle']]);
+    buzz(18);
+  },
+  tick: (secondsLeft: number) => {
+    play([[secondsLeft <= 3 ? 1047 : 784, 0, 0.075, 0.052, 'triangle']]);
+    if (secondsLeft <= 3) buzz(8);
+  },
   finish: () => {
     play([[784, 0, 0.14, 0.1], [659, 0.14, 0.14, 0.1], [523, 0.28, 0.14, 0.1], [784, 0.42, 0.5, 0.1]]);
     buzz(120);
