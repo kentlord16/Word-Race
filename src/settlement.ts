@@ -1,4 +1,4 @@
-import { advanceRally } from './rally';
+import { settleRally } from './rally';
 import { raceSplits } from './racePace';
 import { opponentFor, eligibleSprint } from './competition';
 import { type Challenge, type Result, DAILY_FLOORS, MAX_SHIELDS, NO_BOOST, SHIELD_PRICE, bestStreakOf, compareScores, dailyNumber, goalOf, scoreOf, streakOf } from './game';
@@ -92,7 +92,7 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     jar: jarAfter(saved.jar, score.solved),
     book: added.book,
     missions: missionsAfter,
-    rally: advanceRally(saved.rally, result, today),
+    ...settleRally(saved, result, today),
     ...(from && !from.random && { rivals: addRival(saved.rivals, from, score, today) }),
     event: { ...ev, points: ev.points + evGain.points },
     ...(result.kind === 'tower' && !result.daily && !result.past && !result.level && !result.endless && { anytimeTower: null }),

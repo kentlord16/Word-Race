@@ -1,7 +1,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { MAX_SHIELDS, SHIELD_PRICE } from '../game';
+import { MAX_SHIELDS, SHIELD_PRICE, dailyNumber } from '../game';
 import { THEMES, type Theme } from '../themes';
-import { TOWER_STYLES, type TowerStyle, styleOf } from '../towerStyles';
+import { ALL_STYLES, RALLY_STYLES, TOWER_STYLES, type TowerStyle, ownsStyle, styleOf } from '../towerStyles';
+import { ALBUM_GOAL, rallyAlbum } from '../rally';
 import { type Saved } from '../store';
 import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
 import { JAR, PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
@@ -341,18 +342,29 @@ const sample = ['sun', 'star', 'comet', 'planet', 'eclipse', 'stardust', 'moonli
 
 function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 'saved' | 'onBuyStyle' | 'onEquipStyle'>) {
   const equipped = styleOf(saved.towerStyle);
-  const [style, preview] = useState(equipped);
-  const owned = (s: TowerStyle) => !s.price || saved.owned.includes(s.id);
+  const [style, setStyle] = useState(equipped);
+  const showcase = useRef<HTMLDivElement>(null);
+  function preview(choice: TowerStyle) {
+    setStyle(choice);
+    // Keep the chosen tower in view when picking from the lower rows on a small phone.
+    if (showcase.current && showcase.current.getBoundingClientRect().top < 0) {
+      showcase.current.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  const owned = (s: TowerStyle) => ownsStyle(saved.owned, s);
+  const album = rallyAlbum(saved.rally, saved.owned, dailyNumber());
+  const inAlbum = RALLY_STYLES.includes(style);
+  const list = inAlbum ? RALLY_STYLES : TOWER_STYLES;
   const short = style.price - saved.coins;
   const wearing = style.id === equipped.id;
   return (
     <section className="tower-collection" aria-labelledby="collection-title">
       <header>
         <h2 id="collection-title">Tower styles</h2>
-        <span>{TOWER_STYLES.filter(owned).length}/{TOWER_STYLES.length} owned</span>
+        <span>{ALL_STYLES.filter(owned).length}/{ALL_STYLES.length} owned</span>
       </header>
       <p>Try a look for your results and shared towers.</p>
-      <div className="style-showcase">
+      <div className="style-showcase" ref={showcase}>
         <div className="tower-sample" key={style.id} aria-hidden="true">
           {sample.map((word, i) => (
             <div key={word} style={{
@@ -374,6 +386,13 @@ function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 's
             <strong role="status"><Check /> In use</strong>
           ) : owned(style) ? (
             <button className="btn secondary" onClick={() => onEquipStyle(style)}>Use style</button>
+          ) : inAlbum ? (
+            <small className="album-lock">
+              <Icon name="lock" />
+              {style.id === album.style.id
+                ? ` ${album.stamps}/${ALBUM_GOAL} rally stamps`
+                : ' Earn in a later rally'}
+            </small>
           ) : (
             <>
               <button
@@ -392,8 +411,16 @@ function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 's
           )}
         </div>
       </div>
-      <ul className="style-swatches">
-        {TOWER_STYLES.map((t) => (
+      <div className="style-sets" role="group" aria-label="Tower collections">
+        <button aria-pressed={!inAlbum} onClick={() => preview(TOWER_STYLES.includes(equipped) ? equipped : TOWER_STYLES[0])}>
+          Coin styles
+        </button>
+        <button aria-pressed={inAlbum} onClick={() => preview(album.style)}>
+          <Icon name="medal" /> Rally styles
+        </button>
+      </div>
+      <ul className={`style-swatches${inAlbum ? ' album-swatches' : ''}`}>
+        {list.map((t) => (
           <li key={t.id}>
             <button
               aria-pressed={style.id === t.id}
@@ -405,12 +432,21 @@ function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 's
                 ))}
               </span>
               <b><span className="sr-only">Preview </span>{t.name}</b>
-              <small>{t.id === equipped.id ? <><Check /> In use</> : owned(t) ? 'Owned' : <Price n={t.price} />}</small>
+              <small>
+                {t.id === equipped.id ? <><Check /> In use</> : owned(t) ? 'Owned'
+                  : !inAlbum ? <Price n={t.price} />
+                    : t.id === album.style.id ? `${album.stamps}/${ALBUM_GOAL} stamps` : <><Icon name="lock" /> Later</>}
+              </small>
             </button>
           </li>
         ))}
       </ul>
-      {!saved.owned.includes('tower-sorbet') && (
+      {inAlbum ? (
+        <p className="style-tip">
+          {album.collected ? 'All six rally styles are yours!' :
+            'Earn one style per week with 7 daily rally stamps. Progress carries over.'}
+        </p>
+      ) : !saved.owned.includes('tower-sorbet') && (
         <p className="style-tip"><Icon name="bolt" /> A full daily rally earns enough coins for Sorbet.</p>
       )}
     </section>

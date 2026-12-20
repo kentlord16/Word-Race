@@ -855,6 +855,7 @@ export function App() {
   if (screen.name === 'rewards') {
     return (
       <Rewards
+        onEquipRally={id => { if (saved.owned.includes(id)) update({ towerStyle: id }); }}
         onClaimRally={() => setSaved(s => claimRally(s, today))}
         saved={saved}
         today={today}

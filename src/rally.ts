@@ -2,12 +2,22 @@
 // independently, so someone who only likes one mode can still earn two.
 import { baseGuesses, type Result } from './game';
 import type { Saved } from './store';
+import { weekOf } from './events';
+import { RALLY_STYLES } from './towerStyles';
+
+export const ALBUM_GOAL = 7;
+interface Album {
+  stamps: number;
+  unlocked?: { id: string; day: number };
+}
 
 export interface RallyState {
   day: number;
   tower: number;
   race: number;
   claimed: ('first' | 'both' | 'three')[];
+  /** Unlike the daily coins, an unfinished collection tower never expires. */
+  album?: Album;
 }
 
 type RallySave = RallyState | null | undefined;
@@ -64,4 +74,47 @@ export function claimRally(saved: Saved, today: number): Saved {
   const { rally, earned, coins } = rallyProgress(saved.rally, today);
   if (!coins) return saved;
   return { ...saved, rally: { ...rally, claimed: earned.map((s) => s.id) }, coins: saved.coins + coins };
+}
+
+/** The active style stays the same through missed days and new weeks. After
+ * finishing a style the next one starts on Monday. Owned styles are permanent. */
+export function rallyAlbum(rally: RallySave, owned: string[], today: number) {
+  const album = rally?.album;
+  const win = album?.unlocked;
+  const next = RALLY_STYLES.find((s) => !owned.includes(s.id));
+  const last = win && Number.isInteger(win.day) && owned.includes(win.id)
+    ? RALLY_STYLES.find((s) => s.id === win.id)
+    : undefined;
+  if (!next || (win && last && weekOf(win.day) === weekOf(today))) {
+    const style = last ?? RALLY_STYLES[RALLY_STYLES.length - 1];
+    return { style, stamps: ALBUM_GOAL, unlocked: true, collected: !next };
+  }
+
+  let stamps = 0;
+  if (!album && rally && Number.isInteger(rally.day) && rally.day <= today) {
+    // The last day's stamps on a pre-collection save count, even if claimed.
+    stamps = rallyProgress(rally, rally.day).earned.length;
+  } else if (album && !win && Number.isInteger(album.stamps) && album.stamps >= 0 && album.stamps < ALBUM_GOAL) {
+    stamps = album.stamps;
+  }
+  return { style: next, stamps, unlocked: false, collected: false };
+}
+
+/** Stamp credit comes from play itself. Collecting coins, retries with no new
+ * stamp, and re-opening the game cannot increment the collection. */
+export function settleRally(saved: Pick<Saved, 'rally' | 'owned'>, result: Result, today: number) {
+  const before = rallyProgress(saved.rally, today);
+  const next = advanceRally(saved.rally, result, today);
+  const gain = rallyProgress(next, today).earned.length - before.earned.length;
+  const { style, stamps, unlocked } = rallyAlbum(saved.rally, saved.owned, today);
+  if (unlocked) {
+    return { rally: { ...next, album: saved.rally?.album }, owned: saved.owned };
+  }
+  const count = Math.min(ALBUM_GOAL, stamps + gain);
+  const won = count === ALBUM_GOAL;
+  const album: Album = { stamps: count, ...(won && { unlocked: { id: style.id, day: today } }) };
+  return {
+    rally: { ...next, album },
+    owned: won ? [...saved.owned, style.id] : saved.owned,
+  };
 }

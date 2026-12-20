@@ -54,6 +54,7 @@
 }
 
 .style-showcase {
+  scroll-margin-top: calc(env(safe-area-inset-top) + .25rem);
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -243,4 +244,41 @@
 
 .shop-screen .offer-card .theme-btn.primary {
   background: white;
+}
+
+.style-sets {
+  display: flex;
+  gap: .45rem;
+  margin: -.3rem 0 .65rem;
+  background: var(--dim);
+  border-radius: .95rem;
+  padding: .18rem;
+}
+
+.style-sets button {
+  flex: 1;
+  font-size: .94rem;
+  font-weight: 550;
+  min-height: 44px;
+  border-radius: .78rem;
+  padding: .25rem;
+}
+
+.style-sets button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--sun);
+  box-shadow: 0 2px 0 #d9a900;
+}
+
+.style-swatches.album-swatches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.album-lock {
+  padding: .5rem;
+  border-radius: .75rem;
+  background: var(--dim);
+  font-size: .86rem;
+  font-weight: 550;
+  color: #ffea9e;
 }

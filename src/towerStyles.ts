@@ -78,4 +78,59 @@ export const TOWER_STYLES: TowerStyle[] = [
   },
 ];
 
-export const styleOf = (id: string | undefined) => TOWER_STYLES.find((s) => s.id === id) ?? TOWER_STYLES[0];
+// A separate collection so neither a coin purchase nor the mystery chest
+// can grant a weekly reward. Each stamp lights one of the seven floors.
+export const RALLY_STYLES: TowerStyle[] = [
+  {
+    id: 'tower-blossom',
+    name: 'Blossom',
+    price: 0,
+    blurb: 'Cherry blossoms above a leafy garden',
+    bricks: ['#68d993', '#bbef91', '#ff89ba', '#ffc2db', '#ff79ad', '#ffc2db', '#fff5ea'],
+    lips: ['#208f6f', '#65af64', '#d6437c', '#e784ad', '#d6437c', '#e784ad', '#efabac'],
+  },
+  {
+    id: 'tower-tidepool',
+    name: 'Tidepool',
+    price: 0,
+    blurb: 'Turquoise waves over pale sand',
+    bricks: ['#ffce83', '#ffe7a7', '#54debd', '#51eff0', '#7dafff', '#58d4fb', '#eafff9'],
+    lips: ['#d58639', '#dfac5e', '#139883', '#0da8ba', '#4663c4', '#338fd2', '#62cbbb'],
+  },
+  {
+    id: 'tower-citrus',
+    name: 'Citrus',
+    price: 0,
+    blurb: 'Fresh slices of lime, orange and lemon',
+    bricks: ['#ff9750', '#ffdf4e', '#ebff75', '#93ef56', '#ebff75', '#ffdf4e', '#ff9750'],
+    lips: ['#ce5f28', '#dda125', '#b2c242', '#5caa23', '#b2c242', '#dda125', '#ce5f28'],
+  },
+  {
+    id: 'tower-moonrise',
+    name: 'Moonrise',
+    price: 0,
+    blurb: 'A full moon in a violet sky',
+    bricks: ['#919fff', '#ad9dff', '#cec1ff', '#e5deff', '#fff39a', '#ad9dff', '#919fff'],
+    lips: ['#4a55b5', '#694ec1', '#9985de', '#aca0d6', '#d8aa4d', '#694ec1', '#4a55b5'],
+  },
+  {
+    id: 'tower-peppermint',
+    name: 'Peppermint',
+    price: 0,
+    blurb: 'Candy stripes in scarlet and snow',
+    bricks: ['#ff6e78', '#fff6f6', '#ff6e78', '#fff6f6', '#ff6e78', '#fff6f6', '#ff6e78'],
+    lips: ['#bd233a', '#e696ad', '#bd233a', '#e696ad', '#bd233a', '#e696ad', '#bd233a'],
+  },
+  {
+    id: 'tower-jubilee',
+    name: 'Jubilee',
+    price: 0,
+    blurb: 'Golden ribbons around jewel tones',
+    bricks: ['#ffdc64', '#51e6db', '#b68bff', '#ffdc64', '#ff86ca', '#56dffd', '#ffdc64'],
+    lips: ['#c48822', '#0d988e', '#784dc0', '#c48822', '#cb3780', '#2d97b7', '#c48822'],
+  },
+];
+
+export const ALL_STYLES = [...TOWER_STYLES, ...RALLY_STYLES];
+export const styleOf = (id: string | undefined) => ALL_STYLES.find((s) => s.id === id) ?? TOWER_STYLES[0];
+export const ownsStyle = (owned: string[], style: TowerStyle) => style.id === TOWER_STYLES[0].id || owned.includes(style.id);
