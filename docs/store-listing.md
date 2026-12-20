@@ -95,15 +95,14 @@ Review the drafts in `docs/screenshots/` before uploading.
 - `android/` — 1080 × 2160 phone screenshots for Google Play.
 - `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
-Lead with the real board (2-climb), then the fall and new goal (3-fall), then the finished tower and friend challenge (4-top).
-Follow with the next-day target (1-home). These four have been refreshed for all three sizes.
-The remaining Sky Climb, Tower City, race, rewards and word book shots predate this pass. Refresh those after the device checks before using them.
+Lead with the real board (2-climb), the live chase (7-race), then the finished tower (4-top).
+Follow with the opening invitation (1-home), a retry target (3-fall) and the rally (8-rewards). Android has a Rewards alternative in `android/alternates/` that can replace 8-book. All three sets use a staged personal best for the Race, a sample rally record and real game screens. The opening, Race and Rewards shots reflect the latest build. Refresh Sky Climb, Tower City and the word book after the device checks.
 Regenerate after UI changes with `npx vite --port 5199 --strictPort` running, then
 `node scripts/screenshots.cjs` (captions are in the script; add `http://localhost:5199/ ipad` to redo one slot,
 and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws its column larger, so it fills the screen.
 
 ## App preview video
-`docs/preview/word-tower-preview.mp4`: 29.9 s of real play (the home screen, a daily tower climbed floor by floor
+`docs/preview/word-tower-preview.mp4`: 29.9 s of earlier gameplay (the previous home screen, a daily tower climbed floor by floor
 with lucky chests and a near miss, then the topped tower, a 7-day streak prize and the rewards), with the game's
 own music as the soundtrack. 886 × 1920, 30 fps, H.264 with AAC stereo, which is the size used by this project for the iPhone preview. Review it alongside the screenshots on a device. For Google Play, upload the same file to YouTube
 (unlisted is fine) and paste the link as the promo video. Re-record after UI changes with the dev server running:
