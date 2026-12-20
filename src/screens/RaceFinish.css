@@ -85,3 +85,4 @@
 }
 
 .rf-gap { font-size: .88rem; line-height: 1.25; padding: 0 0 .42rem; color: #f0e8ff; font-weight: 500; }
+.rf-stats .rf-player-gap { white-space: normal; display: block; min-width: 0; flex: 1; text-wrap: balance; overflow-wrap: anywhere; }

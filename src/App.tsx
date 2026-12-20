@@ -97,6 +97,7 @@ import { award, settleGame } from './settlement';
 import { dailyGoal, nextGoal } from './journey';
 import { arrive, nextTower, replayLabel, resumeFloor } from './session';
 import { progressOf, TabBar } from './screens/shared';
+import { Duel } from './screens/Duel';
 import { Home } from './screens/Home';
 import { Rewards } from './screens/Rewards';
 import { Badges } from './screens/Profile';
@@ -107,6 +108,7 @@ import { monthProgress, pastCost, pastToClimb } from './past';
 import { PastSheet } from './screens/PastTowers';
 
 type Screen =
+  | { name: 'duel' }
   | { name: 'home' }
   | { name: 'play'; personalGoal?: number; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
@@ -629,6 +631,10 @@ export function App() {
     pastSheet &&
     createPortal(<PastSheet saved={saved} today={today} day={pastSheet.day} onStart={startPast} onClose={() => setPastSheet(null)} />, document.body);
 
+  if (screen.name === 'duel') {
+    return <Duel onHome={() => setScreen({ name: 'home' })} sound={saved.sound} onToggleSound={() => update({ sound: !saved.sound })} />;
+  }
+
   if (screen.name === 'play') {
     const climb = screen.kind === 'tower';
     const dailyTower = climb && !!screen.daily;
@@ -655,6 +661,7 @@ export function App() {
     const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], boost: NO_BOOST } : resume;
     return (
       <Play
+        towerStyle={saved.towerStyle}
         opponent={screen.minutes ? opponentFor(saved, screen.seed, screen.minutes, screen.challenge) : undefined}
         key={screen.seed}
         personalGoal={screen.personalGoal}
@@ -967,6 +974,7 @@ export function App() {
       {pastLayer}
       <Home
         dailyPair={dailyPair}
+        onDuel={() => setScreen({ name: 'duel' })}
         onImport={(from) => { setChallenge(from); window.scrollTo(0, 0); }}
         standing={today === ranking?.day ? ranking.standing : undefined}
         onRank={onRank}

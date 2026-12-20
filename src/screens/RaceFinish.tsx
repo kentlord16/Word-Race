@@ -10,12 +10,16 @@ interface RaceFinishProps {
   result: Result;
   opponent?: RaceOpponent;
   field?: RaceField;
+  /** Pass & play shows both names and both sets of stats side by side. */
+  playerLabel?: string;
 }
 
 /** The full race is visible immediately. Tap Watch or drag through the plot to revisit a lead change. */
-export function RaceFinish({ result, opponent, field }: RaceFinishProps) {
+export function RaceFinish({ result, opponent, field, playerLabel }: RaceFinishProps) {
   const chart = useMemo(() => raceChart(result, opponent, field), [result, opponent, field]);
-  const { duration, rival, rank, fastest, pace } = chart;
+  const { duration, rival, rank } = chart;
+  const pace = !playerLabel && chart.pace;
+  const fastest = !playerLabel && chart.fastest;
   const canWatch = !!chart.splits && !!(chart.solved || chart.other?.length);
   const [cursor, seek] = useState(duration);
   const [start, play] = useState<number | null>(null);
@@ -51,7 +55,7 @@ export function RaceFinish({ result, opponent, field }: RaceFinishProps) {
   return (
     <section className="race-finish" aria-label={chart.splits ? 'Words solved over time' : 'Final words solved'}>
       <div className="rf-key">
-        <span><i />You <b>{frame.you}</b></span>
+        <span><i /><bdi>{playerLabel || 'You'}</bdi> <b>{frame.you}</b></span>
         {canWatch && cursor < duration && !watching ? (
           <button className="rf-end" type="button" aria-label={`At ${frame.clock}. Jump to finish at ${clockText(duration)}`}
             onClick={() => seek(duration)}>
@@ -66,7 +70,7 @@ export function RaceFinish({ result, opponent, field }: RaceFinishProps) {
           <input
             type="range" min="0" max={duration} step="1000" value={Math.floor(cursor / 1000) * 1000}
             aria-label="Race replay, elapsed time"
-            aria-valuetext={`${frame.clock}. You, ${unit('race', frame.you)}. ${label}${goal ? ' final score' : ''}, ${unit('race', frame.rival)}.`}
+            aria-valuetext={`${frame.clock}. ${playerLabel || 'You'}, ${unit('race', frame.you)}. ${label}${goal ? ' final score' : ''}, ${unit('race', frame.rival)}.`}
             style={{ left: `${100 * PLOT_LEFT / CHART_WIDTH}%`, width: `${100 * (PLOT_RIGHT - PLOT_LEFT) / CHART_WIDTH}%` }}
             onChange={event => { play(null); seek(event.currentTarget.valueAsNumber); }}
           />
@@ -74,6 +78,9 @@ export function RaceFinish({ result, opponent, field }: RaceFinishProps) {
       </div>
       {(pace || fastest || canWatch) && (
         <div className="rf-stats">
+          {playerLabel && <span className="rf-player-gap">
+            {gap ? <><bdi>{playerLabel}</bdi> · {gap}</> : 'Race replay'}
+          </span>}
           {pace && <span><Icon name="bolt" />{pace}</span>}
           {fastest && <span><Icon name="stopwatch" />Fastest {fastest}</span>}
           {canWatch && (
@@ -84,7 +91,7 @@ export function RaceFinish({ result, opponent, field }: RaceFinishProps) {
           )}
         </div>
       )}
-      {chart.splits?.length && chart.other?.length ? <p className="rf-gap">{gap || 'Waiting for both first solves'}</p> : null}
+      {!playerLabel && chart.splits?.length && chart.other?.length ? <p className="rf-gap">{gap || 'Waiting for both first solves'}</p> : null}
       {rank && <p className="rf-rank"><Icon name="flag-checkered" />{rank}</p>}
     </section>
   );

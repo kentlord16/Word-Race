@@ -48,6 +48,7 @@ export function DailyBoard({ result, opponent, standing, onRank }: RankingProps 
 }
 
 interface GridProps extends RankingProps {
+  onDuel: () => void;
   saved: Saved;
   today: number;
   onDaily: () => void;
@@ -57,7 +58,7 @@ interface GridProps extends RankingProps {
   onName: (name: string) => void;
 }
 
-export function RaceHub({ dailyPair, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
+export function RaceHub({ dailyPair, onDuel, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
   const [share, setShare] = useState(false);
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const result = race?.result;
@@ -101,6 +102,11 @@ export function RaceHub({ dailyPair, saved, today, onDaily, onStart, onMinutes, 
           </>
         )}
       </section>
+      <button className="launch-duel" onClick={onDuel}>
+        <Icon name="swords" />
+        <span>Pass &amp; play<small>Two players · one device · 3 min each</small></span>
+        <i aria-hidden="true">›</i>
+      </button>
       <section className="play-panel quick-race" aria-label="Quick race">
         <h2 className="section-title">Quick race</h2>
         <div className="modes" role="radiogroup" aria-label="Length">

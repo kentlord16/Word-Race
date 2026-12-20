@@ -42,6 +42,7 @@ import { styleOf } from '../towerStyles';
 import { sfx } from '../sound';
 
 export interface HomeProps extends RankingProps {
+  onDuel: () => void;
   onImport: (challenge: Challenge) => void;
   saved: Saved;
   today: number;
@@ -334,7 +335,7 @@ export function Home(props: HomeProps) {
       )}
 
       {!challenge && (kind === 'race' ? (
-        <RaceHub dailyPair={props.dailyPair} saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
+        <RaceHub dailyPair={props.dailyPair} onDuel={props.onDuel} saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
           onStart={(m, c) => onStart('race', m, c)} onMinutes={minutes => update({ minutes })}
           standing={props.standing} onRank={props.onRank} />
       ) : (
