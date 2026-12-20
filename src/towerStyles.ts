@@ -21,6 +21,14 @@ export const TOWER_STYLES: TowerStyle[] = [
     lips: ['#12a57b', '#d9a900', '#d97f00', '#c42f74', '#7d5ae0', '#3a9bd0'],
   },
   {
+    id: 'tower-sorbet',
+    name: 'Sorbet',
+    price: 65,
+    blurb: 'Peach, berry and a scoop of mint',
+    bricks: ['#ffad9a', '#ffd197', '#fff5ae', '#aff8ce', '#b5f7ff', '#f4c2ff', '#ff98bd'],
+    lips: ['#d76472', '#d79956', '#deb551', '#58b394', '#61aec4', '#bb84d1', '#d94f82'],
+  },
+  {
     id: 'tower-brick',
     name: 'Red brick',
     price: 400,
@@ -45,12 +53,28 @@ export const TOWER_STYLES: TowerStyle[] = [
     lips: ['#6ab3d6', '#3a9bd0', '#5aa9c4', '#2f86b8', '#7ab8cf', '#4c98b6'],
   },
   {
+    id: 'tower-aurora',
+    name: 'Aurora',
+    price: 1800,
+    blurb: 'Northern lights over polar ice',
+    bricks: ['#719aff', '#70d0fc', '#50edd2', '#b3ff93', '#6ff8cb', '#74deff', '#b19bff'],
+    lips: ['#4251c7', '#396dc4', '#128893', '#60bb63', '#25ae91', '#3c8ace', '#6752d0'],
+  },
+  {
     id: 'tower-gold',
     name: 'Gold',
     price: 3000,
     blurb: 'Solid gold, floor after floor',
     bricks: ['#ffd34d', '#ffe27a', '#f5c02e', '#ffdb5c', '#eab424', '#ffe896'],
     lips: ['#b8860b', '#c9971c', '#a87408', '#bf8d14', '#9a6a05', '#cfa233'],
+  },
+  {
+    id: 'tower-arcade',
+    name: 'Arcade',
+    price: 4200,
+    blurb: 'Neon pink and electric blue',
+    bricks: ['#fc70c8', '#cc91ff', '#43e6ff', '#fff871', '#43e6ff', '#cc91ff', '#fc70c8'],
+    lips: ['#b41b89', '#8427d2', '#1476db', '#eda214', '#1476db', '#8427d2', '#b41b89'],
   },
 ];
 

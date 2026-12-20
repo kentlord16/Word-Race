@@ -4,10 +4,13 @@ import type { EventState } from './events';
 import type { Rival, Rivals } from './rivals';
 import type { Book } from './book';
 import type { PastResult } from './past';
-import type { Challenge } from './game';
+import type { RallyState } from './rally';
+import type { RaceOpponent } from './racePace';
+import type { Result, Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
+  challenge?: Challenge;
   /** Answer lists the climb was saved with (see WORDS_VERSION). */
   words?: string;
   day: number;
@@ -30,7 +33,16 @@ export interface Saved {
   games: number;
   solved: number;
   /** Today's daily race, so it can only be raced once. */
-  dailyRace: { day: number; solved: number } | null;
+  dailyRace: { day: number; solved: number; result?: Result; opponent?: RaceOpponent } | null;
+  /** Last complete three-minute quick race, available for an opt-in challenge. */
+  lastSprint: Result | null;
+  lastSprintOpponent: RaceOpponent | null;
+  raceSplits: Partial<Record<Minutes, number[]>>;
+  rally: RallyState | null;
+  /** The unfinished daily sprint resumes on its original board and clock. */
+  dailyRaceHeld: (Omit<DailyTower, 'done'> & {
+    elapsedMs?: number; boardStartedMs?: number; draft?: string; bought?: PowerUp[]; hardBoard?: boolean;
+  }) | null;
   /** Today's daily tower, saved after every move. */
   dailyTower: DailyTower | null;
   /** Every daily tower played, by day number, for streaks. */
@@ -169,6 +181,11 @@ const DEFAULTS: Saved = {
   games: 0,
   solved: 0,
   dailyRace: null,
+  dailyRaceHeld: null,
+  lastSprint: null,
+  lastSprintOpponent: null,
+  raceSplits: {},
+  rally: null,
   dailyTower: null,
   history: {},
   seenPowerTip: false,
@@ -231,6 +248,13 @@ export function load(): Saved {
       games: raw.games ?? raw.races ?? 0,
       solved: raw.solved ?? raw.words ?? 0,
       dailyRace: raw.dailyRace ?? raw.daily ?? null,
+      dailyRaceHeld: Array.isArray(raw.dailyRaceHeld?.boards) && Array.isArray(raw.dailyRaceHeld?.guesses) &&
+        Number.isFinite(raw.dailyRaceHeld.elapsedMs) && raw.dailyRaceHeld.elapsedMs >= 0 && raw.dailyRaceHeld.elapsedMs <= 180000
+        ? raw.dailyRaceHeld : null,
+      lastSprint: raw.lastSprint?.kind === 'race' && Array.isArray(raw.lastSprint.boards) ? raw.lastSprint : null,
+      lastSprintOpponent: raw.lastSprintOpponent ?? null,
+      raceSplits: isObj(raw.raceSplits) ? raw.raceSplits : {},
+      rally: raw.rally ?? null,
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
       stats: { ...NO_STATS, ...raw.stats },
@@ -270,6 +294,7 @@ export function save(saved: Saved) {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, music: saved.music, city: saved.city },
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
+      dailyRaceHeld: saved.dailyRaceHeld, rally: saved.rally, lastSprint: saved.lastSprint, lastSprintOpponent: saved.lastSprintOpponent, raceSplits: saved.raceSplits,
       ...{ past: saved.past, pastFree: saved.pastFree, pastTower: saved.pastTower },
     };
     replaceSave(JSON.stringify(data));
