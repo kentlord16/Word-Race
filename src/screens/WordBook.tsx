@@ -6,11 +6,12 @@ import { preloadMeanings } from '../meanings';
 import { useFocusTrap } from '../useFocusTrap';
 import { Icon } from '../Icon';
 import { MeaningLine } from './shared';
+import { Rescue, type RescueProps } from './Rescue';
 
 const PAGE = 40;
 
 /** Profile's door into the word book: how many words, and the newest few. */
-export function WordBookCard({ book }: { book: Book }) {
+export function WordBookCard({ book, rescue, onRescued }: { book: Book } & RescueProps) {
   const [open, setOpen] = useState(false);
   const total = Object.keys(book).length;
   const newest = bookWords(book).slice(0, 3);
@@ -23,6 +24,7 @@ export function WordBookCard({ book }: { book: Book }) {
         <span className="word-book-text">
           <b>Word book</b>
           <small>{total ? `${total.toLocaleString()} ${total === 1 ? 'word' : 'words'} collected, with meanings` : 'Every word you solve goes in here'}</small>
+          {rescue.length > 0 && <small className="rescue-ready">Word Rescue ready</small>}
           {newest.length > 0 && (
             <span className="word-book-newest" aria-hidden="true">
               {newest.map((w) => (
@@ -44,12 +46,12 @@ export function WordBookCard({ book }: { book: Book }) {
           <path d="M9 5l7 7-7 7" />
         </svg>
       </button>
-      {open && createPortal(<WordBookSheet book={book} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<WordBookSheet book={book} rescue={rescue} onRescued={onRescued} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
 
-function WordBookSheet({ book, onClose }: { book: Book; onClose: () => void }) {
+function WordBookSheet({ book, rescue, onRescued, onClose }: { book: Book; onClose: () => void } & RescueProps) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const [length, setLength] = useState<number | undefined>(undefined);
@@ -75,6 +77,7 @@ function WordBookSheet({ book, onClose }: { book: Book; onClose: () => void }) {
             </svg>
           </button>
         </header>
+        <Rescue rescue={rescue} onRescued={onRescued} />
         {total === 0 ? (
           <div className="book-empty">
             <Icon name="buddy" className="book-empty-buddy" />

@@ -1,3 +1,4 @@
+import { removeRescue } from './rescue';
 import { claimRally, rallyReady } from './rally';
 import { opponentFor, type Standing } from './competition';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -740,6 +741,8 @@ export function App() {
         {pastLayer}
         <Done
           {...screen}
+          rescue={saved.rescue}
+          onRescued={word => setSaved(s => ({ ...s, rescue: removeRescue(s.rescue, word) }))}
           standing={result.daily === ranking?.day ? ranking?.standing : undefined}
           onRank={onRank}
           pair={pair}

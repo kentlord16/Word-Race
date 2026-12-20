@@ -17,6 +17,7 @@ import {
 import { type Badge } from '../badges';
 import { type XpGain, levelOf } from '../levels';
 import { type MissionState, defOf, isDone, missionsFor } from '../missions';
+import { Rescue, type RescueProps } from './Rescue';
 import { ShareSheet } from './ShareSheet';
 import { RaceFinish } from './RaceFinish';
 import { type RaceOpponent } from '../racePace';
@@ -35,7 +36,7 @@ import { type EventState } from '../events';
 import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
 
-export interface DoneProps extends RankingProps {
+export interface DoneProps extends RankingProps, RescueProps {
   rally: RallyState | null;
   onClaimRally: () => void;
   opponent?: RaceOpponent;
@@ -179,7 +180,7 @@ export function Done(props: DoneProps) {
   useEffect(() => {
     const readyAt = Date.now() + 1500;
     const onKey = (e: KeyboardEvent) => {
-      const busy = e.target instanceof Element && !!e.target.closest('button, input, summary, [role=button], [role=dialog]');
+      const busy = e.target instanceof Element && !!e.target.closest('.rescue, button, input, textarea, summary, [role=button], [role=dialog]');
       if (e.key === 'Enter' && !e.repeat && !e.defaultPrevented && Date.now() > readyAt && !busy) {
         e.preventDefault();
         againRef.current();
@@ -307,6 +308,9 @@ export function Done(props: DoneProps) {
       {tower && <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} lengths={floorsOf(result)} palette={props.towerStyle} />}
 
       {(!tower || result.unfinished || result.boards.some(b => b.forgiven)) && <GotAway boards={result.boards} unfinished={result.unfinished} />}
+      {(result.unfinished || result.boards.some(b => !b.solved)) && (
+        <Rescue rescue={props.rescue} onRescued={props.onRescued} />
+      )}
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
       <RallyLine pair={props.pair} rally={props.rally} today={props.today} onClaimRally={props.onClaimRally} />

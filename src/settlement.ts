@@ -1,3 +1,4 @@
+import { addMisses } from './rescue';
 import { settleRally } from './rally';
 import { raceSplits } from './racePace';
 import { opponentFor, eligibleSprint } from './competition';
@@ -92,6 +93,7 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     jar: jarAfter(saved.jar, score.solved),
     book: added.book,
     missions: missionsAfter,
+    rescue: addMisses(saved.rescue, result),
     ...settleRally(saved, result, today),
     ...(from && !from.random && { rivals: addRival(saved.rivals, from, score, today) }),
     event: { ...ev, points: ev.points + evGain.points },

@@ -11,11 +11,12 @@ import { type Saved, exportCode, importCode } from '../store';
 import { progressOf, dateOf, Avatar } from './shared';
 import { type Rivals, rivalList } from '../rivals';
 import { Icon, Check } from '../Icon';
+import { removeRescue } from '../rescue';
 import { WordBookCard } from './WordBook';
 import { gameCenterAvailable, showGameCenter } from '../gameCenter';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
-export function ProfileSummary({ saved, onPast }: { saved: Saved; onPast?: (day: number) => void }) {
+export function ProfileSummary({ saved, onPast, onRescued }: { saved: Saved; onRescued: (word: string) => void; onPast?: (day: number) => void }) {
   const lv = levelOf(saved.xp);
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
@@ -82,7 +83,7 @@ export function ProfileSummary({ saved, onPast }: { saved: Saved; onPast?: (day:
           </div>
         ))}
       </dl>
-      <WordBookCard book={saved.book} />
+      <WordBookCard book={saved.book} rescue={saved.rescue} onRescued={onRescued} />
       <MonthCalendar history={saved.history} past={saved.past} onPick={onPast} />
       <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />
@@ -144,7 +145,7 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif, onPast }: Bad
         </button>
       </header>
       {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} notif={notif} onClose={() => setSettings(false)} />}
-      <ProfileSummary saved={saved} onPast={onPast} />
+      <ProfileSummary saved={saved} onPast={onPast} onRescued={word => onSetting({ rescue: removeRescue(saved.rescue, word) })} />
       {gameCenterAvailable() && (
         <div className="gc-row">
           <button className="btn secondary" onClick={() => void showGameCenter('leaderboards')}>

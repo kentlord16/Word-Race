@@ -1,3 +1,4 @@
+import { rescueQueue } from './rescue';
 import { NO_STATS, type Stats } from './badges';
 import type { MissionState } from './missions';
 import type { EventState } from './events';
@@ -38,6 +39,7 @@ export interface Saved {
   lastSprint: Result | null;
   lastSprintOpponent: RaceOpponent | null;
   raceSplits: Partial<Record<Minutes, number[]>>;
+  rescue: string[];
   rally: RallyState | null;
   /** The unfinished daily sprint resumes on its original board and clock. */
   dailyRaceHeld: (Omit<DailyTower, 'done'> & {
@@ -185,6 +187,7 @@ const DEFAULTS: Saved = {
   lastSprint: null,
   lastSprintOpponent: null,
   raceSplits: {},
+  rescue: [],
   rally: null,
   dailyTower: null,
   history: {},
@@ -254,6 +257,7 @@ export function load(): Saved {
       lastSprint: raw.lastSprint?.kind === 'race' && Array.isArray(raw.lastSprint.boards) ? raw.lastSprint : null,
       lastSprintOpponent: raw.lastSprintOpponent ?? null,
       raceSplits: isObj(raw.raceSplits) ? raw.raceSplits : {},
+      rescue: rescueQueue(raw.rescue),
       rally: raw.rally ?? null,
       // Towers saved before power-ups existed used hearts; they can't be resumed.
       dailyTower: raw.dailyTower?.powers ? raw.dailyTower : null,
@@ -294,6 +298,7 @@ export function save(saved: Saved) {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, music: saved.music, city: saved.city },
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
+      rescue: saved.rescue,
       dailyRaceHeld: saved.dailyRaceHeld, rally: saved.rally, lastSprint: saved.lastSprint, lastSprintOpponent: saved.lastSprintOpponent, raceSplits: saved.raceSplits,
       ...{ past: saved.past, pastFree: saved.pastFree, pastTower: saved.pastTower },
     };
