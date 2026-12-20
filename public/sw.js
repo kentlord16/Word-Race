@@ -32,7 +32,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || !req.url.startsWith(ROOT)) return;
+  if (req.method !== 'GET' || !req.url.startsWith(ROOT) || req.url.startsWith(ROOT + 'api/')) return;
   const url = new URL(req.url);
   // Landing on a challenge or campaign link uses the same shell. Credits,
   // privacy and support pages must never replace the offline game.
@@ -40,8 +40,11 @@ self.addEventListener('fetch', (event) => {
   const key = req.mode === 'navigate' && (page === ROOT || page === INDEX) ? INDEX : req;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(key);
-    if (hit && req.url.startsWith(ROOT + 'assets/')) return hit;
+    // The module loader may send Origin where cache.addAll did not.
+    // Vary: Origin must not hide our own content-hashed static assets.
+    const asset = req.url.startsWith(ROOT + 'assets/');
+    const hit = await cache.match(key, { ignoreVary: asset });
+    if (asset && hit) return hit;
     let res;
     try {
       res = await fetch(req);
