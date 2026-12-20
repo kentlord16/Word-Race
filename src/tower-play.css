@@ -155,7 +155,21 @@
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.play .play-status:has(.toast, .chest-pop) .board-info { opacity: 0; }
+.play .play-status:has(.toast, .chest-pop, .power-intro) .board-info { opacity: 0; }
+.play .power-intro {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: .36rem;
+  padding: .24rem .68rem .24rem .4rem;
+  background: var(--sun);
+  color: var(--ink);
+  border-radius: 1rem;
+  font-size: .86rem;
+  font-weight: 550;
+}
+.play .power-intro span { display: flex; }
+.play .power-intro .icon { width: 1.22rem; height: 1.22rem; }
 .play.tower .play-status:has(.chest-pop) .toast-slot { visibility: hidden; }
 .play .play-status .chest-pop {
   position: absolute;

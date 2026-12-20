@@ -578,7 +578,9 @@ export function Play(props: Props) {
   }
 
   function skip() {
-    if (playable) endBoard(false, guesses.length);
+    if (!playable) return;
+    dismissTip();
+    endBoard(false, guesses.length);
   }
 
   function submit(at: number) {
@@ -737,6 +739,14 @@ export function Play(props: Props) {
   const skyFrom = props.skyFrom ?? 0;
   const altitude = tower ? skyFrom + (1 - skyFrom) * climbed : 0;
   const showGo = timed && count === 0 && total - left < GO_FLASH;
+  const showingTip = tip && playable && !showGo && !chest && !nudge && !lastCall && !hotToast && !bonusBanner && !climbToast;
+  useEffect(() => {
+    if (!showingTip) return;
+    const timer = setTimeout(dismissTip, 4500);
+    return () => clearTimeout(timer);
+    // Keep the full reading time through clock ticks and periodic saves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showingTip]);
   const label = tower ? (solvedCount === 1 ? 'floor' : 'floors') : 'solved';
   const floorNow = solvedCount + (outcome === 'solved' || outcome === 'top' ? 0 : 1);
   const level = Math.floor((floorNow - 1) / TOWER_LENGTHS.length) + 1;
@@ -870,6 +880,12 @@ export function Play(props: Props) {
               </span>
             )}
           </p>
+          {showingTip && (
+            <div className="power-intro" role="note">
+              <span>{POWER_UPS.map(p => <Icon key={p.id} name={p.art} />)}</span>
+              One free use each per {props.endless ? 'tier' : 'game'}
+            </div>
+          )}
 
           {/* For screen readers: what the last guess revealed, letter by letter. */}
           <p className="sr-only" aria-live="polite">
@@ -1052,11 +1068,6 @@ export function Play(props: Props) {
               </button>
             );
           })}
-          {tip && !outcome && !paused && (
-            <div className="power-tip" role="note">
-              Stuck? You get one of each power-up per {props.endless ? 'tier' : 'game'}.
-            </div>
-          )}
         </div>
         {!oneShot && (
           <button key={outcome ? 'next' : 'skip'} className={`skip${outcome ? ' next' : ''}`} onClick={outcome ? dealNext : skip} disabled={!running}>

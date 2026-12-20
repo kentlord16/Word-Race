@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon, PlayMark } from '../Icon';
 import { preloadMeanings, useMeaning } from '../meanings';
 import { RESCUE_ROUND, rescueMove, scramble, spelling, type RescueMove, type RescuePlay } from '../rescue';
@@ -32,7 +32,7 @@ export function Rescue({ rescue, onRescued }: RescueProps) {
     <button className="rescue rescue-launch" ref={launcher} onFocus={preloadMeanings} onPointerEnter={preloadMeanings}
       onClick={() => { setIndex(0); setRound(rescue.slice(0, count)); }}>
       <Icon name="quill" size="2.35rem" />
-      <span><b>Word Rescue</b><small>Unscramble {count} missed {count === 1 ? 'word' : 'words'}</small></span>
+      <span><b>Word Rescue</b><small>{count} {count === 1 ? 'word' : 'words'} to unscramble</small></span>
       <span className="rescue-go"><PlayMark /></span>
     </button>
   );
@@ -96,13 +96,23 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
       tabIndex={-1} ref={card} onKeyDown={keyDown}>
       <div className="rescue-heading">
         <Icon name={solved ? 'buddy-cheer' : 'quill'} size="2rem" />
-        <h3 id={title}>Word Rescue <small>{position} of {total}</small></h3>
+        <strong id={title}>Word Rescue <small>{position} of {total}</small></strong>
         <button onClick={onClose} aria-label="Close Word Rescue">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
         </button>
       </div>
       <p className="rescue-clue" id={clue} aria-live="polite">
-        {meaning ? <><i>{meaning.pos}</i> {meaning.text}</> : `${word.length} letters · A word you missed`}
+        {meaning ? (
+          <>
+            <i>{meaning.pos}</i>{' '}
+            {solved ? meaning.text : meaning.text.split(new RegExp(`\\b${word}\\b`, 'i')).map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && <><span className="sr-only">blank</span><span aria-hidden="true">____</span></>}
+                {part}
+              </Fragment>
+            ))}
+          </>
+        ) : `${word.length} letters · A word you missed`}
       </p>
       <div className={`rescue-answer${solved ? ' rescued' : full ? ' retry' : ''}`} aria-hidden="true">
         {tiles.map((_, i) => <span key={i} className={guess[i] ? 'placed' : ''}>{guess[i]}</span>)}

@@ -1,3 +1,8 @@
+/* Keep the book and its prize meter within the Profile grid on short phones. */
+.profile-summary .word-book-card { min-width: 0; }
+.word-book-card .word-book-text { grid-template-columns: minmax(0, 1fr); }
+.word-book-card .word-book-prize { flex-wrap: wrap; row-gap: .3rem; }
+.word-book-card .word-book-prize small { white-space: normal; }
 .word-book-text .rescue-ready {
   color: #fff0a1;
   font-weight: 600;
@@ -14,6 +19,8 @@
 }
 
 .done .rescue { scroll-margin-bottom: 10rem; }
+/* Put the reveal away only while the player is actively unscrambling it. */
+.done:has(> .rescue-game) > :is(.got-away, .tower-view) { display: none; }
 .rescue-launch, .rescue-heading, .rescue-tools, .rescue-next {
   display: flex;
   align-items: center;
@@ -26,7 +33,7 @@
   text-align: left;
 }
 
-.rescue-launch b, .rescue-heading h3 { font-size: 1.06rem; font-weight: 650; }
+.rescue-launch b, .rescue-heading strong { font-size: 1.06rem; font-weight: 650; }
 .rescue-launch small { display: block; color: #e4f8ff; font-size: .86rem; }
 .rescue-go, .rescue-heading button {
   display: grid;
