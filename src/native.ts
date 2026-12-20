@@ -144,6 +144,30 @@ async function initBackButton() {
   });
 }
 
+/** The OS share sheet needs a local file URL, not a webview blob URL. */
+async function pictureFile(image: Blob) {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const data = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = r.onabort = reject;
+    r.readAsDataURL(image);
+  });
+  const saved = await Filesystem.writeFile({ path: 'word-tower-share.png', data, directory: Directory.Cache });
+  return saved.uri;
+}
+
+/** File-only handoff for Save Image / Save to Files, without asking for photo-library access. */
+export async function nativeSaveImage(image: Blob): Promise<ShareOutcome> {
+  try {
+    const { Share } = await import('@capacitor/share');
+    await Share.share({ files: [await pictureFile(image)], dialogTitle: 'Save image' });
+    return 'shared';
+  } catch (error) {
+    return shareCancelled(error) ? 'cancelled' : 'failed';
+  }
+}
+
 /** Share text, a link and (if given) a picture through the phone's share sheet. */
 export async function nativeShare(opts: { title: string; text: string; url: string; image?: Blob | null }): Promise<boolean> {
   if (!isNative()) return false;
@@ -151,15 +175,7 @@ export async function nativeShare(opts: { title: string; text: string; url: stri
   let files: string[] | undefined;
   if (opts.image) {
     try {
-      const { Filesystem, Directory } = await import('@capacitor/filesystem');
-      const data = await new Promise<string>((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(String(r.result).split(',')[1]);
-        r.onerror = reject;
-        r.readAsDataURL(opts.image!);
-      });
-      const saved = await Filesystem.writeFile({ path: 'word-tower-share.png', data, directory: Directory.Cache });
-      files = [saved.uri];
+      files = [await pictureFile(opts.image)];
     } catch {
       files = undefined;
     }
@@ -241,6 +257,22 @@ export async function scheduleReminders(reminders: Reminder[], enabled: boolean)
   }
 }
 
+export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';
+
+function shareCancelled(error: unknown): boolean {
+  const e = error as { name?: string; message?: string } | null;
+  return e?.name === 'AbortError' || /cancel/i.test(e?.message ?? String(error));
+}
+
+export async function copyText(text: string): Promise<ShareOutcome> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}
+
 /** Share a link (and a picture, where the device takes files) however the device can: the share sheet, else the clipboard. */
 export async function shareLink(opts: {
   title: string;
@@ -248,31 +280,32 @@ export async function shareLink(opts: {
   url: string;
   image?: Blob | null;
   fileName?: string;
-}): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+}): Promise<ShareOutcome> {
   try {
     if (isNative()) {
       await nativeShare(opts);
       return 'shared';
     }
     if (navigator.share) {
-      const file = opts.image && new File([opts.image], opts.fileName ?? 'word-tower.png', { type: 'image/png' });
-      const data = { title: opts.title, text: `${opts.text}\n${opts.url}` };
-      if (file && navigator.canShare?.({ ...data, files: [file] })) {
+      if (opts.image && navigator.canShare) {
         try {
-          await navigator.share({ ...data, files: [file] });
-          return 'shared';
+          const file = new File([opts.image], opts.fileName ?? 'word-tower.png', { type: 'image/png' });
+          const data = { title: opts.title, text: `${opts.text}\n${opts.url}`, files: [file] };
+          if (navigator.canShare(data)) {
+            await navigator.share(data);
+            return 'shared';
+          }
         } catch (e) {
           // Some browsers refuse files; fall through to plain text.
-          if ((e as Error).name === 'AbortError') return 'cancelled';
+          if (shareCancelled(e)) return 'cancelled';
         }
       }
       await navigator.share({ title: opts.title, text: opts.text, url: opts.url });
       return 'shared';
     }
-    await navigator.clipboard.writeText(`${opts.text}\n${opts.url}`);
-    return 'copied';
+    return copyText(`${opts.text}\n${opts.url}`);
   } catch (e) {
     // The share sheet was closed (web: AbortError; native: a "canceled" error).
-    return (e as Error).name === 'AbortError' || /cancel/i.test(String((e as Error).message)) ? 'cancelled' : 'failed';
+    return shareCancelled(e) ? 'cancelled' : 'failed';
   }
 }

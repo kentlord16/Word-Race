@@ -1,0 +1,209 @@
+.share-sheet.pause-sheet {
+  padding: max(.5rem, env(safe-area-inset-top)) .6rem max(.5rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  background: rgb(21 6 76 / 70%);
+}
+
+.share-sheet .pause-card {
+  width: min(100%, 23.5rem);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: .75rem 1rem 1rem;
+  background: linear-gradient(165deg, #7043ee, #461ebf 80%);
+}
+
+.share-sheet header,
+.share-nickname,
+.share-sheet .btn,
+.share-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+}
+
+.share-sheet header {
+  justify-content: space-between;
+}
+
+.share-sheet header h2 {
+  font-size: clamp(1.2rem, 6vw, 1.5rem);
+  line-height: 1.1;
+}
+
+.share-stage {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  background:
+    radial-gradient(circle at 7% 18%, #ffd84d 0 .21rem, transparent .24rem),
+    radial-gradient(circle at 3% 73%, #c5a8ff 0 .13rem, transparent .16rem),
+    radial-gradient(circle at 94% 30%, #b7ffff 0 .12rem, transparent .15rem),
+    radial-gradient(circle at 96% 78%, #ff9acf 0 .2rem, transparent .23rem),
+    radial-gradient(ellipse closest-side, #ce81ff, transparent);
+}
+
+.share-zoom,
+.share-placeholder {
+  display: block;
+  width: min(81%, clamp(9rem, 45dvh, 17rem));
+  padding: 0;
+  border-radius: 1.1rem;
+}
+
+.share-zoom .share-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: .36rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  background: rgb(21 6 76 / 60%);
+  border-radius: 50%;
+}
+
+.share-preview,
+.share-placeholder {
+  display: block;
+  aspect-ratio: 4 / 5;
+  border: 2px solid rgb(255 255 255 / 65%);
+  border-radius: 1.1rem;
+  background: #4c26b6;
+  box-shadow: 0 8px 18px -7px rgb(20 0 58 / 75%);
+}
+
+.share-preview {
+  width: 100%;
+  cursor: zoom-in;
+}
+
+.share-sheet.enlarged .pause-card {
+  width: min(100%, 36rem, max(18rem, calc((100dvh - 5rem) * .8)));
+}
+
+.share-sheet.enlarged .share-zoom {
+  width: 100%;
+}
+
+.enlarged .share-preview {
+  cursor: zoom-out;
+}
+
+.share-placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .4rem;
+  padding: .65rem;
+  font-size: .9rem;
+}
+
+.share-nickname {
+  gap: .65rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.share-sheet input[type="checkbox"] {
+  accent-color: var(--mint);
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.share-sheet input:not([type="checkbox"]),
+.share-sheet textarea {
+  min-width: 0;
+  font: inherit;
+  color: white;
+  padding: .55rem .8rem;
+  border: 1px solid rgb(255 255 255 / 33%);
+  border-radius: .85rem;
+  background: rgb(21 6 76 / 38%);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.share-sheet input:not([type="checkbox"]) {
+  width: min(64%, 13rem);
+  min-height: 2.75rem;
+}
+
+.share-sheet input::placeholder {
+  color: #d8ceff;
+}
+
+.share-sheet .btn {
+  padding: .75rem .4rem;
+}
+
+.share-sheet .share-main {
+  color: var(--ink);
+  background: linear-gradient(#77f4ca, var(--mint));
+  box-shadow: 0 5px 0 var(--mint-lip), 0 10px 20px -8px #240867;
+}
+
+.share-sheet .share-main:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--mint-lip);
+}
+
+.share-tools {
+  display: flex;
+  gap: .36rem;
+}
+
+.share-tools button {
+  flex: 1;
+  flex-direction: column;
+  gap: .15rem;
+  padding: .4rem 0;
+  font-size: .9rem;
+  border-radius: .85rem;
+  background: var(--glass);
+}
+
+.share-tools button:active {
+  background: rgb(255 255 255 / 24%);
+}
+
+.share-tools button:disabled,
+.share-sheet button[aria-disabled="true"] {
+  opacity: .55;
+}
+
+.share-tools button:only-child {
+  flex-direction: row;
+  gap: .45rem;
+}
+
+.share-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.share-sheet [role="status"] {
+  color: #efeaff;
+  font-size: .93rem;
+}
+
+@media (max-height: 700px) {
+  .share-sheet .pause-card {
+    padding: .45rem .8rem .65rem;
+    gap: .6rem;
+  }
+
+  .share-zoom,
+  .share-placeholder {
+    width: clamp(8rem, calc((100dvh - 21.5rem) * .8), 85%);
+  }
+
+  .share-sheet .btn {
+    padding: .6rem .4rem;
+  }
+}

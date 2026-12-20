@@ -1,0 +1,87 @@
+.race-finish {
+  flex: none;
+  container-type: inline-size;
+  width: 100%;
+  border: 1px solid #ffffff47;
+  border-radius: 1.25rem;
+  padding: .6rem .65rem .25rem;
+  background: linear-gradient(158deg, #381c92, #201055 78%);
+  box-shadow: 0 4px 0 #2d147980, inset 0 1px 0 #ffffff22;
+  font-variant-numeric: tabular-nums;
+}
+.rf-key {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .32rem;
+  padding-inline: .22rem;
+  font-size: clamp(.85rem, 4vw, 1rem);
+}
+.rf-key span, .rf-stats span, .rf-stats button, .rf-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .26rem;
+  white-space: nowrap;
+}
+.rf-key span { color: #43f5c0; min-width: 0; justify-content: flex-start; font-weight: 550; }
+.rf-key span:last-child { color: #ffda58; justify-content: flex-end; }
+.rf-key i { width: .62em; height: .62em; flex: none; border-radius: 50%; background: currentColor; }
+.rf-key span:last-child i { transform: rotate(45deg); border-radius: 2px; }
+.rf-key span small { color: inherit; font-size: .84em; }
+.rf-key b { font-size: 1.29em; }
+.rf-key bdi { overflow: hidden; text-overflow: ellipsis; }
+.rf-key strong, .rf-key .rf-end { font-weight: 550; font-size: .93em; border-radius: 1rem; background: #ffffff19; padding: .16rem .58rem; }
+.rf-end { display: flex; gap: .18rem; align-items: center; position: relative; }
+.rf-end::before { content: ''; position: absolute; inset: -.62rem 0; }
+.rf-end svg { width: .78em; height: .78em; fill: currentColor; }
+.rf-track { position: relative; margin-top: .4rem; }
+.rf-track canvas { width: 100%; display: block; }
+.rf-track input {
+  position: absolute;
+  inset-block: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+/* The native thumb otherwise shortens the track, shifting taps away from the minute ticks. */
+.rf-track input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 1px; height: 1px; }
+.rf-track input::-moz-range-thumb { border: none; width: 1px; height: 1px; }
+.rf-track:has(:focus-visible) { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: .4rem; }
+.rf-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  gap: .15rem .3rem;
+  min-height: 2.65rem;
+  font-size: clamp(.78rem, 3.72vw, 1rem);
+  font-size: clamp(.79rem, 4.4cqw, 1rem);
+  font-weight: 500;
+  padding-top: .16rem;
+}
+.rf-stats .icon { width: 1.28em; height: 1.28em; }
+.rf-stats button { min-height: 2.75rem; min-width: 5.2em; color: #fff; font-weight: 600; padding: .35em .6em; position: relative; }
+.rf-stats button::before { content: ''; position: absolute; inset: .45rem 0; border-radius: 1rem; background: #ffffff21; }
+.rf-stats button:active::before { background: #ffffff40; }
+.rf-stats button .play-mark { width: .86em; height: .86em; fill: currentColor; }
+.rf-stats button i { width: .64em; height: .82em; border-inline: .22em solid; }
+.rf-rank { color: #ffda58; font-weight: 550; border-top: 1px solid #ffffff21; padding: .4rem; }
+@media (max-width: 360px) {
+  .race-finish { padding-inline: .4rem; }
+}
+@container (max-width: 17.5rem) {
+  .rf-stats span, .rf-key span, .rf-stats button { gap: .18rem; }
+  .rf-stats button { min-width: 4.6em; padding-inline: .42em; }
+  .rf-stats .icon { width: 1.08em; height: 1.08em; }
+}
+@container (max-width: 16.5rem) {
+  .rf-stats .icon { display: none; }
+  .rf-rank { font-size: .9rem; }
+}
+
+.rf-gap { font-size: .88rem; line-height: 1.25; padding: 0 0 .42rem; color: #f0e8ff; font-weight: 500; }
