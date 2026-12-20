@@ -8,13 +8,34 @@ to launch.
 
 A running backlog for whoever picks this up next — human or AI. Finished items are removed; see `git log` for history.
 
+## Word Tower playtest pass on astra-work
+
+The branch is for review. No merge, production deployment, account setup or monetization changes were made.
+
+### First session and return
+
+- Previously, the first screen presented coins, a rank, several game modes, rewards and a weekly event alongside the first action. A fresh profile now sees one invitation, sound and More ways to play. Both experiment arms take one tap to reach the keyboard. Gift links, challenges, existing progress and restores keep their own routes.
+- First-word tips explain the colors with extra shapes. Duplicate and invalid guesses do not take a turn. Wins and falls surface a real highlight when one is available. XP and coins stay visible, with optional reward details. The weekly event shortcut appears at three games. The Rewards tab remains available from full Home.
+- A fall shows the missed word and its meaning. A partial climb can lead to a fresh Anytime target one floor higher. A saved tower or friend challenge takes priority. Home offers a direct resume even when Quick play is set to Race.
+- After a partial, unshielded Daily, the next Daily marks a target one floor higher. It is only a personal goal. The shared puzzle, seven-floor win, streak and reward rules stay the same. We need real players to tell us whether this improves returns.
+- Reopening the app reconciles missed days. Completing a climb across midnight credits its starting day. Fresh iPhone saves stay local until a game is complete, so opening and closing the app while waiting for iCloud does not write empty progress. Transfers and restores replace pending backup snapshots.
+- All 5,003 answer entries have a complete meaning. The answer lists, guess dictionaries, seed order, missions and save key were preserved. The web app warms the offline cache after page load, including art, meanings and long words.
+
+### Checks and next decisions
+
+- Type check, 162 tests and the production web build passed. With Playwright available, run `node scripts/first-climb-check.cjs` against the dev server on port 5199. The script covers City and Daily, a duplicate, a fall, a retry, a reload and tomorrow's goal. For a production build, start `npm run preview` and run `node scripts/offline-check.cjs` against port 4173.
+- Checked 320×568 and 390×844 in Chromium with fresh profiles and returning profiles at 1, 2, 3, 5 and 10 games. Also checked normal and reduced motion, the final nine-letter board, a goal on a bonus floor, a saved challenge and a day change. Automated axe checks reported no violations across 29 sampled views. These are synthetic browser tests.
+- The first four listing images in each size, preview movie and copy drafts are in `docs/store-listing.md`. The remaining images need another look after device QA. There is no measured retention lift yet.
+- Next on devices, follow Phase 1 in `docs/helper-brief.md`. Check signing, restore from a real iCloud save, Game Center, the widget, reminders, Android Back, safe areas and performance. Simulated backup tests cannot prove the phone integrations. VoiceOver and TalkBack still need human testing.
+- For beta, watch new players try both openings without guidance. Ask what the tile marks mean, what happens to their Daily after a retry, and what they expect tomorrow. Compare next-day and week-one returns in each arm before choosing a default.
+
 ## How to work in this repo
 
 - **Run:** `npm install`, `npm run dev`. **Check before every commit:** `npx tsc --noEmit && npm test && npm run build`.
 - **Publish:** every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`). Check the run with
   `gh api "repos/kentlord16/Word-Race/actions/runs?per_page=1"`. If the deploy step fails with "no artifact found",
   trigger a fresh run instead of re-running the failed one.
-- **Layout:** `src/App.tsx` routes screens and does end-of-game bookkeeping; each screen lives in `src/screens/`
+- **Layout:** `src/App.tsx` routes screens. `src/settlement.ts` calculates the end-of-game changes, `src/session.ts` handles returning to play and `src/journey.ts` chooses introductions and goals. Each screen lives in `src/screens/`
   (`shared.tsx` holds pieces used by several). The play screen is `src/Play.tsx`.
 - **Rules live in pure, tested modules** (`game.ts`, `rewards.ts`, `levels.ts`, `badges.ts`, `missions.ts`). Put new
   rules there with tests; keep components thin. Randomness is passed in as an argument so tests can fix it.
@@ -172,8 +193,7 @@ gift-a-life links, rivals, tower styles, an accessibility pass (axe clean), and 
 finding fixed. Earlier: tabs, streak shields, mystery chest, anytime towers saved mid-climb, tower challenges,
 share picture, hard mode, month calendar, guess chart, welcome-back gift, first-word coaching. See `git log`.
 
-**A/B test running:** `first_game` (`src/experiments.ts`, `docs/analytics.md`) sends half of brand-new players'
-"Start here" to Tower City level 1 instead of the daily tower. Every event carries the arm; compare day-1 retention.
+**First game experiment.** `first_game` in `src/experiments.ts` offers Tower City level 1 or the Daily as the one-tap opening. See `docs/analytics.md` for comparing the two paths.
 
 ## Owner checklist
 

@@ -23,7 +23,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `streak_saved` | A fallen daily tower's streak was saved on the results screen | `via` (coins/ad), `streak` |
 | `reminder_ask` | The game's own "Remind me?" card was answered (the system prompt follows a yes) | `yes` |
 | `tutorial_done` | The first-word coaching finishes | — |
-| `game_start` | A tower or race starts | `kind`, `daily` or `challenge` |
+| `game_start` | A tower or race starts | `kind`, `daily` or `challenge`, optional `resumed` |
 | `game_end` | A tower or race ends | `kind`, `daily`, `solved`, `powers` |
 | `level_start` | A Tower City level starts (spends a life unless unlimited lives are running) | `level`, `streak`, `boosted` (a head start was bought) |
 | `star_chest` | A star chest opened on the map | `chest`, `coins`, `unlimited_min` |
@@ -50,9 +50,12 @@ Run the soft launch in one or two smaller English-speaking markets (for example 
 for 2–4 weeks before a full release. The numbers that decide whether the game is ready:
 
 1. **Retention**, from `app_open` per player: day 1 ≥ 40%, day 7 ≥ 15%, day 30 ≥ 6% is a healthy puzzle game.
-   If day 1 is low, look at the first session: `tutorial_done` rate and how many reach their first `game_end`.
-2. **First-session funnel:** `app_open` → `tutorial_done` → first `game_end` → second `game_start`. A big drop
-   between steps marks the screen to fix.
+   Treat these as internal targets until the beta gives us a baseline. Compare first opens by installation, including players who leave early.
+2. **First session.** Follow `app_open` → first start → first finish → another start. Count `level_start` for City,
+   then `level_clear` or `level_fail` as the finish. For a Daily use `game_start` and `game_end`. Record the chosen
+   route separately from the assigned arm because players can browse. Inspect `tutorial_done` separately. A resume
+   continues an existing attempt. Do not count it as a fresh game. Look at next-day returns after a first fall
+   and after a first win separately. Events currently stay on the device.
 3. **Tower City funnel:** `level_clear` count per level. A level where far more players fail or quit than on the
    levels around it is too hard: change its twist or lengths in `src/campaign.ts`.
 4. **Daily habit:** share of players with `game_start` + `daily` each day, and the `streak` on `app_open`.
@@ -72,7 +75,7 @@ for 2–4 weeks before a full release. The numbers that decide whether the game 
 changes), and every event carries the arms as properties (`exp_first_game: 'daily' | 'city'`). Compare the
 numbers above per arm. Running now:
 
-- **`first_game`** — where "Start here" points a brand-new player: today's daily tower (`daily`; 3 to 9 letters,
+- **`first_game`** — which climb a new player can start with a single tap: today's daily tower (`daily`; 3 to 9 letters,
   one miss ends it) or Tower City level 1 (`city`; three short floors, a quick first win). Read day-1 and day-7
   retention and the first-session funnel per arm. Keep the winner by leaving only it in the list.
 

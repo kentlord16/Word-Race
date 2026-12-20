@@ -5,6 +5,10 @@ launch. Read **Before you start** in full, then work through the phases in order
 to do it, and how to know it's done. Tick the boxes in this file as you go and commit them, so the next helper knows
 where you stopped.
 
+## Branch review
+
+See the Word Tower playtest pass in `NEXT_STEPS.md` for the changes, browser checks and remaining device work. The first four gallery images for each platform and the gameplay video were regenerated from this branch. Further shots, beta feedback and store sign-off are pending.
+
 ## Before you start
 
 ### What the game is
@@ -205,11 +209,11 @@ one at a time, after a first win.
 
 ### 2.3 Losing must still feel good
 
-- [ ] After a fall in the daily tower, the results screen should:
+- [x] After a fall in the daily tower, the results screen should:
   - show the missed word and its meaning;
   - give a clear reason to come back: the streak, tomorrow's tower, past towers or an anytime tower;
   - never feel like a paywall.
-- [ ] Invalid words: the feedback is instant and clear (a shake and a short message), with no lost guess.
+- [x] Invalid words: the feedback is instant and clear (a shake and a short message), with no lost guess.
 - [ ] Confirm that no full-screen ad appears before the 5th game (`INTERSTITIAL` in `src/monetize.ts`). Ads should
   never appear between floors of a climb.
 
@@ -228,7 +232,7 @@ one at a time, after a first win.
 
 ### 3.2 Code health
 
-- [ ] `src/App.tsx` (about 1,050 lines): move the end-of-game bookkeeping (`finish`) into a pure, tested module.
+- [x] `src/App.tsx` (about 1,050 lines): move the end-of-game bookkeeping (`finish`) into a pure, tested module.
   - It updates history, coins, XP, badges, streaks, past towers and challenges, so it is where bugs would hide.
 - [ ] Add tests for every rule you touch, and keep the existing 140 passing.
 
@@ -241,7 +245,7 @@ one at a time, after a first win.
 - [ ] Word lists (**before launch only**, see the rules):
   - Scan the answers for obscure, offensive, dated or brand words, and for too many plurals.
   - Add them to `scripts/blocked.txt`, then run `npm run words`.
-- [ ] Spot-check 100 word meanings (`src/words/meanings.ts`) for odd, wrong or offensive definitions.
+- [x] Spot-check 100 word meanings (`src/words/meanings.ts`) for odd, wrong or offensive definitions.
 
 ### 3.4 Accessibility
 
@@ -327,11 +331,11 @@ This decides how many people install.
   - The first three must sell the game on their own: the daily tower, the dramatic fall, and bragging rights.
   - Consider a later slot for the past-towers calendar or the widget; they aren't in the current set.
 - [ ] **Preview video** (`docs/preview/`): 15–30 seconds, with real play in the first 3 seconds.
-- [ ] **Name, subtitle and keywords** (`docs/store-listing.md`):
+- [x] **Name, subtitle and keywords** (`docs/store-listing.md`):
   - No other company's trademarks (Apple rejects them).
   - Don't repeat words from the name or subtitle in the keyword field.
   - Use singular forms, and commas without spaces.
-- [ ] **Extra English localizations:** add English (UK), (Australia) and (Canada). Each gets its own keyword field
+- [x] **Extra English localizations:** add English (UK), (Australia) and (Canada). Each gets its own keyword field
   for more search terms. The description can stay the same.
 - [ ] **In-App Events:** plan the first four around the weekly event themes (`docs/store-listing.md`).
 - [ ] **Icon:**
@@ -366,10 +370,11 @@ From the `NEXT_STEPS.md` backlog, highest value first:
 
 ## At the end of every work session
 
-- [ ] Type check, tests and build pass, and the deploy run is green:
+- [x] Type check, tests and build passed on the review branch.
+- [ ] Check the deployment after an approved merge to main.
   `gh api "repos/kentlord16/Word-Race/actions/runs?per_page=1"`.
-- [ ] `NEXT_STEPS.md` is updated with what you did, what's next and anything the owner must do.
-- [ ] Anything you couldn't verify is listed plainly, never implied as done.
+- [x] `NEXT_STEPS.md` is updated with what you did, what's next and anything the owner must do.
+- [x] Anything you couldn't verify is listed plainly, never implied as done.
 - [ ] Owner steps are a short numbered list naming exactly where to click or what to paste.
 
 ## Known gaps today
@@ -377,5 +382,5 @@ From the `NEXT_STEPS.md` backlog, highest value first:
 - The Swift code (Game Center, iCloud save, widget) hasn't been compiled. The Android app hasn't been run on a phone.
 - Coin income and difficulty balance are estimates from reading the rules, not from players.
 - There has been no real screen-reader run.
-- The store screenshots predate past towers, Game Center and the widget.
+- The later gallery slots predate this pass. The new four-image set focuses on gameplay and the return goal.
 - Analytics stay on the device. There is no crash reporting, purchases aren't connected, and AdMob uses test ids.
