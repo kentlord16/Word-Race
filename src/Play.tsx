@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { guessProblem, loadLength } from './dictionary';
 import './play-polish.css';
 import './race-play.css';
+import './tower-play.css';
 import { RaceTrack } from './RaceTrack';
 import { racePace, type RaceOpponent } from './racePace';
 import { PlayClock } from './playClock';
@@ -35,7 +36,9 @@ import { starsFor } from './campaign';
 import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
-import { Icon, PlayMark } from './Icon';
+import { Check, Icon, PlayMark } from './Icon';
+import { styleOf } from './towerStyles';
+import { guessAnnouncement, guessGuide } from './guessGuide';
 import { preloadMeanings } from './meanings';
 import { MeaningLine } from './screens/shared';
 
@@ -122,6 +125,9 @@ interface Props {
   personalGoal?: number;
   target?: { label: string; score: number; rival: boolean };
   opponent?: RaceOpponent;
+  /** Local turn on a shared device. Both players get the same unassisted course. */
+  duel?: boolean;
+  towerStyle?: string;
   /** A Sky Climb: no top, a lucky chest every tier, and a height to beat: your best, or a friend's in a challenge. */
   endless?: { best: number; rival?: string };
 }
@@ -129,7 +135,13 @@ interface Props {
 type Outcome = 'solved' | 'top' | 'missed' | 'skipped' | 'fell';
 
 export function Play(props: Props) {
-  const { kind, seed, minutes, goal, oneShot, resume, onSave, onDone, onQuit } = props;
+  const { kind, seed, minutes, goal, oneShot, onDone, onQuit } = props;
+  const duel = kind === 'race' && !!props.duel;
+  const daily = !duel && props.daily;
+  const noPowers = duel || props.noPowers;
+  const hard = !duel && !!props.hard;
+  const resume = duel ? undefined : props.resume;
+  const onSave = duel ? undefined : props.onSave;
   const timed = minutes !== null;
   const total = (minutes ?? 0) * 60_000;
   const tower = kind === 'tower';
@@ -137,6 +149,7 @@ export function Play(props: Props) {
   // A replay stays fixed through pause/resume, purchases and changes to saved scores.
   const [opponent] = useState<RaceOpponent | null>(() => {
     if (!minutes || tower) return null;
+    if (duel && props.opponent?.source !== 'friend') return racePace(minutes, seed);
     if (props.opponent) return props.opponent;
     if (props.target) {
       const { label, score, rival } = props.target;
@@ -157,7 +170,7 @@ export function Play(props: Props) {
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
   const [bought, setBought] = useState<PowerUp[]>(resume?.bought ?? []);
   // Hard mode is fixed per word when it starts, so switching it mid-word changes nothing.
-  const [boardHard, setBoardHard] = useState(resume?.hardBoard ?? !!props.hard);
+  const [boardHard, setBoardHard] = useState(resume?.hardBoard ?? hard);
   const [chest, setChest] = useState<(Chest & { id: number }) | null>(null);
   // The chest pops a beat after the solve; don't let it pop after the game has ended.
   const chestTimer = useRef(0);
@@ -176,19 +189,20 @@ export function Play(props: Props) {
   const [paused, setPaused] = useState(restored > 0 && restored < total);
   const pauseCard = useRef<HTMLDivElement>(null);
   useFocusTrap(pauseCard, paused);
+  const [duelExit, setDuelExit] = useState<'finish' | 'quit' | null>(null);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
-  const [tip, setTip] = useState(!!props.showPowerTip && !props.coach);
+  const [tip, setTip] = useState(!noPowers && !!props.showPowerTip && !props.coach);
   // The coach only covers the first word.
-  const coaching = !!props.coach && boards.length === 0 && !outcome;
+  const coaching = !duel && !!props.coach && boards.length === 0 && !outcome;
   const coachDoneRef = useRef(props.onCoachDone);
   coachDoneRef.current = props.onCoachDone;
   useEffect(() => {
-    if (props.coach && boards.length > 0) {
+    if (!duel && props.coach && boards.length > 0) {
       coachDoneRef.current?.();
       // Now there's room for the power-up tip.
-      if (props.showPowerTip) setTip(true);
+      if (!noPowers && props.showPowerTip) setTip(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.coach, boards.length]);
@@ -323,6 +337,7 @@ export function Play(props: Props) {
     setPaused(true);
   }
   function unpause() {
+    setDuelExit(null);
     setConfirmGiveUp(false);
     setPaused(false);
   }
@@ -344,7 +359,7 @@ export function Play(props: Props) {
   const chase = opponent
     ? { score: opponent.solved, label: opponent.label, rival: opponent.source !== 'best' }
     : props.target;
-  const passedTarget = !!chase && chase.score > 0 && solvedCount > chase.score;
+  const passedTarget = !duel && !!chase && chase.score > 0 && solvedCount > chase.score;
   useEffect(() => {
     if (!passedTarget || !chase) return;
     sfx.chest('epic');
@@ -355,10 +370,9 @@ export function Play(props: Props) {
   // The final stretch of a timed game pays double coins.
   const frenzy = timed && count === 0 && secondsLeft <= FRENZY_SECONDS && secondsLeft > 0;
   useEffect(() => {
-    if (!frenzy || restored >= total - FRENZY_SECONDS * 1000) return;
+    if (!frenzy || duel || restored >= total - FRENZY_SECONDS * 1000) return;
     sfx.chest('rare');
-    setBonusBanner('FRENZY! Double coins');
-  }, [frenzy]);
+  }, [frenzy, duel, restored, total]);
   useEffect(() => {
     if (low && !paused && secondsLeft <= 5 && secondsLeft > 0) sfx.tick(secondsLeft);
   }, [low, secondsLeft]);
@@ -381,7 +395,7 @@ export function Play(props: Props) {
   // The periodic snapshot covers an interrupted run even if the browser
   // doesn't dispatch pagehide. Flush the final write before unloading.
   useEffect(() => {
-    if (!timed || !props.daily) return;
+    if (!timed || !daily) return;
     const save = () => saveProgress.current();
     const leaving = () => flushSync(save);
     const t = running ? window.setInterval(save, 5000) : undefined;
@@ -390,7 +404,7 @@ export function Play(props: Props) {
       clearInterval(t);
       window.removeEventListener('pagehide', leaving);
     };
-  }, [timed, props.daily, running]);
+  }, [timed, daily, running]);
 
   useEffect(() => {
     if (!chest) return;
@@ -422,7 +436,7 @@ export function Play(props: Props) {
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
-    setBoardHard(!!props.hard);
+    setBoardHard(hard);
     boardStart.current = at;
   };
   const dealRef = useRef(dealNext);
@@ -482,7 +496,7 @@ export function Play(props: Props) {
     if (!running || expired(at)) return;
     dismissTip();
     // Catch the first letter of the next word even during the celebration.
-    if (outcome && timed) {
+    if (outcome && (timed || (outcome === 'solved' && key.length === 1))) {
       if (key === 'back') return;
       dealNext();
       if (key.length === 1) {
@@ -512,7 +526,7 @@ export function Play(props: Props) {
     const board: Board = { word: answer, solved, guesses: used, ms: at - boardStart.current };
     if (boardHard) board.hard = true;
     if (timed) board.at = at;
-    if (solved) {
+    if (solved && !duel) {
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
       const combo = comboFor(runOf(boards) + 1);
       if (combo > 1) board.combo = combo;
@@ -533,15 +547,15 @@ export function Play(props: Props) {
     setBoards(next);
     setDraft('');
     const climbed = next.filter((b) => b.solved).length;
+    if (solved && !duel && props.personalGoal === climbed) {
+      setClimbToast({ text: `Goal reached! Floor ${climbed}`, art: 'flag', id: now });
+    }
     if (solved && goal && climbed >= goal) {
       sfx.top();
       return setOutcome('top');
     }
     if (solved) {
       sfx.solved(climbed - 1);
-      if (props.personalGoal === climbed) {
-        setClimbToast({ text: `Goal reached! Floor ${climbed}`, art: 'flag', id: now });
-      }
       if (props.endless) {
         const best = props.endless.best;
         if (climbed % TIER_FLOORS === 0) {
@@ -597,7 +611,7 @@ export function Play(props: Props) {
   const free = 1 + (props.endless ? Math.floor(solvedCount / TIER_FLOORS) : 0);
   const uses = (list: PowerUp[], id: PowerUp) => list.filter((x) => x === id).length;
   const powersLeft = (id: PowerUp) => free + uses(bought, id) - uses(powers, id);
-  const canBuy = (id: PowerUp) => powersLeft(id) <= 0 && uses(bought, id) < free && props.coins >= POWER_PRICE;
+  const canBuy = (id: PowerUp) => !noPowers && powersLeft(id) <= 0 && uses(bought, id) < free && props.coins >= POWER_PRICE;
   // The buttons bounce back in when a new tier refills them.
   const [refilled, setRefilled] = useState(false);
   const freeWas = useRef(free);
@@ -611,7 +625,7 @@ export function Play(props: Props) {
 
   function applyPower(id: PowerUp) {
     dismissTip();
-    if (!playable || !canUse[id] || expired(elapsed())) return;
+    if (noPowers || !playable || !canUse[id] || expired(elapsed())) return;
     if (powersLeft(id) <= 0) {
       if (!canBuy(id) || !props.onSpend(POWER_PRICE)) return;
       setBought([...bought, id]);
@@ -643,7 +657,8 @@ export function Play(props: Props) {
 
   // End a timed game early and go to the results.
   function endNow() {
-    setPaused(false);
+    // Keep a shared device masked until the handoff view replaces this turn.
+    if (!duel) setPaused(false);
     finish(outcome ? undefined : answer, { endedEarly: true });
   }
 
@@ -673,7 +688,7 @@ export function Play(props: Props) {
 
   // Physical keyboard. The refs keep the listener pointed at the latest state.
   const pauseKeyRef = useRef(() => {});
-  pauseKeyRef.current = () => (paused ? unpause() : pause());
+  pauseKeyRef.current = () => duelExit ? setDuelExit(null) : paused ? unpause() : pause();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
@@ -711,7 +726,7 @@ export function Play(props: Props) {
       : '5 letters';
   const run = runOf(boards);
   const comboNow = comboFor(run);
-  const lostCombo = (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
+  const lostCombo = !duel && (outcome === 'missed' || outcome === 'skipped') && comboFor(runOf(boards.slice(0, -1))) > 1;
   // How high the climb is, 0 to 1, for the sky behind a tower.
   // A Sky Climb rises from morning toward the stars over its first four tiers.
   const climbed = goal
@@ -740,9 +755,22 @@ export function Play(props: Props) {
   // so each wrong guess can knock one off.
   const onCourse = starsFor(outcome ? boards : [...boards, { word: answer, solved: true, guesses: guesses.length + 1 }], powers.length);
 
+  const chestPop = chest && !nudge && !revealing && (
+    <div className={`chest-pop ${chest.rarity}${outcome ? '' : ' compact'}`} key={chest.id} aria-live="polite">
+        <Icon
+          name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
+          className="chest-box"
+        />
+        <strong>{chest.rarity === 'jackpot' ? 'JACKPOT!' : chest.rarity === 'epic' ? 'Epic chest!' : chest.rarity === 'rare' ? 'Rare chest!' : 'Lucky chest!'}</strong>
+        <span className="chest-coins">
+          +{chest.coins} <Icon name="coin" />
+        </span>
+      </div>
+  );
+  const covered = paused || (duel && timeUp);
   return (
-    <main className={`screen play ${kind}${frenzy ? ' frenzy' : ''}${low ? ' final-seconds' : ''}`}>
-      <h1 className="sr-only">{props.daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
+    <main className={`screen play ${kind}${duel ? ' duel' : ''}${frenzy ? ' frenzy' : ''}${low ? ' final-seconds' : ''}`}>
+      <h1 className="sr-only">{duel ? 'Pass and play race' : daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
       {tower && <Sky altitude={altitude} />}
       <header className="hud" inert={paused}>
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
@@ -755,12 +783,14 @@ export function Play(props: Props) {
           <>
             <div className="race-mode">
               <Icon name={frenzy ? 'bolt' : 'flag-checkered'} />
-              <span>{frenzy ? '2× coins' : props.daily ? 'Daily race' : opponent?.source === 'friend' || opponent?.source === 'player' ? 'Duel' : 'Race'}</span>
+              <span>{duel ? 'Duel' : frenzy ? '2× coins' : daily ? 'Daily race' : opponent?.source === 'friend' || opponent?.source === 'player' ? 'Duel' : 'Race'}</span>
             </div>
             <div className={`clock${low ? ' low' : ''}`} role="timer" aria-label="Time left">
               {clock(left)}
             </div>
-            <span className="sr-only" role="status">{secondsLeft === 10 ? 'Ten seconds left!' : ''}</span>
+            <span className="sr-only" role="status">
+              {secondsLeft === 10 ? 'Ten seconds left!' : secondsLeft === FRENZY_SECONDS && !duel ? 'Double coins for the last 30 seconds!' : ''}
+            </span>
           </>
         ) : (
           <div className="hud-mid">
@@ -768,6 +798,9 @@ export function Play(props: Props) {
               <FloorMeter
                 goal={TIER_FLOORS}
                 solved={solvedCount - tierBase}
+                styleId={props.towerStyle}
+                offset={tierBase}
+                landing={outcome === 'solved'}
                 bonus={TIER_FLOORS - 1}
                 rival={bestInTier ? { label: props.endless.rival ?? 'Your best', score: bestInTier } : undefined}
                 lengths={props.lengths?.slice(tierBase, tierBase + TIER_FLOORS)}
@@ -776,6 +809,8 @@ export function Play(props: Props) {
               <FloorMeter
                 goal={goal ?? TOWER_LENGTHS.length}
                 solved={solvedCount}
+                styleId={props.towerStyle}
+                landing={outcome === 'solved' || outcome === 'top'}
                 bonus={props.bonusFloor}
                 rival={props.target?.rival ? props.target : undefined}
                 personalGoal={props.personalGoal}
@@ -802,81 +837,86 @@ export function Play(props: Props) {
       )}
       {opponent && <RaceTrack solved={solvedCount} opponent={opponent} elapsedMs={total - left} durationMs={total} paused={paused} />}
 
-      <section className={`board-wrap${paused ? ' hidden' : ''}`} aria-hidden={paused} inert={paused}>
-        <p className="board-info">
-          {tower ? (
-            <>
-              {props.levelLabel && <>{props.levelLabel} · </>}
-              Floor <b>{floorNow}</b>
-              {goal ? ` of ${goal}` : props.endless ? ` · tier ${tier}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
-              {props.personalGoal && floorNow === props.personalGoal && props.bonusFloor !== floorNow - 1 && !outcome && <em className="bonus-floor"> · <Icon name="flag" /> goal</em>}
-              {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
-                <em className="bonus-floor">
-                  {' '}
-                  · <Icon name="chest-star" /> chest floor
-                </em>
-              )}
-              {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
-                  {' '}
-                  · <Icon name="star" /> {props.personalGoal === floorNow ? 'bonus + goal' : 'bonus floor'}
-                </em>}
-              {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
-            </>
-          ) : (
-            <>
-              Word <b>{boardNumber}</b>
-              {!outcome && <> · {raceHint}</>}
-            </>
-          )}
-          {comboNow > 1 && (
-            <span className={`combo c${Math.floor(comboNow)}`} key={comboNow} aria-label={`Combo times ${comboNow}`}>
-              <Icon name="flame" /> ×{comboNow}
-            </span>
-          )}
-        </p>
-
-        {/* For screen readers: what the last guess revealed, letter by letter. */}
-        <p className="sr-only" aria-live="polite">
-          {guesses.length > 0 && !outcome
-            ? `${guesses[guesses.length - 1].toUpperCase()}: ${scoreGuess(guesses[guesses.length - 1], answer)
-                .map((m, i) => `${guesses[guesses.length - 1][i].toUpperCase()} ${m === 'hit' ? 'right spot' : m === 'near' ? 'wrong spot' : 'not in word'}`)
-                .join(', ')}. ${rows - guesses.length} guesses left.`
-            : ''}
-        </p>
-        <div className="toast-slot" aria-live="assertive">
-          {nudge && !outcome ? (
-            <div className="toast" key={nudge.id}>{nudge.text}</div>
-          ) : outcome === 'top' ? (
-            <div className="toast good big">
-              <Icon name="trophy" /> Top of the tower!
-            </div>
-          ) : climbToast ? (
-            <div className="toast climb" key={climbToast.id}>
-              <Icon name={climbToast.art} /> {climbToast.text}
-            </div>
-          ) : outcome === 'solved' ? (
-            <div className="toast good">
-              {timed ? `${((boards[boards.length - 1].ms ?? 0) / 1000).toFixed(1)}s!` : praiseFor(guesses.length, answer.length)}
-              <span className="xp-pop">+{xpForBoard(boards[boards.length - 1])} XP</span>
-              <span className="coin-pop">
-                +{coinsForBoard(boards[boards.length - 1])} <Icon name="coin" />
+      <section className={`board-wrap${covered ? ' hidden' : ''}`} aria-hidden={covered} inert={covered}>
+        <div className="play-status">
+          <p className="board-info">
+            {tower ? (
+              <>
+                {props.levelLabel && <>{props.levelLabel} · </>}
+                Floor <b>{floorNow}</b>
+                {goal ? ` of ${goal}` : props.endless ? ` · tier ${tier}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+                {props.personalGoal && floorNow === props.personalGoal && props.bonusFloor !== floorNow - 1 && !outcome && <em className="bonus-floor"> · <Icon name="flag" /> goal</em>}
+                {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
+                  <em className="bonus-floor">
+                    {' '}
+                    · <Icon name="chest-star" /> chest floor
+                  </em>
+                )}
+                {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
+                    {' '}
+                    · <Icon name="star" /> {props.personalGoal === floorNow ? 'bonus + goal' : 'bonus floor'}
+                  </em>}
+                {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
+              </>
+            ) : (
+              <>
+                Word <b>{boardNumber}</b>
+                {!outcome && <> · {raceHint}</>}
+              </>
+            )}
+            {!duel && comboNow > 1 && (
+              <span className={`combo c${Math.floor(comboNow)}`} key={comboNow} aria-label={`Combo times ${comboNow}`}>
+                <Icon name="flame" /> ×{comboNow}
               </span>
-            </div>
-          ) : lastCall ? (
-            <div className="toast last" key={lastCall}>
-              Last guess!
-            </div>
-          ) : hotToast ? (
-            <div className="toast hot">
-              {props.hotStreak ? <Icon name="flame" /> : null}
-              {props.boosted ? <Icon name="broom" /> : null} {props.hotStreak && props.boosted ? '' : props.hotStreak ? 'Hot streak! ' : 'Head start! '}
-              {props.headStart} letters swept
-            </div>
-          ) : bonusBanner ? (
-            <div className="toast bonus" key={bonusBanner}>
-              <Icon name="bolt" /> {bonusBanner}
-            </div>
-          ) : null}
+            )}
+          </p>
+
+          {/* For screen readers: what the last guess revealed, letter by letter. */}
+          <p className="sr-only" aria-live="polite">
+            {guesses.length > 0 && !outcome
+              ? `${guessAnnouncement(guesses[guesses.length - 1], scoreGuess(guesses[guesses.length - 1], answer))}. ${rows - guesses.length} ${rows - guesses.length === 1 ? 'guess' : 'guesses'} left.`
+              : ''}
+          </p>
+          <div className="toast-slot" aria-live="assertive">
+            {nudge && !outcome ? (
+              <div className="toast" key={nudge.id}>{nudge.text}</div>
+            ) : outcome === 'top' ? (
+              <div className="toast good big">
+                <Icon name="trophy" /> {props.personalGoal === solvedCount ? 'Goal reached! Top of the tower!' : 'Top of the tower!'}
+              </div>
+            ) : climbToast ? (
+              <div className="toast climb" key={climbToast.id}>
+                <Icon name={climbToast.art} /> {climbToast.text}
+              </div>
+            ) : outcome === 'solved' ? (
+              <div className="toast good">
+                {timed ? `${((lastBoard.ms ?? 0) / 1000).toFixed(1)}s!` : praiseFor(guesses.length, answer.length)}
+                {duel ? (
+                  <> · {lastBoard.guesses} {lastBoard.guesses === 1 ? 'guess' : 'guesses'}</>
+                ) : (
+                  <>
+                    <span className="xp-pop">+{xpForBoard(lastBoard)} XP</span>
+                    <span className="coin-pop">+{coinsForBoard(lastBoard)} <Icon name="coin" /></span>
+                  </>
+                )}
+              </div>
+            ) : lastCall ? (
+              <div className="toast last" key={lastCall}>
+                Last guess!
+              </div>
+            ) : hotToast ? (
+              <div className="toast hot">
+                {props.hotStreak ? <Icon name="flame" /> : null}
+                {props.boosted ? <Icon name="broom" /> : null} {props.hotStreak && props.boosted ? '' : props.hotStreak ? 'Hot streak! ' : 'Head start! '}
+                {props.headStart} letters swept
+              </div>
+            ) : bonusBanner ? (
+              <div className="toast bonus" key={bonusBanner}>
+                <Icon name="bolt" /> {bonusBanner}
+              </div>
+            ) : null}
+          </div>
+          {(!tower || (!outcome && !climbToast)) && chestPop}
         </div>
 
         <div
@@ -968,18 +1008,7 @@ export function Play(props: Props) {
           </button>
         )}
 
-        {chest && (!timed || (!nudge && !revealing)) && (
-          <div className={`chest-pop ${chest.rarity}`} key={chest.id} aria-live="polite">
-            <Icon
-              name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
-              className="chest-box"
-            />
-            <strong>{chest.rarity === 'jackpot' ? 'JACKPOT!' : chest.rarity === 'epic' ? 'Epic chest!' : chest.rarity === 'rare' ? 'Rare chest!' : 'Lucky chest!'}</strong>
-            <span className="chest-coins">
-              +{chest.coins} <Icon name="coin" />
-            </span>
-          </div>
-        )}
+        {tower && outcome && chestPop}
 
         {(count > 0 || showGo) && (
           <div className="countdown" aria-live="assertive">
@@ -993,19 +1022,20 @@ export function Play(props: Props) {
         )}
       </section>
 
-      <div className={`subbar${oneShot ? ' solo' : ''}`} inert={paused}>
-        <div className={`powers${refilled ? ' refill' : ''}`} role="group" aria-label={`Power-ups, one of each per ${props.endless ? 'tier' : 'game'}`} hidden={props.noPowers}>
+      <div className={`subbar${oneShot ? ' solo' : ''}`} inert={covered}>
+        {duel && <span className="duel-rule">Fewer guesses break a tie</span>}
+        <div className={`powers${refilled ? ' refill' : ''}`} role="group" aria-label={`Power-ups, one of each per ${props.endless ? 'tier' : 'game'}`} hidden={noPowers}>
           {POWER_UPS.map((p) => {
             const used = powersLeft(p.id) <= 0;
-            const gone = used && uses(bought, p.id) >= free;
+            const gone = used && (noPowers || uses(bought, p.id) >= free);
             const forSale = used && !gone;
             return (
               <button
                 key={p.id}
                 className={`power${gone ? ' spent' : ''}${forSale ? ' for-sale' : ''}${lastGuess && !used && canUse[p.id] ? ' suggest' : ''}`}
                 onClick={() => applyPower(p.id)}
-                disabled={gone || !playable || !canUse[p.id] || (forSale && !canBuy(p.id))}
-                aria-label={`${p.name}: ${p.help}${gone ? ' (used)' : forSale ? ` (buy another for ${POWER_PRICE} coins)` : ''}`}
+                disabled={noPowers || gone || !playable || !canUse[p.id] || (forSale && !canBuy(p.id))}
+                aria-label={`${forSale ? `${POWER_PRICE} coins for another ` : ''}${p.name}: ${p.help}${gone ? ' (used)' : ''}`}
                 title={p.help}
               >
                 <Icon name={p.art} className="power-icon" />
@@ -1039,33 +1069,22 @@ export function Play(props: Props) {
       </div>
 
       {coaching && (
-        <div className="coach" role="note" aria-live="polite">
+        <div className="coach" role="note" aria-live="polite" aria-hidden={covered}>
           <Icon name={guesses.length >= 2 ? 'buddy-cheer' : 'buddy'} className="coach-buddy" key={Math.min(guesses.length, 2)} />
           <span className="coach-text">
-          {guesses.length === 0 ? (
-            <>
-              <b>Find the hidden word.</b>
-              <span>
-                Type a {answer.length}-letter word and press <span className="coach-go">GO</span>.
-              </span>
-            </>
-          ) : guesses.length === 1 ? (
-            <>
-              <span><i className="tile hit">A</i> right spot</span>
-              <span><i className="tile near">B</i> move it</span>
-              <span><i className="tile miss">C</i> absent</span>
-            </>
-          ) : (
-            <>
-              <b>Use the clues to close in.</b>{' '}
-              {tower && goal ? `Solve it to build floor 1 — ${goal} floors to the top!` : 'Solve it and the next word drops straight in.'}
-            </>
-          )}
+            {guesses.length === 0 ? (
+              <>
+                <b>Find the hidden word.</b>
+                <span>Type a {answer.length}-letter word and press <span className="coach-go">GO</span>.</span>
+              </>
+            ) : (
+              <ClueExamples guess={guesses[guesses.length - 1]} answer={answer} />
+            )}
           </span>
         </div>
       )}
 
-      <div className="keyboard" inert={paused}>
+      <div className="keyboard" inert={covered}>
         {KEY_ROWS.map((row) => (
           <div className="key-row" key={row}>
             {[...row].map((k) => {
@@ -1105,13 +1124,26 @@ export function Play(props: Props) {
       {paused && (
         <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="pause-title">
           <div className="pause-card" ref={pauseCard}>
-            {confirmGiveUp ? (
+            {duelExit ? (
               <>
-                <h2 id="pause-title">{props.daily ? "Give up today's tower?" : 'End this climb?'}</h2>
+                <h2 id="pause-title">{duelExit === 'finish' ? 'End this turn?' : 'Exit the duel?'}</h2>
+                <p className="muted">
+                  {duelExit === 'finish'
+                    ? `You'll finish with ${solvedCount} ${solvedCount === 1 ? 'word' : 'words'} solved and give up the remaining ${clock(left)}.`
+                    : 'Both turns will be lost. You can start a fresh duel from Race.'}
+                </p>
+                <button key="cancel" className="btn primary" onClick={unpause} autoFocus>Keep playing</button>
+                <button className="btn secondary" onClick={duelExit === 'finish' ? endNow : onQuit}>
+                  {duelExit === 'finish' ? 'End turn' : 'Exit duel'}
+                </button>
+              </>
+            ) : confirmGiveUp ? (
+              <>
+                <h2 id="pause-title">{daily ? "Give up today's tower?" : 'End this climb?'}</h2>
                 <p className="muted">
                   Your climb ends at floor {solvedCount + 1}
                   {goal ? ` of ${goal}` : ''} and you'll see the word.
-                  {props.daily
+                  {daily
                     ? props.shieldReady
                       ? ' A shield will be used to keep your streak.'
                       : ' Your streak resets — a new tower goes up tomorrow.'
@@ -1131,10 +1163,10 @@ export function Play(props: Props) {
                 <h2 id="pause-title">Paused</h2>
                 <p className="muted">
                   {timed
-                    ? props.daily
+                    ? daily
                       ? `Saved at ${clock(left)}. Ending now locks in your score and uses today’s only race. Finish the full race to compare times.`
                       : `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
-                    : props.daily
+                    : daily
                       ? 'Your climb is saved after every guess. Come back any time today.'
                       : onSave
                         ? 'No clock, and your climb is saved. Come back to it any time.'
@@ -1142,19 +1174,31 @@ export function Play(props: Props) {
                           ? `No clock on this climb. Leaving ends your hot streak of ${props.hotStreak}.`
                           : 'No clock on this climb. Take your time.'}
                 </p>
+                {tower && (
+                  <div className="paused-clues" role="note" aria-label="Tile guide">
+                    <span><i className="tile hit">A</i> stays</span>
+                    <span><i className="tile near">B</i> moves</span>
+                    <span><i className="tile miss">C</i> absent</span>
+                  </div>
+                )}
                 <button className="btn primary big" onClick={unpause} autoFocus>
                   Resume
                 </button>
-                {timed ? (
+                {duel ? (
+                  <>
+                    <button className="btn secondary" onClick={() => setDuelExit('finish')}>End turn</button>
+                    <button className="btn link" onClick={() => setDuelExit('quit')}>Exit duel</button>
+                  </>
+                ) : timed ? (
                   <>
                     <button className="btn secondary" onClick={endNow}>
                       End game &amp; see results
                     </button>
-                    {props.daily && onSave ? (
+                    {daily && onSave ? (
                       <button className="btn link" onClick={onQuit}>
                         Save &amp; leave
                       </button>
-                    ) : !props.daily && (
+                    ) : !daily && (
                       <button className="btn link" onClick={onQuit}>
                         Quit without saving
                       </button>
@@ -1173,7 +1217,7 @@ export function Play(props: Props) {
                     )}
                     {onSave && oneShot && (
                       <button className="btn link danger-link" onClick={() => setConfirmGiveUp(true)}>
-                        {props.daily ? "Give up today's tower" : 'End climb & see results'}
+                        {daily ? "Give up today's tower" : 'End climb & see results'}
                       </button>
                     )}
                     {!onSave && (
@@ -1196,7 +1240,20 @@ export function Play(props: Props) {
   );
 }
 
-/** The daily climb at a glance: one brick per floor, wider as the words get longer. */
+function ClueExamples({ guess, answer }: { guess: string; answer: string }) {
+  const clues = guessGuide(guess, scoreGuess(guess, answer));
+  return (
+    <>
+      {clues.map(({ letters, mark, hint }) => (
+        <span key={mark}>
+          {[...letters].map(letter => <i className={`tile ${mark}`} key={letter}>{letter}</i>)}
+          {hint}
+        </span>
+      ))}
+    </>
+  );
+}
+
 interface FloorMeterProps {
   goal: number;
   solved: number;
@@ -1204,19 +1261,51 @@ interface FloorMeterProps {
   personalGoal?: number;
   rival?: { label: string; score: number };
   lengths?: readonly number[];
+  styleId?: string;
+  offset?: number;
+  landing?: boolean;
 }
 
-function FloorMeter({ goal, solved, bonus, rival, personalGoal, lengths }: FloorMeterProps) {
+/** The same bricks and order that the player will see on their finished tower. */
+function FloorMeter({ goal, solved, bonus, rival, personalGoal, lengths, styleId, offset = 0, landing }: FloorMeterProps) {
+  const theme = styleOf(styleId);
+  const floors = Array.from({ length: goal }, (_, i) => {
+    const n = i + 1;
+    const style = {
+      '--floor': theme.bricks[(offset + i) % theme.bricks.length],
+      '--edge': theme.lips[(offset + i) % theme.lips.length],
+      '--w': lengths?.[i] ?? TOWER_LENGTHS[i % TOWER_LENGTHS.length],
+      '--i': i,
+    } as CSSProperties;
+    const phase = i < solved ? 'built' : i === solved ? 'now' : 'waiting';
+    const step = phase + (landing && n === solved ? ' landing' : '');
+    const target = rival?.score === n || personalGoal === n;
+    return { n, step, style, target, star: i === bonus };
+  });
+  const label = [
+    `${solved} of ${goal} floors`,
+    personalGoal && (solved >= personalGoal ? 'goal reached' : `goal on floor ${personalGoal}`),
+    rival && `${rival.label} reached floor ${offset + rival.score}`,
+    bonus !== undefined && `bonus on floor ${offset + bonus + 1}`,
+  ].filter(Boolean).join(', ');
   return (
-    <div className="floor-meter" role="img" aria-label={`${solved} of ${goal} floors${personalGoal ? `, goal ${personalGoal}` : ''}`}>
-      {Array.from({ length: goal }, (_, i) => (
-        <i
-          key={i}
-          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}${(rival && i === rival.score - 1) || personalGoal === i + 1 ? ' rival' : ''}`}
-          title={rival && i === rival.score - 1 ? `${rival.label} reached here` : undefined}
-          style={{ '--w': lengths?.[i] ?? TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
-        />
-      ))}
+    <div className="floor-meter" role="img" aria-label={label}>
+      <span className="mini-stack" aria-hidden="true">
+        {floors.map(({ n, step, style }) => <b key={n} className={step} style={style} />)}
+        <Icon name={solved === goal ? 'crown' : 'flag'} className="mini-peak" />
+      </span>
+      <span className="floor-steps" aria-hidden="true">
+        {floors.map(({ n, step, style, target, star }) => (
+          <i
+            key={n}
+            className={`${step}${star ? ' star' : ''}${target ? ' rival' : ''}`}
+            title={`Floor ${n + offset} · ${lengths?.[n - 1] ?? TOWER_LENGTHS[n - 1]} letters${star ? ' · bonus' : ''}${target ? ' · goal' : ''}`}
+            style={style}
+          >
+            {n <= solved ? <Check /> : n}
+          </i>
+        ))}
+      </span>
     </div>
   );
 }
