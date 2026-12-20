@@ -3,37 +3,54 @@
 Copy for App Store Connect and Google Play Console. Fill the [brackets].
 
 ## Name and subtitle
-- **Name:** Word Tower
-- **Subtitle (App Store, 30 chars):** Climb a tower of words daily
-- **Short description (Play, 80 chars):** Guess words from 3 to 9 letters and climb the tower. A new tower every day!
+
+**Word Tower**
+
+*App Store subtitle*
+Seven floors. A daily puzzle.
+
+*Google Play short description*
+Guess one word per floor. Climb from three letters to nine and beat yesterday.
 
 ## Description
-Build a tower, one word at a time.
 
-Each floor is a hidden word. Guess it in six tries (seven for the longest words): tiles turn mint for the right letter in the right spot, orange for the right letter in the wrong spot. Solve it and a new floor goes up, one letter longer than the last. Miss, and the whole tower comes tumbling down.
+The first word has three letters. The last has nine. How high can you build before the tower falls?
 
-🏗️ DAILY TOWER — Seven floors, 3 to 9 letters, the same words for everyone. Reach the top to build your streak. Missed a day? Every past tower waits on the calendar: fill in a whole month.
-🏙️ TOWER CITY — 500 levels across ten districts, from Sandbox Square to Golden Summit. Earn up to three stars on every level, and clear them in a row to build a hot streak that sweeps letters off your keyboard. Every 20 stars fills a star chest.
-☁️ SKY CLIMB — A tower with no top. Floor after floor, tier after tier: how high can you build before it falls?
-⚡ RACE — Solve as many five-letter words as you can in 3 or 5 minutes.
-🤝 CHALLENGE FRIENDS — Send a link; your friend gets the exact same words. Who climbs higher?
-🎁 DAILY REWARDS — A prize wheel, missions, lucky chests, combos, and prizes for every streak milestone.
-💡 POWER-UPS — Reveal a letter, sweep away wrong letters, or take an extra guess.
-📖 LEARN AS YOU PLAY — Every word that gets away comes with a short meaning, and every word you solve goes in your own word book.
-🏅 BADGES & LEVELS — 33 badges to earn, ranks from Rookie to Mythic, and Game Center leaderboards and achievements.
-🎨 THEMES — Candy, Ocean, Neon, Gold, and a high-contrast theme for colorblind players.
+Guess the hidden word on each floor. A line under a letter means it belongs right there. A dot means it fits somewhere else. You have six guesses, with a seventh for the longest words. Take your time. Only races have a clock.
 
-No account needed. Play offline.
+**Climb together.** Everyone gets the same Daily tower. Compare your climb with a friend or send them an Anytime challenge with the same words you played.
 
-## Promotional text (App Store, 170 chars; change it any time without a review)
-A new tower every day, 500 levels in Tower City, and Sky Climb: a tower with no top. Send friends the same words and see who climbs higher!
+**Go one floor higher.** Clear three floors today and see if you can clear four tomorrow. If you run out of guesses, see the word you missed and what it means. Try a fresh tower as often as you like.
+
+**Find your favorite way to play.**
+
+- Earn stars across 500 levels in Tower City.
+- See how far you can go in Sky Climb, a tower with no top.
+- Race to solve five-letter words in three or five minutes.
+- Revisit a Daily you missed on the calendar.
+
+Stuck on a floor? Reveal a letter, sweep away wrong letters or take an extra guess. Each word you solve goes into your own word book.
+
+Play offline. No account needed.
+
+## Promotional text
+
+How high can you climb from a three-letter start? Take on today's seven floors, then send a friend a fresh tower and see who gets further.
 
 ## What's New (version 1.0)
-Welcome to Word Tower! A new daily tower every day (and every past one on the calendar), 500 Tower City levels, Sky Climb, races, friend challenges and Game Center leaderboards.
-Tell us what you think: Profile → Settings → Rate Word Tower.
 
-## Keywords (App Store, 100 chars)
-word,puzzle,daily,tower,guess,letters,brain,vocabulary,streak,challenge,spelling,word game
+Welcome to Word Tower! Climb your first Daily, visit Tower City or challenge a friend. Tell us what you think under Profile → Settings → Rate Word Tower.
+
+## English listing drafts
+
+Keep the name and subtitle above for each locale. Use the shared description above, with “favourite” for the UK, Australia and Canada. These are keyword ideas to test. No search-volume data has been collected.
+
+| Locale | Keyword field |
+| --- | --- |
+| English (US) | guess,letter,brain,vocabulary,spelling,streak,challenge,climb,race,logic,friend,practice,offline |
+| English (UK) | spelling,letter,guess,brain,teaser,vocabulary,logic,challenge,streak,climb,race,offline,practice |
+| English (Australia) | brain,teaser,guess,letter,spelling,challenge,climb,streak,race,friend,offline,vocabulary,logic |
+| English (Canada) | vocabulary,guess,letter,spelling,brain,climb,logic,streak,friend,race,challenge,offline,practice |
 
 ## Category
 Primary: Games → Word. Secondary: Games → Puzzle.
@@ -66,28 +83,27 @@ The script also writes the app icons into the native projects (iOS AppIcon, Andr
 legacy launcher icons, and the Android notification icon `ic_stat_icon`) and the web icons in `public/`.
 
 ## Screenshots
-Ready to upload in `docs/screenshots/`:
+Review the drafts in `docs/screenshots/` before uploading.
 - `ios/` — 1290 × 2796, the 6.9"/6.7" iPhone slot (App Store Connect scales these for smaller iPhones).
 - `android/` — 1080 × 2160 phone screenshots for Google Play.
 - `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
-Order: daily tower, mid-climb, the fall, topped tower, a Sky Climb record, Tower City, race, rewards, word book
-(9 on the App Store, which takes up to 10; Google Play's phone limit is 8, so Android leaves out rewards).
+Lead with the real board (2-climb), then the fall and new goal (3-fall), then the finished tower and friend challenge (4-top).
+Follow with the next-day target (1-home). These four have been refreshed for all three sizes.
+The remaining Sky Climb, Tower City, race, rewards and word book shots predate this pass. Refresh those after the device checks before using them.
 Regenerate after UI changes with `npx vite --port 5199 --strictPort` running, then
 `node scripts/screenshots.cjs` (captions are in the script; add `http://localhost:5199/ ipad` to redo one slot,
 and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws its column larger, so it fills the screen.
 
 ## App preview video
-`docs/preview/word-tower-preview.mp4`: 29.6 s of real play (the home screen, a daily tower climbed floor by floor
+`docs/preview/word-tower-preview.mp4`: 29.9 s of real play (the home screen, a daily tower climbed floor by floor
 with lucky chests and a near miss, then the topped tower, a 7-day streak prize and the rewards), with the game's
-own music as the soundtrack. 886 × 1920, 30 fps, H.264 with AAC stereo, which is the App Store's preview size for
-6.5"–6.9" iPhones; upload it as the first preview there. For Google Play, upload the same file to YouTube
+own music as the soundtrack. 886 × 1920, 30 fps, H.264 with AAC stereo, which is the size used by this project for the iPhone preview. Review it alongside the screenshots on a device. For Google Play, upload the same file to YouTube
 (unlisted is fine) and paste the link as the promo video. Re-record after UI changes with the dev server running:
 `node scripts/preview.cjs` (needs ffmpeg); keep it under 30 seconds.
 
 ## In-App Events (App Store) and Promotional content (Google Play)
-Both stores feature live events on the listing, in search and on the Today/Games tabs, and they're the cheapest
-way to get noticed after launch. The game already runs a weekly event (Monday to Sunday, `src/events.ts`); the six
+The game already runs a weekly event (Monday to Sunday, `src/events.ts`); the six
 themes take turns in this order, so schedule each card for its week. Event badge: **Challenge**. Card art: a
 1920 × 1080 picture (16:9) with no text over the middle; the theme's icon on the event's sky works.
 

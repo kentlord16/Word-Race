@@ -11,6 +11,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
+const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const URL = process.argv[2] ?? 'http://localhost:5199/';
 const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
 
@@ -25,10 +26,10 @@ const PLATFORMS = {
 };
 
 const CAPTIONS = {
-  home: ['A new tower', 'every day'],
-  climb: ['Climb from', '3 letters to 9'],
-  fall: ['One miss and', 'it all comes down'],
-  top: ['Top the tower.', 'Brag about it.'],
+  home: ['Can you beat', 'yesterday’s climb?'],
+  climb: ['Seven floors.', 'One word at a time.'],
+  fall: ['Missed a word?', 'Go one floor higher.'],
+  top: ['Reach the top.', 'Challenge a friend.'],
   sky: ['Sky Climb:', 'a tower with no top'],
   city: ['500 levels in', 'Tower City'],
   race: ['Race the clock', 'in 3 or 5 minutes'],
@@ -53,9 +54,10 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const want = (...names) => !ONLY || names.some((n) => ONLY.includes(n));
 
 /** A save that looks like someone who's been playing a couple of weeks. */
-function livedIn(today, { spun = true, book = false } = {}) {
+function livedIn(today, { spun = true, book = false, returning = false } = {}) {
   const history = {};
   for (let d = today - 12; d < today; d++) history[d] = { floors: 7, top: true, powers: d % 3 === 0 ? 1 : 0 };
+  if (returning) history[today - 1] = { floors: 3, top: false, powers: 3 };
   const stars = {};
   for (let n = 1; n <= 23; n++) stars[n] = n % 4 === 0 ? 2 : 3;
   return {
@@ -66,7 +68,7 @@ function livedIn(today, { spun = true, book = false } = {}) {
     solved: 260,
     xp: 14200,
     coins: 1840,
-    shields: 1,
+    shields: returning ? 0 : 1,
     history,
     lastSpin: spun ? today : today - 1,
     spinStreak: 6,
@@ -85,7 +87,7 @@ async function capture(platform) {
   const { viewport, scale } = PLATFORMS[platform];
   const dir = path.join(OUT, platform);
   fs.mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const shots = {};
 
   /** A fresh phone with a lived-in save; returns the page and helpers. */
@@ -106,7 +108,8 @@ async function capture(platform) {
 
   // Home.
   if (want('home')) {
-    const { ctx, shot } = await phone();
+    const { ctx, page, shot } = await phone({ returning: true });
+    await page.locator('.daily-goal').waitFor();
     await sleep(600);
     await shot('home');
     await ctx.close();
@@ -114,7 +117,7 @@ async function capture(platform) {
 
   // The daily tower: mid-climb, then the fall.
   if (want('climb', 'fall')) {
-    const { ctx, page, g, today, type, shot } = await phone();
+    const { ctx, page, g, today, type, shot } = await phone({ returning: true });
     const seed = await g('return g.dailySeed("tower", a[0])', today);
     await page.getByText('Start climbing').click();
     await sleep(800);
@@ -136,7 +139,10 @@ async function capture(platform) {
     await shot('climb');
     for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace');
     for (let i = 3; i < 6; i++) { await type(wrong[i]); await sleep(i < 5 ? 1200 : 0); }
-    await sleep(1500);
+    // Capture the settled tower, never the transition between the fall and its reveal.
+    await page.locator('main.done .floor-meaning.on').waitFor();
+    await page.getByRole('button', { name: 'Clear floor 5' }).waitFor();
+    await sleep(3200);
     await shot('fall');
     await ctx.close();
   }
@@ -156,6 +162,7 @@ async function capture(platform) {
       await sleep(f === 6 ? 3400 : 1900);
     }
     await sleep(800);
+    await page.locator('main.done .tower-view').waitFor();
     await shot('top');
     await ctx.close();
   }
@@ -251,10 +258,10 @@ async function capture(platform) {
 
 // Rendered icons that float around each phone, breaking out of the frame: [name, left %, top %, size % of width, tilt].
 const PROPS = {
-  home: [['coin', -6, 15, 24, -14], ['flame', 78, 42, 25, 10], ['buddy', -7, 73, 30, -4]],
-  climb: [['bulb', -6, 32, 25, -12], ['star', 79, 26, 24, 14], ['plus', 80, 70, 21, 8]],
-  fall: [['shield', -6, 34, 26, -10], ['heart', 78, 62, 24, 12]],
-  top: [['trophy', -6, 28, 28, -10], ['crown', 76, 44, 27, 12], ['buddy-cheer', -7, 74, 29, -4]],
+  home: [['coin', -6, 15, 24, -14], ['flame', 84, 42, 20, 10], ['buddy', -7, 73, 30, -4]],
+  climb: [['bulb', -8, 39, 21, -12], ['star', 87, 24, 19, 14], ['plus', 84, 61, 19, 8]],
+  fall: [['heart', -7, 29, 21, -10], ['flag', 84, 55, 20, 12]],
+  top: [['trophy', -6, 28, 28, -10], ['crown', 84, 44, 21, 12], ['buddy-cheer', -7, 74, 29, -4]],
   sky: [['balloon', -6, 24, 25, -10], ['skyclimb', 77, 46, 27, 8], ['chest-star', -7, 74, 26, -6]],
   city: [['star', 79, 26, 23, 12], ['chest-star', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
   race: [['bolt', -6, 28, 24, -12], ['stopwatch', 77, 48, 26, 10], ['flag-checkered', -5, 78, 23, -8]],
@@ -264,7 +271,7 @@ const PROPS = {
 
 const dataUrl = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 const ART_DIR = path.join(__dirname, '..', 'src', 'art');
-const FONT_URL = dataUrl(path.join(__dirname, '..', 'art', 'fonts', 'Fredoka-Bold.ttf'), 'font/ttf');
+const FONT_URL = dataUrl(require.resolve('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2'), 'font/woff2');
 
 /** Put each shot in a phone frame under a big caption, at the store's size. */
 async function frame(platform, shots) {
@@ -273,7 +280,7 @@ async function frame(platform, shots) {
   const look = tablet
     ? { font: 66, width: '72%', radius: 40, inner: 30, pad: 14 }
     : { font: platform === 'ios' ? 44 : 38, width: '78%', radius: 44, inner: 34, pad: 10 };
-  const browser = await chromium.launch();
+  const browser = await launch();
   const page = await browser.newPage({ viewport: { width: out.width / 2, height: out.height / 2 }, deviceScaleFactor: 2 });
   // Google Play takes 8 phone shots; the App Store takes 10.
   const order = ['home', 'climb', 'fall', 'top', 'sky', 'city', 'race', 'rewards', 'book'].filter((n) => !(platform === 'android' && n === 'rewards'));
@@ -285,7 +292,7 @@ async function frame(platform, shots) {
       .map(([art, x, y, size, tilt]) => `<img class="prop" src="${dataUrl(path.join(ART_DIR, `${art}.webp`), 'image/webp')}" style="left:${x}%;top:${y}%;width:${size}%;transform:rotate(${tilt}deg)">`)
       .join('');
     await page.setContent(`<!doctype html><html><head><style>
-      @font-face{font-family:Fredoka;src:url(${FONT_URL}) format('truetype');font-weight:700}
+      @font-face{font-family:Fredoka;src:url(${FONT_URL}) format('woff2');font-weight:300 700}
       html,body{margin:0;height:100%}
       body{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4%;padding-top:7%;box-sizing:border-box;
         background:radial-gradient(120% 80% at 50% 0%,#8a4dff 0%,#5a2bd8 45%,#3a1d8f 100%);font-family:Fredoka,system-ui,sans-serif;color:#fff;overflow:hidden}
@@ -299,6 +306,7 @@ async function frame(platform, shots) {
       .phone img{display:block;width:100%;border-radius:${look.inner}px}
       .prop{position:absolute;z-index:2;filter:drop-shadow(0 10px 12px rgba(20,5,70,.45))}
     </style></head><body><h1>${a}<br><span>${b}</span></h1><div class="phone"><img src="${src}"></div>${props}</body></html>`);
+    await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle').catch(() => {});
     await sleep(300);
     const file = path.join(OUT, platform, `${i + 1}-${name}.jpg`);
