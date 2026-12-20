@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type Challenge, type Result, type Minutes, MODES, dailySeed, scoreOf, unit, decodeChallenge } from '../game';
 import { type Saved, bestKey } from '../store';
 import { type RaceOpponent, racePace } from '../racePace';
@@ -48,6 +48,8 @@ export function DailyBoard({ result, opponent, standing, onRank }: RankingProps 
 }
 
 interface GridProps extends RankingProps {
+  invite: ReactNode;
+  children?: ReactNode;
   onDuel: () => void;
   saved: Saved;
   today: number;
@@ -58,7 +60,7 @@ interface GridProps extends RankingProps {
   onName: (name: string) => void;
 }
 
-export function RaceHub({ dailyPair, onDuel, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
+export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
   const [share, setShare] = useState(false);
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const result = race?.result;
@@ -67,64 +69,70 @@ export function RaceHub({ dailyPair, onDuel, saved, today, onDaily, onStart, onM
   const pace = racePace(3, dailySeed('race', today));
   const { minutes } = saved;
   return (
-    <>
-      <section className="race-hub" aria-label="Daily race">
-        <header>
-          <div>
-            <p className="eyebrow">Daily #{today}</p>
-            <h2>{race ? unit('race', race.solved) : 'Daily race'}</h2>
-          </div>
-          <span className="hub-timer"><Icon name="stopwatch" /> 3 min</span>
-        </header>
-        {!race ? (
-          <>
-            <div className="race-road" aria-hidden="true">
-              <i className="race-dash" />
-              <Icon name="racecar" className="road-car" />
-              <Icon name="flag-checkered" className="road-flag" />
+    <div className="game-lanes">
+      <div className="daily-lane">
+        <section className="race-hub" aria-label="Daily race">
+          <header>
+            <div>
+              <p className="eyebrow">Daily #{today}</p>
+              <h2>{race ? unit('race', race.solved) : 'Daily race'}</h2>
             </div>
-            <p>Crack five-letter words. Skip when stuck.</p>
-            <button className="btn primary big" onClick={onDaily}>{held ? 'Resume daily race' : 'Start daily race'}</button>
-            <small>{held ? unit('race', scoreOf(held).solved) + ' solved · ' + Math.ceil((180000 - (held.elapsedMs ?? 0)) / 1000) + 's left' : 'One run today · Pace car targets ' + unit('race', pace.solved)}</small>
-          </>
-        ) : (
-          <>
-            {result && (
-              <>
-                <RaceFinish result={result} opponent={opponent} field={standing?.field} />
-                <DailyBoard result={result} opponent={opponent} standing={standing} onRank={onRank} />
-                <button className="btn secondary" onClick={() => setShare(true)}>Share today’s race</button>
-                {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={opponent}
-                  field={standing?.field} onShared={onShared} onClose={() => setShare(false)} />}
-              </>
-            )}
-            <small>Next daily race in <NextTowerIn /></small>
-          </>
-        )}
-      </section>
-      <button className="launch-duel" onClick={onDuel}>
-        <Icon name="swords" />
-        <span>Pass &amp; play<small>Two players · one device · 3 min each</small></span>
-        <i aria-hidden="true">›</i>
-      </button>
-      <section className="play-panel quick-race" aria-label="Quick race">
-        <h2 className="section-title">Quick race</h2>
-        <div className="modes" role="radiogroup" aria-label="Length">
-          {MODES.map(m => {
-            const best = saved.best[bestKey('race', m)];
-            return (
-              <button key={m} role="radio" aria-checked={minutes === m}
-                className={'mode' + (minutes === m ? ' on' : '')} onClick={() => onMinutes(m)}>
-                <strong>{m} min</strong>
-                <small>{best ? 'Best ' + best.solved : m === 3 ? 'Sprint' : 'Marathon'}</small>
-              </button>
-            );
-          })}
-        </div>
-        <button className="btn secondary big" onClick={() => onStart(minutes)}>Start {minutes}-min race</button>
-      </section>
-      {competitionEnabled && <QuickMatch result={saved.lastSprint} onStart={c => onStart(3, c)} />}
-    </>
+            <span className="hub-timer"><Icon name="stopwatch" /> 3 min</span>
+          </header>
+          {!race ? (
+            <>
+              <div className="race-road" aria-hidden="true">
+                <i className="race-dash" />
+                <Icon name="racecar" className="road-car" />
+                <Icon name="flag-checkered" className="road-flag" />
+              </div>
+              <p>Solve five-letter words. Stuck? Skip.</p>
+              <button className="btn primary big" onClick={onDaily}>{held ? 'Resume daily race' : 'Start daily race'}</button>
+              <small>{held ? unit('race', scoreOf(held).solved) + ' solved · ' + Math.ceil((180000 - (held.elapsedMs ?? 0)) / 1000) + 's left' : 'One run · Pace car aims for ' + unit('race', pace.solved)}</small>
+            </>
+          ) : (
+            <>
+              {result && (
+                <>
+                  <RaceFinish result={result} opponent={opponent} field={standing?.field} />
+                  <DailyBoard result={result} opponent={opponent} standing={standing} onRank={onRank} />
+                  <button className="btn secondary" onClick={() => setShare(true)}>Share today’s race</button>
+                  {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={opponent}
+                    field={standing?.field} onShared={onShared} onClose={() => setShare(false)} />}
+                </>
+              )}
+              <small>Next daily race in <NextTowerIn /></small>
+            </>
+          )}
+        </section>
+        <button className="launch-duel" onClick={onDuel}>
+          <Icon name="swords" />
+          <span>Pass &amp; play<small>2 players · 1 device · 3 min each</small></span>
+          <i aria-hidden="true">›</i>
+        </button>
+      </div>
+      <div className="more-lane">
+        <section className="play-panel quick-race" aria-label="Quick race">
+          <h2 className="section-title">Quick race</h2>
+          <div className="modes" role="radiogroup" aria-label="Length">
+            {MODES.map(m => {
+              const best = saved.best[bestKey('race', m)];
+              return (
+                <button key={m} role="radio" aria-checked={minutes === m}
+                  className={'mode' + (minutes === m ? ' on' : '')} onClick={() => onMinutes(m)}>
+                  <strong>{m} min</strong>
+                  <small>{best ? 'Best ' + best.solved : m === 3 ? 'Sprint' : 'Marathon'}</small>
+                </button>
+              );
+            })}
+          </div>
+          <button className="btn secondary big" onClick={() => onStart(minutes)}>Start {minutes}-min race</button>
+        </section>
+        {invite}
+        {competitionEnabled && <QuickMatch result={saved.lastSprint} onStart={c => onStart(3, c)} />}
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -146,8 +154,8 @@ export function QuickMatch({ result, onStart }: { result: Result | null; onStart
   }
   return (
     <section className="challenge-hub quick-match" aria-label="Random opponent">
-      <h2><Icon name="swords" /> Random opponent</h2>
-      <p>Race a player’s recorded sprint on the same words. Most solves wins, then fewest guesses.</p>
+      <h2><Icon name="podium" /> Random opponent</h2>
+      <p>Chase a recorded sprint on the same words. Fewer guesses break ties.</p>
       <div role="status">
         {posted && <p>Your sprint is in the pool for 7 days.</p>}
         {status === 'empty' && <p>No other runs yet. Play a quick race or invite a friend.</p>}
@@ -161,7 +169,7 @@ export function QuickMatch({ result, onStart }: { result: Result | null; onStart
       {canPost && !posted && <button className="compare-button" disabled={status === 'busy'} onClick={() => find(result)}>
         Post my sprint · {unit('race', scoreOf(result).solved)}
       </button>}
-      <small>Matching uses a random device ID. Posting adds your latest 3-minute score, puzzle ID and times. No name or words.</small>
+      <small>Matching uses a random device ID. {canPost && 'Posting adds your sprint score, puzzle ID and times. '}No name or words.</small>
     </section>
   );
 }

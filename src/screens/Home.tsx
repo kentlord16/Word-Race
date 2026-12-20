@@ -40,6 +40,9 @@ import { RaceFinish } from './RaceFinish';
 import { opponentFor } from '../competition';
 import { styleOf } from '../towerStyles';
 import { sfx } from '../sound';
+import { Skyline } from './Skyline';
+import { HelpSheet } from './Lesson';
+import './lobby.css';
 
 export interface HomeProps extends RankingProps {
   onDuel: () => void;
@@ -111,7 +114,7 @@ export function Home(props: HomeProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const busy = e.defaultPrevented || (e.target instanceof Element && !!e.target.closest('input,button,summary,textarea,[role=dialog],a'));
-      if (e.key === 'Enter' && !e.repeat && !busy) {
+      if (e.key === 'Enter' && !e.repeat && !document.querySelector('[role=dialog]') && !busy) {
         e.preventDefault();
         startRef.current();
       }
@@ -133,17 +136,27 @@ export function Home(props: HomeProps) {
       </button>
   );
 
+  const help = showHow && <HelpSheet onClose={() => setShowHow(false)}><HowToPlay /></HelpSheet>;
+
   if (intro) return (
     <main className="screen home welcome-screen">
+      <Skyline />
       <FloatingLetters />
       {soundButton}
+      <button className="icon-btn first-help" onClick={() => setShowHow(true)} aria-label="How to play" aria-haspopup="dialog">?</button>
+      {help}
       <CloudRestoreCard games={saved.games} />
       <FirstClimb game={intro} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} onRace={() => { update({ kind: 'race' }); setBrowse(true); }} />
     </main>
   );
 
+  const invite = <Invite onImport={props.onImport} name={saved.name} onName={onName} onShared={credit}
+    sprint={kind === 'race' ? saved.lastSprint : null} opponent={saved.lastSprintOpponent ?? undefined} />;
+  const event = showGoals(saved.games) && <EventChip saved={saved} today={today} onOpen={props.onRewards} />;
+
   return (
-    <main className="screen home">
+    <main className={'screen home' + (challenge ? '' : ' lobby')}>
+      <Skyline />
       <FloatingLetters />
       {soundButton}
       <div className="home-top">
@@ -324,61 +337,60 @@ export function Home(props: HomeProps) {
         </div>
       )}
 
-      {saved.anytimeTower && !challenge && kind === 'tower' && (
-        <button className="btn secondary resume-held" onClick={props.onResumeAnytime}>
-          <Icon name="flag" />
-          <span>
-            Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
-            {saved.anytimeTower.challenge && <small> vs {saved.anytimeTower.challenge.name || 'a friend'}</small>}
-          </span>
-        </button>
-      )}
-
       {!challenge && (kind === 'race' ? (
         <RaceHub dailyPair={props.dailyPair} onDuel={props.onDuel} saved={saved} today={today} onDaily={() => onDaily('race')} onShared={credit} onName={onName}
           onStart={(m, c) => onStart('race', m, c)} onMinutes={minutes => update({ minutes })}
-          standing={props.standing} onRank={props.onRank} />
+          standing={props.standing} onRank={props.onRank} invite={invite}>
+          {saved.anytimeTower && (
+            <button className="btn secondary" onClick={props.onResumeAnytime}>
+              <Icon name="flag" /> Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+            </button>
+          )}
+          {event}
+        </RaceHub>
       ) : (
-        <>
-          {cityFirst && cityCard}
+        <div className="game-lanes">
+          <div className="daily-lane">
+            {saved.anytimeTower && (
+              <button className="btn secondary resume-held" onClick={props.onResumeAnytime}>
+                <Icon name="flag" />
+                <span>
+                  Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+                  {saved.anytimeTower.challenge && <small> vs {saved.anytimeTower.challenge.name || 'a friend'}</small>}
+                </span>
+              </button>
+            )}
+            {cityFirst && cityCard}
+            <DailyTowerCard
+              today={today}
+              tower={tower}
+              history={saved.history}
+              onPlay={() => onDaily('tower')}
+              shields={saved.shields}
+              share={{ dailyPair: props.dailyPair, name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+              streakSave={props.streakSave}
+              past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
+            />
+          </div>
+          <div className="more-lane">
+            {!cityFirst && cityCard}
 
-          <DailyTowerCard
-            today={today}
-            tower={tower}
-            history={saved.history}
-            onPlay={() => onDaily('tower')}
-            shields={saved.shields}
-            share={{ dailyPair: props.dailyPair, name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
-            streakSave={props.streakSave}
-            past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
-          />
-
-          {!cityFirst && cityCard}
-
-          <ClimbCard saved={saved} onClimb={props.onClimb} />
-          <button className={'btn ' + (saved.anytimeTower ? 'link' : 'secondary big')} onClick={() => onStart('tower', null)}>
-            {saved.anytimeTower ? 'Start a new tower instead' : 'Start an anytime tower'}
-          </button>
-        </>
+            <ClimbCard saved={saved} onClimb={props.onClimb} />
+            <button className={'btn ' + (saved.anytimeTower ? 'link' : 'secondary big')} onClick={() => onStart('tower', null)}>
+              {saved.anytimeTower ? 'Start a new tower instead' : 'Start an anytime tower'}
+            </button>
+            {invite}
+            {event}
+          </div>
+        </div>
       ))}
-
-      {!challenge && kind === 'race' && saved.anytimeTower && (
-        <button className="btn secondary" onClick={props.onResumeAnytime}>
-          <Icon name="flag" /> Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
-        </button>
-      )}
-      {!challenge && <Invite onImport={props.onImport} name={saved.name} onName={onName} onShared={credit}
-        sprint={kind === 'race' ? saved.lastSprint : null} opponent={saved.lastSprintOpponent ?? undefined} />}
-      {showGoals(saved.games) && <EventChip saved={saved} today={today} onOpen={props.onRewards} />}
 
       {firstGame && <button className="first-more" onClick={() => { update({ kind: 'tower' }); setBrowse(false); }}>Back to first climb</button>}
       <p className="stats">
-        <button className="how-toggle" onClick={() => setShowHow(!showHow)} aria-expanded={showHow}>
-          {showHow ? 'Hide how to play' : 'How to play'}
-        </button>
+        <button className="how-toggle" onClick={() => setShowHow(true)} aria-haspopup="dialog">How to play</button>
       </p>
 
-      {showHow && <HowToPlay />}
+      {help}
       {props.tabs}
     </main>
   );
@@ -416,23 +428,33 @@ export function HowToPlay() {
           <i className="tile near">B</i> Right letter, wrong spot
         </li>
         <li>
-          <i className="tile miss">C</i> Not in the word
+          <i className="tile miss">C</i> Absent or an extra copy
         </li>
       </ul>
       <p className="muted">
-        Six guesses a word (seven for words of 9 letters or more). <b>Daily tower</b>: climb 7 floors, from 3 letters to 9, with no clock. Miss a
-        word and the tower falls. Reach the top every day to build a streak. Missed a day? Climb it later from the calendar
-        (one free catch-up a day): it fills in your month, though the streak stays as it was.
+        Guess a word in six tries, or seven for longer words of nine letters or more. Each tile gives you a clue.
       </p>
       <p className="muted">
-        <b>Sky Climb</b>: a tower with no top. Power-ups refill every 7 floors; how high can you go?
+        <b>Daily Tower</b> goes from 3 to 9 letters with no clock. One miss ends your climb. Reach the top each day to build a streak.
+        The calendar gives you one free catch-up a day. Catch-ups fill in your month and leave your streak alone.
       </p>
       <p className="muted">
-        <b>Anytime tower</b>: the same climb with fresh words, as often as you like, then challenge a friend to the same words.{' '}
-        <b>Race</b>: as many five-letter words as you can in 3 or 5 minutes. Stuck? Skip.
+        <b>Race</b> through five-letter words in 3 or 5 minutes. Skip if you’re stuck. The daily race lasts 3 minutes.
+        Use Share after both games for one daily picture.
       </p>
       <p className="muted">
-        <b>Tower City</b>: 500 levels to climb at your own pace. Earn up to three stars a level, watch for twists, and lives refill while you wait. Clear levels in a row for a hot streak: letters swept off the keyboard on every floor.
+        <b>Pass &amp; play</b> gives you and a friend three minutes each on one device. Play the same words without power-ups.
+        Most solves wins and fewer guesses break ties. This leaves your profile and daily rounds untouched.
+      </p>
+      <p className="muted">
+        <b>Word Rescue</b> lets you unscramble up to three missed words at a time. Look below your results or open your Word Book under Profile.
+      </p>
+      <p className="muted">
+        <b>Anytime towers</b> have fresh words and unlimited tries at a new climb. Share your result to challenge a friend.
+        <b> Sky Climb</b> has no top. Power-ups refill every 7 floors.
+      </p>
+      <p className="muted">
+        <b>Tower City</b> has 500 levels. Earn up to three stars per level. Win in a row to sweep letters off the keyboard on every floor.
       </p>
       <ul className="how-powers">
         {POWER_UPS.map((p) => (
@@ -444,12 +466,15 @@ export function HowToPlay() {
       <p className="muted">One of each power-up per game. Used one? Buy it back once for <Icon name="coin" />
         {POWER_PRICE}.</p>
       <p className="muted">
-        <b>Coins & combos</b>: every word pays coins. Solve back to back for a <Icon name="flame" /> combo (×1.5 up to ×4 on coins), and
-        watch for <Icon name="chest" /> lucky chests — a first-guess solve always drops one. Spin the <Icon name="wheel" /> wheel once a day; spin on consecutive
-        days for bigger prizes.
+        <b>Combos</b> pay extra coins for solving words back to back. A first-guess solve always drops a chest.
+        Spin the wheel once a day for prizes.
       </p>
       <p className="muted">
-        <b>Daily missions</b>: three goals a day. Claim each for coins, and clear all three for a bonus.
+        <b>Daily Rally</b> awards stamps for finishing a round, playing both modes and finishing three rounds.
+        Seven stamps unlock a tower style. Collect your coins in Rewards.
+      </p>
+      <p className="muted">
+        <b>Daily missions</b> give you three more goals. Claim each for coins and clear all three for a bonus.
       </p>
     </section>
   );
@@ -559,6 +584,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, shields, share, 
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
   const streak = streakOf(history, today);
+  const palette = styleOf(share?.towerStyle);
   const target = !tower?.done && dailyGoal(history[today - 1]);
   const powersLeft = POWER_UPS.filter((p) => !tower?.powers.includes(p.id));
   const status = top
@@ -601,8 +627,10 @@ export function DailyTowerCard({ today, tower, history, onPlay, shields, share, 
             className={`${i < floors ? 'built' : fell && i === floors ? 'fell' : !tower?.done && i === floors ? 'now' : ''}${
               i === bonusFloorFor(today) ? ' star' : ''
             }`}
-            style={{ '--w': n } as CSSProperties}
-          />
+            style={{ '--w': n, '--brick': palette.bricks[i % palette.bricks.length], '--lip': palette.lips[i % palette.lips.length] } as CSSProperties}
+          >
+            {i < floors ? <Check /> : i === floors && !tower?.done ? <Icon name="buddy" /> : i + 1}
+          </i>
         ))}
       </div>
       <p className="daily-status">

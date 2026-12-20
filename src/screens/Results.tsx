@@ -181,7 +181,7 @@ export function Done(props: DoneProps) {
     const readyAt = Date.now() + 1500;
     const onKey = (e: KeyboardEvent) => {
       const busy = e.target instanceof Element && !!e.target.closest('.rescue, button, input, textarea, summary, [role=button], [role=dialog]');
-      if (e.key === 'Enter' && !e.repeat && !e.defaultPrevented && Date.now() > readyAt && !busy) {
+      if (e.key === 'Enter' && !e.repeat && !document.querySelector('[role=dialog]') && !e.defaultPrevented && Date.now() > readyAt && !busy) {
         e.preventDefault();
         againRef.current();
       }
