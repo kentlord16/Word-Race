@@ -11,6 +11,8 @@ See the Race and Rally notes in `NEXT_STEPS.md` for browser coverage and the opt
 
 - [x] Compare and share both daily games. Test challenge links, first posts, rankings, an interrupted Race and random replays with separate browser profiles.
 - [x] Refresh Home, Race and Rally store images at all three sizes. Test buying, equipping and reloading a coin-funded tower style.
+- [x] Test Pass & play with turn swaps, two-player replays and a private series score. Check the lesson, Word Rescue, combined share poster and weekly styles in the browser.
+- [ ] Hand a phone to two people. Check whether they can start a match, swap turns without spoilers and explain the score after a tie.
 - [ ] Check the OS share sheets and native invite handling on phones. Re-record the preview before submission.
 
 
@@ -24,6 +26,8 @@ See the Race and Rally notes in `NEXT_STEPS.md` for browser coverage and the opt
   - **Anytime tower:** the same climb with fresh words, as often as you like. It can be sent to a friend as a
     challenge with the same words.
   - **Race:** 5-letter words against the clock, 3 or 5 minutes.
+  - **Pass & play** runs two three-minute turns on one device. Leaving the game clears both names and the series.
+  - **Word Rescue** offers up to three recent misses at once from results or the Word Book. Practice never grants coins or changes records.
   - **Tower City:** a 500-level map with lives and stars.
   - **Sky Climb:** a tower with no top.
   - **Past towers:** catch up on missed daily towers from a calendar.

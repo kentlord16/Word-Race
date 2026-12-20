@@ -8,6 +8,25 @@ to launch.
 
 A running backlog for whoever picks this up next — human or AI. Finished items are removed; see `git log` for history.
 
+## Two-player and practice playtest on astra-work
+
+The owner-only playtest and this branch use the same game source. Public Pages still follows main. The two origins store progress separately. No billing, ads, player access, or production database schema changes are part of this pass.
+
+### Try these paths
+
+- Open the question mark on the first screen. Practice a three-letter and a five-letter example. Closing the lesson leaves today's game available.
+- Under Race, choose Pass & play. Each player gets three minutes on the same device with the same words and no powers. Hand over the device on the lock screen. Compare the finish and try a rematch. Names and series wins swap with the turn order. Ties award no win. Changing players starts a new series. Leaving clears the series. No scores post or enter the main save.
+- Miss a word and try Word Rescue under results or in the Word Book. Up to 24 recent answers stay in the save. Each practice round uses at most three. Correcting a miss removes it with no change to coins, badges or personal records.
+- Finish both dailies. Share both opens the spoiler-free poster with tower colors and a race chart. Switch to one game to challenge a friend on the same words. A link on the private site requires the recipient to have access. Anyone can view an exported image.
+- Earn seven stamps across play days to unlock a new tower style. Missed days keep partial progress. Finishing a style opens the next on Monday. Each daily coin claim remains separate. The six new styles come only from play.
+- The active tower style now follows a climb from the first floor to the share card. New players get clue examples from their own guesses, including repeated letters.
+
+### Checks for this pass
+
+TypeScript, 226 app tests, nine race-service tests and the production build passed. The private package also verified the landing page and all 127 assets. Run the existing offline, first-climb and race checks below. Use the same local Vite dev server for `node scripts/duel-check.cjs` and `node scripts/lesson-check.cjs`. The duel check exercises both turns, handoff privacy, missed answers, shuffled order, series scoring and unchanged storage. Run with the competition flag both enabled and disabled.
+
+Chromium checks covered 320 × 568 and 390 × 844 with reduced and normal motion, plus Home at 844 × 390 and 1366 × 800. Retest on phones with VoiceOver and TalkBack, native share targets and genuine app backgrounding before a wider beta. Ask pairs whether they know when to hand over the device and how the replay works. No player retention, conversion, or ranking data is available from these tests.
+
 ## Race and Rally pass on astra-work
 
 The public GitHub Pages build still follows main. Keep the service flag off for static or native builds. The private playtest includes an optional server for races. Device saves are scoped to the current browser and origin.

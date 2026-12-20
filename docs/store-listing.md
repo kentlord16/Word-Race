@@ -20,15 +20,16 @@ Guess the hidden word on each floor. A line under a letter means it belongs righ
 
 **Climb together.** Everyone gets the same Daily tower. Compare your climb with a friend or send them an Anytime challenge with the same words you played.
 
-**Go one floor higher.** Clear three floors today and see if you can clear four tomorrow. If you run out of guesses, see the word you missed and what it means. Try a fresh tower as often as you like.
+**Go one floor higher.** Clear three floors today and see if you can clear four tomorrow. If you run out of guesses, see the word you missed and what it means. Unscramble missed words in Word Rescue, then try a fresh tower as often as you like.
 
 **Find your favorite way to play.**
 
 - Earn stars across 500 levels in Tower City.
 - See how far you can go in Sky Climb, a tower with no top.
 - Sprint through five-letter words in three or five minutes. Chase the pace car or your best run and watch the finish again.
-- Send a friend the same words. Share a picture of your tower or a race graph without giving away a single answer.
-- Earn Daily Rally coins for playing both modes. Pick a new look for your tower.
+- Pass the phone to race a friend. Take turns on the same words and watch the finish together.
+- Send a challenge or share both daily results in one picture without giving away the answers.
+- Collect coins in the Daily Rally. Earn seven stamps to unlock a new tower style. Your progress carries over if you miss a day.
 - Revisit a Daily you missed on the calendar.
 
 Stuck on a floor? Reveal a letter, sweep away wrong letters or take an extra guess. Each word you solve goes into your own word book.
@@ -96,7 +97,7 @@ Review the drafts in `docs/screenshots/` before uploading.
 - `ipad/` — 2064 × 2752, the 13" iPad slot (needed while the iOS app also runs on iPad).
 
 Lead with the real board (2-climb), the live chase (7-race), then the finished tower (4-top).
-Follow with the opening invitation (1-home), a retry target (3-fall) and the rally (8-rewards). Android has a Rewards alternative in `android/alternates/` that can replace 8-book. All three sets use a staged personal best for the Race, a sample rally record and real game screens. The opening, Race and Rewards shots reflect the latest build. Refresh Sky Climb, Tower City and the word book after the device checks.
+Follow with the opening invitation (1-home), a retry target (3-fall) and the rally (8-rewards). Use 10-duel to show Pass & play. On Android, either Rewards or Pass & play in `android/alternates/` can replace 8-book. All three sets use a staged personal best for the Race, a sample rally record and real game screens. The latest refresh covers the opening, climb, fall, Rewards and Pass & play. The duel setup uses fictional nicknames. Refresh Sky Climb, Tower City and the word book after the device checks.
 Regenerate after UI changes with `npx vite --port 5199 --strictPort` running, then
 `node scripts/screenshots.cjs` (captions are in the script; add `http://localhost:5199/ ipad` to redo one slot,
 and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws its column larger, so it fills the screen.

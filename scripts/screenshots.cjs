@@ -26,6 +26,7 @@ const PLATFORMS = {
 };
 
 const CAPTIONS = {
+  duel: ['Pass the phone.', 'Race a friend.'],
   home: ['Can you climb', 'all seven floors?'],
   climb: ['Seven floors.', 'One word at a time.'],
   fall: ['Missed a word?', 'Go one floor higher.'],
@@ -122,6 +123,19 @@ async function capture(platform) {
     const type = async (w) => { await page.keyboard.type(w, { delay: 25 }); await page.keyboard.press('Enter'); };
     const shot = async (name) => { shots[name] = await page.screenshot({ type: 'png' }); };
     return { ctx, page, g, today, type, shot };
+  }
+
+  if (want('duel')) {
+    const { ctx, page, shot } = await phone(undefined, { first: true });
+    await page.getByRole('button', { name: 'Race', exact: true }).click();
+    await page.getByRole('button', { name: /^Pass & play/ }).click();
+    await page.getByLabel('First player nickname').fill('Sky');
+    await page.getByLabel('Second player nickname').fill('Jay');
+    await page.getByRole('heading', { name: 'Pass & play' }).click();
+    await page.evaluate(() => document.fonts.ready);
+    await sleep(550);
+    await shot('duel');
+    await ctx.close();
   }
 
   // Home.
@@ -284,6 +298,7 @@ async function capture(platform) {
 
 // Rendered icons that float around each phone, breaking out of the frame: [name, left %, top %, size % of width, tilt].
 const PROPS = {
+  duel: [['flag-checkered', 81, 23, 22, 12], ['bolt', -7, 61, 24, -15]],
   home: [['coin', -6, 15, 24, -14], ['flame', 84, 42, 20, 10], ['rocket', -4, 70, 21, -12]],
   climb: [['bulb', -8, 39, 21, -12], ['star', 87, 24, 19, 14], ['plus', 84, 61, 19, 8]],
   fall: [['heart', -7, 29, 21, -10], ['flag', 84, 55, 20, 12]],
@@ -312,6 +327,7 @@ async function frame(platform, shots) {
   const order = ['home', 'climb', 'fall', 'top', 'sky', 'city', 'race', 'rewards', 'book'].filter((n) => !(platform === 'android' && n === 'rewards'));
   // Android's eight main images already include Book. Keep Rewards as an optional swap.
   if (platform === 'android' && shots.rewards) order.push('rewards');
+  if (shots.duel) order.push('duel');
   for (const [i, name] of order.entries()) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;
@@ -337,9 +353,11 @@ async function frame(platform, shots) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle').catch(() => {});
     await sleep(300);
-    const file = platform === 'android' && name === 'rewards'
-      ? path.join(OUT, platform, 'alternates', '8-rewards.jpg')
+    const alternate = platform === 'android' && ['rewards', 'duel'].includes(name);
+    const file = alternate
+      ? path.join(OUT, platform, 'alternates', `8-${name}.jpg`)
       : path.join(OUT, platform, `${i + 1}-${name}.jpg`);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
     console.log('wrote', path.relative(process.cwd(), file));
   }
