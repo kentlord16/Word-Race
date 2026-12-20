@@ -8,7 +8,24 @@ to launch.
 
 A running backlog for whoever picks this up next — human or AI. Finished items are removed; see `git log` for history.
 
-## Word Tower playtest pass on astra-work
+## Race and Rally pass on astra-work
+
+The public GitHub Pages build still follows main. Keep the service flag off for static or native builds. The private playtest includes an optional server for races. Device saves are scoped to the current browser and origin.
+
+### What to try
+
+- Pick Race on your first visit. Start the Daily, solve a word, pause and return. The clock, skips, guesses and draft should survive a reload. A full run has a double-coin finish. Quick races can chase a prior best. A pace car is a practice target.
+- Watch or scrub the finish. The timing line compares when both sides reached the same solve count. The winner is decided by words, then fewest guesses on solved words. A Daily shows a rank only after the player posts. First submission is final. The pool is casual and self-reported.
+- Try Share on both results screens and on Home. Check the optional name, picture, copy fallback and same-word link. A second device can open the link or paste it under Play a friend. Finishing the Daily first changes an incoming invite into a comparison. Past invites can be tried as practice. A saved challenge survives a break. A custom City course or a climb with a second life can share its card only.
+- Complete one round, play both modes, then play three rounds total for 10, 20 and 35 coins. A full set buys Sorbet. The Shop previews tower styles before spending. Billing offers require a configured provider. The web version skips forced demo ads. No paid service, product pricing or subscription entitlement changed.
+
+### Verification and rollout
+
+The app suite passed 200 tests and `node --test competition/check.mjs` passed nine. TypeScript and the production web build passed. Run `scripts/race-check.cjs` like the first-climb check below. Set `VITE_COMPETITION=true` for both Vite and that script to exercise two isolated players against in-memory SQLite. The same script without the flag tests the static game. Both modes passed. Tested 320×568 and 390×844 in Chromium with touch, keyboard, regular and reduced motion, plus axe scans. The production offline check passed at the root and under /Word-Race/.
+
+Before opening to a larger audience, review abuse and traffic controls, the privacy draft and deployment setup in `competition/README.md`. Check physical sharing, interruption handling and billing sandboxes on phones. Observe first-time Tower and Race players separately. Compare repeat rounds per first visit, friend invitations accepted and day-one and day-seven returns in a consented beta. No retention or chart placement is established by browser checks.
+
+## Earlier Word Tower playtest pass on astra-work
 
 The branch is for review. No merge, production deployment, account setup or monetization changes were made.
 

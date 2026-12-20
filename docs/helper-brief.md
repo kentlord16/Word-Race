@@ -7,7 +7,12 @@ where you stopped.
 
 ## Branch review
 
-See the Word Tower playtest pass in `NEXT_STEPS.md` for the changes, browser checks and remaining device work. The first four gallery images for each platform and the gameplay video were regenerated from this branch. Further shots, beta feedback and store sign-off are pending.
+See the Race and Rally notes in `NEXT_STEPS.md` for browser coverage and the optional race service. Native builds, field testing and store sign-off are pending.
+
+- [x] Compare and share both daily games. Test challenge links, first posts, rankings, an interrupted Race and random replays with separate browser profiles.
+- [x] Refresh Home, Race and Rally store images at all three sizes. Test buying, equipping and reloading a coin-funded tower style.
+- [ ] Check the OS share sheets and native invite handling on phones. Re-record the preview before submission.
+
 
 ## Before you start
 
@@ -62,7 +67,7 @@ Engineering rules:
   - Do curation before launch, or first build the per-seed versioning fix described in `NEXT_STEPS.md`.
 - **Don't edit the `MISSIONS` pool in place after launch.** Picks are by day number. Add new missions with a
   start day instead.
-- **Nothing leaves the device today.** Any network service (analytics, crash reports, accounts, remote config)
+- **Solo gameplay stays local by default.** The optional web service only accepts voluntary Race requests. See `competition/README.md`. Any new network service (analytics, crash reports, accounts, remote config)
   must update `public/privacy.html` and the store privacy labels (`docs/store-listing.md`) in the same change.
 - **Rules go in pure, tested modules** (`src/*.ts` with a matching `*.test.ts`), and randomness is passed in as
   an argument. Keep React components thin.
