@@ -121,6 +121,7 @@ export function Done(props: DoneProps) {
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
   const moment = highlight(result, props.personalGoal);
+  const newDay = !!result.daily && result.daily < props.today;
   const headline = challenge
     ? versus > 0
       ? `You beat ${rival}!`
@@ -252,7 +253,7 @@ export function Done(props: DoneProps) {
       </div>
       <p className="score-line">
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
-        {dailyTower ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
+        {dailyTower && !newDay ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
       {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
       {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
@@ -260,7 +261,7 @@ export function Done(props: DoneProps) {
       {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
       {result.daily && (
         <p className="daily-tag">
-          Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
+          Daily {tower ? 'tower' : 'race'} #{result.daily} · {newDay ? 'a new one is ready' : <>next in <NextTowerIn /></>}
         </p>
       )}
       {result.past && props.pastMonth && <PastLine day={result.past} top={top} month={props.pastMonth} full={!!props.fullMonth} />}
@@ -269,7 +270,7 @@ export function Done(props: DoneProps) {
       {dailyTower && !(props.streakSave && !props.shielded && !top) && (
         <p className={`streak-line${top || props.shielded ? ' hot' : ''}${saving === 'saved' ? ' saved' : ''}`} aria-live="polite">
           {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
-          {top
+          {newDay ? 'Today’s tower is waiting on Home.' : top
             ? streak > 1
               ? `${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
               : 'Streak started — come back tomorrow!'
@@ -277,7 +278,9 @@ export function Done(props: DoneProps) {
               ? `Shield used — your ${streak}-day streak is safe!`
               : props.lostStreak > 0
                 ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
-                : 'Reach the top tomorrow to start a streak.'}
+                : score.solved > 0
+                  ? `Tomorrow’s goal · clear floor ${score.solved + 1}`
+                  : 'Tomorrow brings a fresh set of words.'}
         </p>
       )}
       {props.streakPrize && <StreakPrizeLine prize={props.streakPrize} />}

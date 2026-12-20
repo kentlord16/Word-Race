@@ -36,8 +36,6 @@
 }
 .first-invite h2 { font-size: clamp(1.55rem,7.4vw,2rem); line-height: 1.12; }
 .first-invite p { margin: .6rem auto 1.15rem; line-height: 1.34; font-size: 1.08rem; }
-.first-invite .btn { width: 100%; color: var(--ink); background: linear-gradient(#ffe980,var(--sun)); box-shadow: 0 .33rem 0 #e69815; }
-.first-invite .btn:active { transform: translateY(.15rem); box-shadow: 0 .18rem 0 #e69815; }
 .first-rules { display: block; margin-top: 1rem; font-size: .92rem; color: #f7eeff; }
 .first-more { min-height: 44px; font-size: 1.04rem; font-weight: 550; padding: .4rem 1rem; }
 .first-more span { font-size: 1.4em; margin-left: .2rem; vertical-align: -.05em; color: var(--sun); }

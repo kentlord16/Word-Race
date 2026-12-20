@@ -74,8 +74,13 @@
 .earned-list { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding-top: .5rem; }
 .done .actions.sticky { grid-template-columns: 1.1fr 1fr; }
 .done .actions.sticky .btn { min-height: 3.15rem; line-height: 1.1; }
-.done .actions .play-next { background: linear-gradient(#ffed93,#ffd247); color: var(--ink); box-shadow: 0 5px 0 #db8a17; }
-.done .actions .play-next:active { box-shadow: 0 2px 0 #db8a17; }
+.done .actions .play-next, .daily-tower .start-wrap .btn.primary, .first-invite .btn.primary {
+  background: linear-gradient(#ffed93, var(--sun));
+  color: var(--ink);
+  box-shadow: 0 5px 0 #db8a17;
+  text-shadow: none;
+}
+.done .actions .play-next:active, .daily-tower .start-wrap .btn.primary:active, .first-invite .btn.primary:active { box-shadow: 0 2px 0 #db8a17; }
 .done .next-attempt { grid-column: 1 / -1; text-align: center; font-size: .89rem; color: #fff; }
 @media (max-width: 350px) {
   .done .actions.sticky .btn { font-size: .94rem; }
@@ -92,4 +97,29 @@
   .done .big-score { font-size: 4rem; }
   .play .toast-slot { top: 0; }
   .play .toast { font-size: .89rem; }
+}
+
+/* The goal can fall on today's bonus floor. Keep both marks distinct. */
+.floor-meter i.rival.star::after { left: 20%; }
+.floor-meter i.rival.star::before { left: 78%; }
+.daily-goal .icon { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+
+/* Keep the saved game within thumb reach even if Quick play was left on Race. */
+.resume-held { width: 100%; min-height: 3.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.resume-held small { display: block; font-weight: 500; }
+.home:not(.welcome-screen) .logo { margin-top: 3.4rem; }
+@media (max-height: 660px) {
+  .home:not(.welcome-screen) { gap: .75rem; }
+  .home:not(.welcome-screen) .logo {
+    flex-direction: row;
+    --tile: 2rem;
+    gap: .8rem;
+    margin-top: 3.5rem;
+  }
+  .home:not(.welcome-screen) .logo-tiles b { font-size: 1.3rem; border-radius: .55rem; }
+  .home:not(.welcome-screen) .logo-tiles b:last-child::after { width: 1.2rem; height: 1.2rem; top: -1rem; right: -.2rem; }
+  .home:not(.welcome-screen) .logo-race { font-size: 1.7rem; }
+  .daily-tower { gap: .55rem; padding: .85rem; }
+  .daily-tower .daily-status { font-size: .91rem; }
+  .powers-left small { font-size: .81rem; }
 }

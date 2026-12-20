@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { firstClimb, showGoals } from '../journey';
+import { dailyGoal, firstClimb, showGoals } from '../journey';
 import { FirstClimb, Logo } from './FirstClimb';
 export { Logo } from './FirstClimb';
 import { GetAppCard } from './GetApp';
@@ -79,6 +79,8 @@ export function Home(props: HomeProps) {
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
+  const cityCard = <CityCard city={saved.city} onCity={props.onCity} first={firstGame === 'city'} />;
+  const dailyFirst = !tower?.done && (!!tower || !!dailyGoal(saved.history[today - 1]));
   const giftAsCoins = livesNow(saved.city, Date.now()).lives >= MAX_LIVES;
 
   // Enter starts from the keyboard: the challenge, else today's tower, else a quick game.
@@ -271,7 +273,17 @@ export function Home(props: HomeProps) {
         </p>
       )}
 
-      <CityCard city={saved.city} onCity={props.onCity} first={firstGame === 'city'} />
+      {saved.anytimeTower && !challenge && (
+        <button className="btn secondary resume-held" onClick={props.onResumeAnytime}>
+          <Icon name="flag" />
+          <span>
+            Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+            {saved.anytimeTower.challenge && <small> vs {saved.anytimeTower.challenge.name || 'a friend'}</small>}
+          </span>
+        </button>
+      )}
+
+      {!dailyFirst && cityCard}
 
       <DailyTowerCard
         today={today}
@@ -284,6 +296,8 @@ export function Home(props: HomeProps) {
         streakSave={props.streakSave}
         past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
       />
+
+      {dailyFirst && cityCard}
 
       <button className="daily race" onClick={() => onDaily('race')} disabled={!!race}>
         <span className="daily-icon" aria-hidden="true">
@@ -347,15 +361,9 @@ export function Home(props: HomeProps) {
           </div>
           )}
           {kind === 'tower' && saved.anytimeTower ? (
-            <>
-              <button className="btn secondary big" onClick={props.onResumeAnytime}>
-                Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
-                {saved.anytimeTower.challenge ? ` vs ${saved.anytimeTower.challenge.name || 'a friend'}` : ''}
-              </button>
-              <button className="btn link" onClick={() => onStart(kind, minutes)}>
-                Start a new tower instead
-              </button>
-            </>
+            <button className="btn link" onClick={() => onStart(kind, minutes)}>
+              Start a new tower instead
+            </button>
           ) : (
             <button className="btn secondary big" onClick={() => onStart(kind, minutes)}>
               {kind === 'tower' ? 'Start an anytime tower' : `Start ${minutes}-min race`}
@@ -577,6 +585,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
   const top = tower?.done && floors >= DAILY_FLOORS;
   const fell = tower?.done && !top;
   const streak = streakOf(history, today);
+  const target = !tower?.done && dailyGoal(history[today - 1]);
   const powersLeft = POWER_UPS.filter((p) => !tower?.powers.includes(p.id));
   const status = top
     ? 'You reached the top!'
@@ -594,7 +603,7 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
           <h2 id="daily-tower-title">Daily tower</h2>
         </div>
         {(streak > 0 || shields > 0) && (
-          <span className="streak-chip" aria-label={`${streak}-day streak, ${shields} shields held`}>
+          <span className="streak-chip" role="img" aria-label={`${streak}-day streak, ${shields} shields held`}>
             {streak > 0 && (
               <>
                 <Icon name="flame" /> {streak}
@@ -671,7 +680,13 @@ export function DailyTowerCard({ today, tower, history, onPlay, first, shields, 
         </>
       )}
 
-      {streak > 0 && !tower?.done ? (
+      {target ? (
+        <p className="streak-target daily-goal">
+          <Icon name="flag" /> {floors >= target
+            ? <b>You beat yesterday’s climb!</b>
+            : <>Beat yesterday · clear <b>floor {target}</b></>}
+        </p>
+      ) : streak > 0 && !tower?.done ? (
         <p className="at-risk">
           <Icon name="flame" /> {streak}-day streak on the line · <NextTowerIn /> left
         </p>

@@ -90,7 +90,7 @@ import { setHapticsEnabled, setSoundEnabled, sfx } from './sound';
 import { setMusicEnabled } from './music';
 import { type Saved, bestKey, load, save } from './store';
 import { award, settleGame } from './settlement';
-import { nextGoal } from './journey';
+import { dailyGoal, nextGoal } from './journey';
 import { arrive, nextTower, replayLabel, resumeFloor } from './session';
 import { progressOf, TabBar } from './screens/shared';
 import { Home } from './screens/Home';
@@ -468,6 +468,7 @@ export function App() {
       name: 'play',
       kind,
       seed: dailySeed(kind, today),
+      personalGoal: kind === 'tower' ? dailyGoal(saved.history[today - 1]) : undefined,
       minutes: kind === 'race' ? DAILY_RACE_MINUTES : null,
       challenge: null,
       daily: today,

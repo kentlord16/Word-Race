@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { firstClimb, showGoals, nextGoal, highlight } from './journey';
+import { dailyGoal, firstClimb, showGoals, nextGoal, highlight } from './journey';
 import { load } from './store';
 import { NO_BOOST, type Result } from './game';
 
@@ -25,7 +25,19 @@ it('offers one achievable extra floor only on fresh replays', () => {
 });
 it('celebrates an actual achievement rather than a failed word', () => {
   expect(highlight(daily,4)).toContain('Goal reached');
+  expect(highlight(daily,3)).toContain('1 floor higher');
+  expect(highlight(daily,2)).toContain('2 floors higher');
   expect(highlight(daily,5)).toContain('6-letter');
   expect(highlight({...daily,boards:[{...boards[0],guesses:1}]})).toContain('SUN');
   expect(highlight({...daily,boards:[{...boards[0],solved:false,guesses:1}]})).toBeNull();
+});
+
+it('sets a Daily target only after a partial climb yesterday', () => {
+  const day = { floors: 3, top: false, powers: 2 };
+  expect(dailyGoal(day)).toBe(4);
+  expect(dailyGoal({ ...day, floors: 6 })).toBe(7);
+  expect(dailyGoal()).toBeUndefined();
+  for (const changed of [{ floors: 0 }, { floors: 7 }, { top: true }, { shielded: true }]) {
+    expect(dailyGoal({ ...day, ...changed })).toBeUndefined();
+  }
 });

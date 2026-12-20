@@ -699,7 +699,7 @@ export function Play(props: Props) {
               {props.levelLabel && <>{props.levelLabel} · </>}
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : props.endless ? ` · tier ${tier}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
-              {props.personalGoal && floorNow === props.personalGoal && !outcome && <em className="bonus-floor"> · <Icon name="flag" /> goal</em>}
+              {props.personalGoal && floorNow === props.personalGoal && props.bonusFloor !== floorNow - 1 && !outcome && <em className="bonus-floor"> · <Icon name="flag" /> goal</em>}
               {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
                 <em className="bonus-floor">
                   {' '}
@@ -708,7 +708,7 @@ export function Play(props: Props) {
               )}
               {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
                   {' '}
-                  · <Icon name="star" /> bonus floor
+                  · <Icon name="star" /> {props.personalGoal === floorNow ? 'bonus + goal' : 'bonus floor'}
                 </em>}
               {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
             </>
