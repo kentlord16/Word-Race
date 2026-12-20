@@ -220,3 +220,25 @@
   @keyframes duel-arrive { from { opacity: 0; translate: calc(var(--direction, -1) * 42%) 0; } }
   @keyframes duel-crown { from { opacity: 0; translate: 0 -1.5rem; scale: .6; } }
 }
+
+.duel-series {
+  display: grid;
+  gap: .17rem .65rem;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  font-weight: 600;
+  background: #200a6296;
+  padding: .4rem .7rem;
+  border-radius: 1.1rem;
+}
+.duel-series span {
+  grid-column: 1 / -1;
+  font-size: .8rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #eee3ff;
+}
+.duel-series bdi:first-of-type { text-align: right; color: #63ffd1; }
+.duel-series bdi:last-of-type { text-align: left; color: #ffe483; }
+.duel-series b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }

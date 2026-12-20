@@ -1,5 +1,5 @@
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { DUEL_MINUTES, INITIAL_DUEL, duelDecision, duelOpponent, duelReducer, type DuelState, type Players } from '../duel';
+import { DUEL_MINUTES, INITIAL_DUEL, duelDecision, duelOpponent, duelReducer, samePlayers, type DuelState, type Players } from '../duel';
 import { newSeed } from '../game';
 import { Icon } from '../Icon';
 import { Play } from '../Play';
@@ -49,7 +49,7 @@ export function Duel({ onHome, sound, onToggleSound }: DuelProps) {
         <Icon name="flag-checkered" />
       </header>
       {state.stage === 'setup' ? (
-        <Start players={state.players} rematch={state.round > 1} onStart={players => dispatch({ type: 'start', seed: newSeed(), players })} />
+        <Start series={state} onStart={players => dispatch({ type: 'start', seed: newSeed(), players })} />
       ) : state.stage === 'handoff' ? (
         <div className="duel-cover">
           <div className="duel-phone" aria-hidden="true">
@@ -69,8 +69,19 @@ export function Duel({ onHome, sound, onToggleSound }: DuelProps) {
   );
 }
 
-function Start({ players, rematch, onStart }: { players: Players; rematch: boolean; onStart: (names: Players) => void }) {
-  const [drafts, setDrafts] = useState(players);
+function SeriesScore({ players, wins }: Pick<DuelState, 'players' | 'wins'>) {
+  return (
+    <div className="duel-series">
+      <span>Series wins</span>
+      <bdi>{players[0]}</bdi><b>{wins[0]} – {wins[1]}</b><bdi>{players[1]}</bdi>
+    </div>
+  );
+}
+
+function Start({ series, onStart }: { series: Extract<DuelState, { stage: 'setup' }>; onStart: (names: Players) => void }) {
+  const [drafts, setDrafts] = useState(series.players);
+  const rematch = series.round > 1;
+  const changed = rematch && !samePlayers(series.players, drafts);
   return (
     <div className="duel-cover">
       <div>
@@ -91,14 +102,15 @@ function Start({ players, rematch, onStart }: { players: Players; rematch: boole
         ))}
         <b aria-hidden="true">VS</b>
       </div>
-      <small>Nicknames are optional and stay on this device.</small>
+      {!rematch ? <small>Nicknames are optional and stay on this device.</small>
+        : changed ? <small>New players start a fresh series.</small> : <SeriesScore players={series.players} wins={series.wins} />}
       <div className="duel-rules">
         <strong><Icon name="stopwatch" /> 3 minutes each · Same words</strong>
         <p>Solve the most five-letter words. Fewer guesses on solved words break a tie.</p>
         <p>Look away while the other player races.</p>
       </div>
       <button className="btn primary big" onClick={() => onStart(drafts)}>Start first turn</button>
-      <small>No power-ups, rewards or saved scores.</small>
+      <small>No power-ups or rewards. Leaving clears the series.</small>
     </div>
   );
 }
@@ -114,6 +126,7 @@ function Finish({ state, onRematch }: { state: Extract<DuelState, { stage: 'fini
         <h1 id="duel-title">{winner === null ? 'Dead heat!' : <><bdi>{players[winner]}</bdi> wins!</>}</h1>
         <p>{reason}</p>
       </div>
+      {state.round > 1 && <SeriesScore players={players} wins={state.wins} />}
       <div className="duel-scores">
         {runs.map((run, i) => {
           const { solved, guesses } = scores[i];

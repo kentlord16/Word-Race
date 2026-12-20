@@ -4,19 +4,24 @@ import { raceSplits, type RaceOpponent } from './racePace';
 export const DUEL_MINUTES = 3;
 export type Players = [string, string];
 
-interface Round {
+interface Series {
   round: number;
   players: Players;
+  /** Wins in current turn order. A draw spends a round but has no winner. */
+  wins: [number, number];
+}
+
+interface Round extends Series {
   seed: string;
 }
 
 export type DuelState =
-  | { stage: 'setup'; players: Players; round: number; previousSeed?: string }
+  | (Series & { stage: 'setup'; previousSeed?: string })
   | (Round & { stage: 'first' })
   | (Round & { stage: 'handoff' | 'second'; first: Result })
   | (Round & { stage: 'finish'; first: Result; second: Result });
 
-export const INITIAL_DUEL: DuelState = { stage: 'setup', players: ['', ''], round: 1 };
+export const INITIAL_DUEL: DuelState = { stage: 'setup', players: ['', ''], round: 1, wins: [0, 0] };
 
 type DuelAction =
   | { type: 'start'; players: Players; seed: string }
@@ -40,21 +45,31 @@ function freshSeed(seed: string, round: number, previous?: string) {
   return fresh;
 }
 
+export function samePlayers(previous: Players, drafts: Players) {
+  const next = names(drafts);
+  return previous.every((name, i) => name === next[i]);
+}
+
 /** This match lives only in its screen. Neither turn enters single-player settlement. */
 export function duelReducer(state: DuelState, action: DuelAction): DuelState {
   switch (action.type) {
-    case 'start':
+    case 'start': {
       if (state.stage !== 'setup') return state;
+      const keep = samePlayers(state.players, action.players);
       return {
-        stage: 'first', round: state.round, players: names(action.players),
+        stage: 'first', players: names(action.players),
+        round: keep ? state.round : 1, wins: keep ? state.wins : [0, 0],
         seed: freshSeed(action.seed, state.round, state.previousSeed),
       };
+    }
     case 'done': {
       const { result } = action;
       if (state.stage !== action.turn || result.kind !== 'race' || result.minutes !== DUEL_MINUTES || result.seed !== state.seed) return state;
-      return state.stage === 'first'
-        ? { ...state, stage: 'handoff', first: result }
-        : { ...state, stage: 'finish', second: result };
+      if (state.stage === 'first') return { ...state, stage: 'handoff', first: result };
+      const { winner } = duelDecision(state.first, result);
+      const wins: [number, number] = [...state.wins];
+      if (winner !== null) wins[winner]++;
+      return { ...state, stage: 'finish', second: result, wins };
     }
     case 'ready':
       return state.stage === 'handoff' ? { ...state, stage: 'second' } : state;
@@ -62,7 +77,7 @@ export function duelReducer(state: DuelState, action: DuelAction): DuelState {
       if (state.stage !== 'finish') return state;
       return {
         stage: 'setup', round: state.round + 1, previousSeed: state.seed,
-        players: [state.players[1], state.players[0]],
+        players: [state.players[1], state.players[0]], wins: [state.wins[1], state.wins[0]],
       };
   }
 }

@@ -55,10 +55,35 @@ describe('pass and play', () => {
   it('rematches swap identities, drop both old results and change the opener even with the same random seed', () => {
     const finish = done(ready(done(playing, 'first', first)), 'second', second);
     const swapped = duelReducer(finish, { type: 'rematch' });
-    expect(swapped).toEqual({ stage: 'setup', players: ['Player 2', 'Player 1'], round: 2, previousSeed: first.seed });
+    expect(swapped).toEqual({ stage: 'setup', players: ['Player 2', 'Player 1'], round: 2, previousSeed: first.seed, wins: [0, 1] });
     const next = start(swapped);
     if (next.stage !== 'first') throw Error('Expected a fresh first turn');
     expect(nextWord('race', next.seed, [])).not.toBe(nextWord('race', first.seed, []));
     expect(done(next, 'first', first)).toBe(next);
+  });
+
+  it('keeps wins attached to each player when turns swap and does not count a draw', () => {
+    const finish = done(ready(done(playing, 'first', first)), 'second', second);
+    expect(finish.wins).toEqual([1, 0]);
+    const round2 = start(duelReducer(finish, { type: 'rematch' }));
+    if (round2.stage !== 'first') throw Error('Missing rematch');
+    const draw = { ...first, seed: round2.seed };
+    const tied = done(ready(done(round2, 'first', draw)), 'second', draw);
+    expect(tied.wins).toEqual([0, 1]);
+    const round3 = start(duelReducer(tied, { type: 'rematch' }));
+    if (round3.stage !== 'first') throw Error('Missing third round');
+    expect(round3.players).toEqual(playing.players);
+    const third = done(ready(done(round3, 'first', { ...second, seed: round3.seed })),
+      'second', { ...first, seed: round3.seed });
+    expect(third.wins).toEqual([1, 1]);
+    expect(done(third, 'second', { ...first, seed: round3.seed })).toBe(third);
+  });
+
+  it('starts a fresh series when another player joins', () => {
+    const finish = done(ready(done(playing, 'first', first)), 'second', second);
+    const rematch = duelReducer(finish, { type: 'rematch' });
+    const next = duelReducer(rematch, { type: 'start', players: ['Sam', 'Player 1'], seed: 'new' });
+    expect(next).toMatchObject({ round: 1, players: ['Sam', 'Player 1'], wins: [0, 0] });
+    expect(finish.wins).toEqual([1, 0]);
   });
 });

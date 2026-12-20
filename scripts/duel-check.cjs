@@ -122,6 +122,11 @@ async function duel(browser, width) {
   await page.locator('main.duel-setup').waitFor();
   assert.equal(await field(page, 'First').inputValue(), 'Player 2');
   assert.equal(await field(page, 'Second').inputValue(), 'Sam');
+  assert.equal(await page.locator('.duel-series b').innerText(), '1 – 0');
+  await field(page, 'First').fill('New player');
+  assert.equal(await page.locator('.duel-series').count(), 0);
+  await field(page, 'First').fill('Player 2');
+  assert.equal(await page.locator('.duel-series b').innerText(), '1 – 0');
   await start(page, true);
   assert.notEqual(await skip(page), words[0]);
   await confirm(page, 'End turn');
