@@ -1,5 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { armOf } from '../experiments';
+import { firstClimb, showGoals } from '../journey';
+import { FirstClimb, Logo } from './FirstClimb';
+export { Logo } from './FirstClimb';
 import { GetAppCard } from './GetApp';
 import { CloudRestoreCard } from './CloudRestore';
 import { PAST_PRICE, pastCost, pastToClimb } from '../past';
@@ -39,23 +41,6 @@ import { shareCard } from '../shareCard';
 import { styleOf } from '../towerStyles';
 import { sfx } from '../sound';
 
-export function Logo() {
-  return (
-    <h1 className="logo" aria-label="Word Tower">
-      <span className="logo-tiles" aria-hidden="true">
-        {[...'WORD'].map((letter, i) => (
-          <b key={letter} style={{ '--i': i } as CSSProperties}>
-            {letter}
-          </b>
-        ))}
-      </span>
-      <span className="logo-race" aria-hidden="true">
-        TOWER
-      </span>
-    </h1>
-  );
-}
-
 export interface HomeProps {
   saved: Saved;
   today: number;
@@ -68,6 +53,7 @@ export interface HomeProps {
   onPast: () => void;
   onBadges: () => void;
   onCity: () => void;
+  onFirstLevel: () => void;
   onRewards: () => void;
   /** A gift-a-life link this visit came from, and whether it can be collected. */
   gift: (Gift & { check: GiftCheck }) | null;
@@ -86,9 +72,10 @@ export interface HomeProps {
 
 export function Home(props: HomeProps) {
   const { saved, today, update, challenge, onDecline, onStart, onDaily, onBadges } = props;
-  // A brand-new player's first game (an A/B test: see experiments.ts), pointed out with "Start here".
-  const firstGame = saved.games === 0 && !challenge ? armOf(saved.installId, 'first_game') : null;
-  const [showHow, setShowHow] = useState(saved.games === 0);
+  const firstGame = firstClimb(saved, !!challenge || !!props.gift);
+  const [browse, setBrowse] = useState(false);
+  const intro = firstGame && !browse ? firstGame : null;
+  const [showHow, setShowHow] = useState(false);
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
@@ -96,7 +83,7 @@ export function Home(props: HomeProps) {
 
   // Enter starts from the keyboard: the challenge, else today's tower, else a quick game.
   const startRef = useRef<() => void>(() => {});
-  startRef.current = () =>
+  startRef.current = intro === 'city' ? props.onFirstLevel : () =>
     challenge
       ? onStart(challenge.kind, challenge.minutes, challenge)
       : !tower?.done
@@ -113,9 +100,7 @@ export function Home(props: HomeProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  return (
-    <main className="screen home">
-      <FloatingLetters />
+  const soundButton = (
       <button
         className="icon-btn sound"
         onClick={() => update({ sound: !saved.sound })}
@@ -126,7 +111,21 @@ export function Home(props: HomeProps) {
           {saved.sound ? <path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
         </svg>
       </button>
+  );
 
+  if (intro) return (
+    <main className="screen home welcome-screen">
+      <FloatingLetters />
+      {soundButton}
+      <CloudRestoreCard games={saved.games} />
+      <FirstClimb game={intro} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} />
+    </main>
+  );
+
+  return (
+    <main className="screen home">
+      <FloatingLetters />
+      {soundButton}
       <div className="home-top">
         <button className="coin-pill" onClick={props.onShop} aria-label={`${saved.coins.toLocaleString()} coins, open the shop`}>
           <Icon name="coin" className="pill-icon" /> <b>
@@ -146,6 +145,7 @@ export function Home(props: HomeProps) {
       </div>
 
       <Logo />
+      {firstGame && <button className="first-more" onClick={() => setBrowse(false)}>Back to first climb</button>}
 
       <GetAppCard games={saved.games} today={today} />
       <CloudRestoreCard games={saved.games} />
@@ -306,7 +306,7 @@ export function Home(props: HomeProps) {
 
       <ClimbCard saved={saved} onClimb={props.onClimb} />
 
-      <EventChip saved={saved} today={today} onOpen={props.onRewards} />
+      {showGoals(saved.games) && <EventChip saved={saved} today={today} onOpen={props.onRewards} />}
 
       {!challenge && (
         <section className="play-panel" aria-labelledby="quick-play">

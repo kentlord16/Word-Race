@@ -1,0 +1,33 @@
+import type { Saved } from './store';
+import { DAILY_FLOORS, goalOf, scoreOf, type Result } from './game';
+import { armOf } from './experiments';
+
+/** First visit only. Never hide a saved climb, restore, gift, or incoming challenge. */
+export function firstClimb(s: Saved, linked: boolean) {
+  if (linked || s.games || s.dailyTower || s.anytimeTower || s.climb || s.pastTower ||
+      s.dailyRace || s.welcomeGift || s.seenTutorial || Object.keys(s.city.stars).length || !s.city.lives) return null;
+  return armOf(s.installId, 'first_game');
+}
+
+/** Stop short of putting weekly rewards ahead of a player's first two games. */
+export const showGoals = (games: number) => games >= 3;
+
+/** Carry a near miss into a fresh, unranked tower. Never change an existing save or a friend's rules. */
+export function nextGoal(result: Result, held: boolean) {
+  if (held || result.kind !== 'tower' || result.level || result.endless || result.past || result.gaveUp) return undefined;
+  const { solved } = scoreOf(result);
+  return solved > 0 && solved < goalOf(result) && solved < DAILY_FLOORS ? solved + 1 : undefined;
+}
+
+/** A short, personal line under the score, based only on this player's climb. */
+export function highlight(result: Result, target?: number): string | null {
+  if (result.kind !== 'tower') return null;
+  const solved = result.boards.filter(b => b.solved);
+  if (target && solved.length >= target) return `Goal reached · floor ${target} cleared!`;
+  const first = solved.filter(b => b.guesses === 1);
+  if (first.length > 1) return `${first.length} words on the first try!`;
+  if (first.length === 1) return `${first[0].word.toUpperCase()} on the first try!`;
+  const longest = solved.reduce((n,b) => Math.max(n, b.word.length), 0);
+  if (longest >= 6) return `You cracked a ${longest}-letter word!`;
+  return null;
+}

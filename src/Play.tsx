@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { isWord, loadLength } from './dictionary';
+import { guessProblem, loadLength } from './dictionary';
+import './play-polish.css';
 import {
   type Board,
   type Boost,
@@ -14,7 +15,6 @@ import {
   TOWER_LENGTHS,
   baseGuesses,
   lengthFor,
-  hardModeProblem,
   letterMarks,
   letterToReveal,
   lettersToSweep,
@@ -110,6 +110,7 @@ interface Props {
   coach?: boolean;
   onCoachDone?: () => void;
   /** A score to beat: your best for this race, or a friend's in a challenge. */
+  personalGoal?: number;
   target?: { label: string; score: number; rival: boolean };
   /** A Sky Climb: no top, a lucky chest every tier, and a height to beat: your best, or a friend's in a challenge. */
   endless?: { best: number; rival?: string };
@@ -219,7 +220,7 @@ export function Play(props: Props) {
   function landBonusRow(delay: number, banner: string) {
     const t = setTimeout(() => {
       sfx.bonus();
-      boardRef.current?.animate(
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) boardRef.current?.animate(
         [
           { transform: 'translateY(0)' },
           { transform: 'translateY(6px) scale(1.02, 0.97)' },
@@ -360,6 +361,8 @@ export function Play(props: Props) {
   // After a board ends, deal the next one — or end the game.
   const dealNext = () => {
     if (outcome === 'top' || outcome === 'fell') return finish();
+    setNudge(null);
+    setLastCall(0);
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
@@ -398,7 +401,8 @@ export function Play(props: Props) {
     if (!outcome || paused) return;
     // With a continue on offer, the climb waits for the player's choice.
     if (outcome === 'fell' && props.onContinue && !revived && !gaveUp) return;
-    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: COLLAPSE_MS + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
+    const collapse = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLLAPSE_MS;
+    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: collapse + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     const t = setTimeout(() => dealRef.current(), hold);
     return () => clearTimeout(t);
   }, [outcome, paused]);
@@ -460,6 +464,9 @@ export function Play(props: Props) {
     }
     if (solved) {
       sfx.solved(climbed - 1);
+      if (props.personalGoal === climbed) {
+        setClimbToast({ text: `Goal reached! Floor ${climbed}`, art: 'flag', id: now });
+      }
       if (props.endless) {
         const best = props.endless.best;
         if (climbed % TIER_FLOORS === 0) {
@@ -486,18 +493,12 @@ export function Play(props: Props) {
   }
 
   function submit() {
-    const problem =
-      draft.length < answer.length
-        ? 'Not enough letters'
-        : !isWord(draft)
-          ? 'Not in our word list'
-          : boardHard
-            ? hardModeProblem(draft, guesses, answer)
-            : null;
+    const problem = guessProblem(draft, guesses, answer, boardHard);
     if (problem) {
       sfx.nope();
       return setNudge({ text: problem, id: Date.now() });
     }
+    setNudge(null);
     const next = [...guesses, draft];
     setGuesses(next);
     setDraft('');
@@ -584,6 +585,8 @@ export function Play(props: Props) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key === 'escape') return pauseKeyRef.current();
+      if (paused || (key === 'enter' && e.target instanceof HTMLButtonElement)) return;
+      if (key === 'enter' && e.repeat) return;
       if (key === 'enter') e.preventDefault();
       if (key === 'enter' || /^[a-z]$/.test(key)) pressRef.current(key);
       else if (key === 'backspace') pressRef.current('back');
@@ -665,10 +668,11 @@ export function Play(props: Props) {
                 solved={solvedCount}
                 bonus={props.bonusFloor}
                 rival={props.target?.rival ? props.target : undefined}
+                personalGoal={props.personalGoal}
                 lengths={props.lengths}
               />
             )}
-            {props.lengths && <StarMeter stars={onCourse} />}
+            {props.lengths && !props.endless && <StarMeter stars={onCourse} />}
           </div>
         )}
 
@@ -695,6 +699,7 @@ export function Play(props: Props) {
               {props.levelLabel && <>{props.levelLabel} · </>}
               Floor <b>{floorNow}</b>
               {goal ? ` of ${goal}` : props.endless ? ` · tier ${tier}` : level > 1 ? ` · level ${level}` : ''} · {answer.length} letters
+              {props.personalGoal && floorNow === props.personalGoal && !outcome && <em className="bonus-floor"> · <Icon name="flag" /> goal</em>}
               {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
                 <em className="bonus-floor">
                   {' '}
@@ -728,7 +733,9 @@ export function Play(props: Props) {
             : ''}
         </p>
         <div className="toast-slot" aria-live="assertive">
-          {outcome === 'top' ? (
+          {nudge && !outcome ? (
+            <div className="toast" key={nudge.id}>{nudge.text}</div>
+          ) : outcome === 'top' ? (
             <div className="toast good big">
               <Icon name="trophy" /> Top of the tower!
             </div>
@@ -757,10 +764,6 @@ export function Play(props: Props) {
           ) : bonusBanner ? (
             <div className="toast bonus" key={bonusBanner}>
               <Icon name="bolt" /> {bonusBanner}
-            </div>
-          ) : nudge ? (
-            <div className="toast" key={nudge.id}>
-              {nudge.text}
             </div>
           ) : null}
         </div>
@@ -905,7 +908,7 @@ export function Play(props: Props) {
               </button>
             );
           })}
-          {tip && (
+          {tip && !outcome && !paused && (
             <div className="power-tip" role="note">
               Stuck? You get one of each power-up per {props.endless ? 'tier' : 'game'}.
             </div>
@@ -927,18 +930,20 @@ export function Play(props: Props) {
           <span className="coach-text">
           {guesses.length === 0 ? (
             <>
-              <b>Guess the {answer.length}-letter word.</b>
+              <b>Find the hidden word.</b>
               <span>
-                Type any word and press <span className="coach-go">GO</span>.
+                Type a {answer.length}-letter word and press <span className="coach-go">GO</span>.
               </span>
             </>
           ) : guesses.length === 1 ? (
             <>
-              <i className="tile hit">A</i> right spot <i className="tile near">B</i> wrong spot <i className="tile miss">C</i> not in it
+              <span><i className="tile hit">A</i> right spot</span>
+              <span><i className="tile near">B</i> move it</span>
+              <span><i className="tile miss">C</i> absent</span>
             </>
           ) : (
             <>
-              <b>Use the colors to close in.</b>{' '}
+              <b>Use the clues to close in.</b>{' '}
               {tower && goal ? `Solve it to build floor 1 — ${goal} floors to the top!` : 'Solve it and the next word drops straight in.'}
             </>
           )}
@@ -956,7 +961,9 @@ export function Play(props: Props) {
                   key={key}
                   className={`key ${key.length > 1 ? `wide ${key}` : `letter ${keyMarks.get(key) ?? ''}${hotSwept.includes(key) ? ' hot' : ''}`}`}
                   data-k={key.length === 1 ? key : undefined}
-                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' : key}
+                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' :
+                    key + (keyMarks.has(key) ? ', ' + ({hit: 'right spot', near: 'wrong spot', miss: 'ruled out'})[keyMarks.get(key)!] : '')}
+                  onClick={(e) => { if (e.detail === 0) press(key); }}
                   onPointerDown={(e) => {
                     e.preventDefault();
                     press(key);
@@ -1068,17 +1075,18 @@ interface FloorMeterProps {
   goal: number;
   solved: number;
   bonus?: number;
+  personalGoal?: number;
   rival?: { label: string; score: number };
   lengths?: readonly number[];
 }
 
-function FloorMeter({ goal, solved, bonus, rival, lengths }: FloorMeterProps) {
+function FloorMeter({ goal, solved, bonus, rival, personalGoal, lengths }: FloorMeterProps) {
   return (
-    <div className="floor-meter" role="img" aria-label={`${solved} of ${goal} floors`}>
+    <div className="floor-meter" role="img" aria-label={`${solved} of ${goal} floors${personalGoal ? `, goal ${personalGoal}` : ''}`}>
       {Array.from({ length: goal }, (_, i) => (
         <i
           key={i}
-          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}${rival && i === rival.score - 1 ? ' rival' : ''}`}
+          className={`${i < solved ? 'built' : i === solved ? 'now' : ''}${i === bonus ? ' star' : ''}${(rival && i === rival.score - 1) || personalGoal === i + 1 ? ' rival' : ''}`}
           title={rival && i === rival.score - 1 ? `${rival.label} reached here` : undefined}
           style={{ '--w': lengths?.[i] ?? TOWER_LENGTHS[i % TOWER_LENGTHS.length] } as CSSProperties}
         />

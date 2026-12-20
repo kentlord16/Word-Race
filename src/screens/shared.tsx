@@ -188,7 +188,7 @@ export function Missions({ state, onClaim, highlight = [] }: { state: MissionSta
 }
 
 export function useCountUp(target: number) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? target : 0);
   useEffect(() => {
     if (n >= target) return;
     const t = setTimeout(() => setN(n + 1), Math.max(40, 700 / target));

@@ -1,0 +1,55 @@
+/* The first visit uses the same art, tiles and buttons as the rest of Home. */
+.home.welcome-screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.7rem);
+  gap: 0.75rem;
+  isolation: isolate;
+}
+.home.welcome-screen .sound { z-index: 2; }
+.first-climb {
+  width: 100%;
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.55rem, 2vh, 1.3rem);
+}
+.first-climb .logo { margin-top: 1.7rem; }
+.first-sky {
+  height: clamp(9rem, 32dvh, 19rem);
+  width: 100%;
+  position: relative;
+  background: radial-gradient(ellipse, #ffb9ef66, transparent 69%);
+}
+.first-sky .icon { position: absolute; height: auto; }
+.first-sky .first-tower { height: 100%; width: auto; left: 50%; transform: translateX(-50%); }
+.first-sky .first-builder { height: 36%; width: auto; right: 7%; bottom: 2%; transform: rotate(9deg); }
+.first-sky .first-star { height: 17%; width: auto; left: 14%; top: 26%; transform: rotate(-15deg); }
+.first-sky .first-spark { width: 7%; top: 35%; right: 21%; }
+.first-sky .drift-left { width: 22%; left: 1%; bottom: 15%; opacity: .8; }
+.first-sky .drift-right { width: 18%; right: 5%; top: 4%; opacity: .7; }
+.first-invite {
+  width: 100%;
+  padding: 1.3rem 1.15rem 1rem;
+  border-radius: 1.8rem;
+  background: linear-gradient(#ffffff25,#ffffff12), #34149180;
+  box-shadow: inset 0 0 0 2px #ffffff26, 0 .4rem 0 #24096140;
+}
+.first-invite h2 { font-size: clamp(1.55rem,7.4vw,2rem); line-height: 1.12; }
+.first-invite p { margin: .6rem auto 1.15rem; line-height: 1.34; font-size: 1.08rem; }
+.first-invite .btn { width: 100%; color: var(--ink); background: linear-gradient(#ffe980,var(--sun)); box-shadow: 0 .33rem 0 #e69815; }
+.first-invite .btn:active { transform: translateY(.15rem); box-shadow: 0 .18rem 0 #e69815; }
+.first-rules { display: block; margin-top: 1rem; font-size: .92rem; color: #f7eeff; }
+.first-more { min-height: 44px; font-size: 1.04rem; font-weight: 550; padding: .4rem 1rem; }
+.first-more span { font-size: 1.4em; margin-left: .2rem; vertical-align: -.05em; color: var(--sun); }
+@media (max-height: 690px) {
+  .first-climb { gap: .55rem; }
+  .first-climb .logo { --tile: 2.85rem; margin-top: 1.6rem; }
+  .first-climb .logo-race { font-size: 2.2rem; }
+  .first-sky { height: 24dvh; }
+  .first-invite { padding: .85rem; }
+  .first-invite p { margin: .4rem auto .75rem; font-size: .99rem; }
+  .first-rules { font-size: .85rem; }
+}
+@media (max-width: 360px) {
+  .home.welcome-screen .sound { top: calc(env(safe-area-inset-top) + .3rem); right: .45rem; }
+}

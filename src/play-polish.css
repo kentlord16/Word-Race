@@ -1,0 +1,95 @@
+/* Use the space actually left after the coach, power-ups, keyboard and safe areas. */
+@supports (height: 1cqh) {
+  .play .board-wrap { container-type: size; }
+  .play .board {
+    --tile: min(
+      3.7rem,
+      calc((100cqw - 0.4rem) / (var(--len) * 1.13)),
+      calc((100cqh - 3.1rem) / (var(--rows) * 1.13))
+    );
+  }
+  .play .board-info { max-width: 100%; text-align: center; text-wrap: balance; }
+}
+@media (max-height: 640px) {
+  .play .board-info { font-size: .85rem; margin-bottom: .32rem; }
+  .play .hud { padding-bottom: .2rem; }
+  .play .coach { font-size: .84rem; }
+  .play .coach-text { gap: .2rem .42rem; }
+  .play .coach .coach-buddy { width: 2rem; height: 2rem; }
+}
+.coach-text > span:has(.tile) { display: inline-flex; align-items: center; gap: .22rem; }
+.coach .tile { flex: none; }
+.play .board-info, .play .solved-count small { color: white; }
+.play .key.miss { color: #ded7f5; }
+.play .board .tile.miss { color: #f5efff; }
+
+/* A line for a match, a dot for a letter to move. The marks stay on the keyboard
+   too, and wait until the tile flips before appearing. */
+:is(.tile,.key):is(.hit,.near) { position: relative; }
+:is(.tile,.key):is(.hit,.near)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 7%;
+  border-radius: 1rem;
+  background: currentColor;
+  pointer-events: none;
+}
+:is(.tile,.key).hit::after { width: 38%; height: max(2px, 5%); }
+:is(.tile,.key).near::after { width: max(3px, 12%); aspect-ratio: 1; }
+.play .key.near::after { width: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .board .tile:is(.hit,.near)::after { animation: clue-in .12s calc(.25s + var(--i) * 90ms) backwards; }
+  .play .key:is(.hit,.near)::after { animation: clue-in .12s .35s backwards; }
+}
+@keyframes clue-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .play .collapse { display: none; }
+  .play .key { transition-delay: 0s !important; }
+}
+
+/* Lead with the game. Keep the full breakdown and claim controls together. */
+.done .big-score { font-size: clamp(4.4rem, 12dvh, 7.5rem); }
+.done .score-line { margin-bottom: .1rem; font-size: clamp(1.15rem, 5vw, 1.42rem); }
+.done .climb-moment { font-weight: 600; color: #fff5be; }
+.done .floor-meaning.on { padding: .6rem .8rem; border-radius: 1rem; background: #29106477; }
+.done .floor-meaning.on b { display: inline-block; margin-right: .28rem; color: var(--sun); }
+.earned-details { width: 100%; }
+.earned-details summary {
+  padding: .8rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  cursor: pointer;
+  font-weight: 550;
+}
+.earned-details summary b {
+  margin-left: .5rem;
+  padding: .2rem .5rem;
+  font-size: .8rem;
+  border-radius: 1rem;
+  color: var(--ink);
+  background: var(--sun);
+}
+.earned-list { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding-top: .5rem; }
+.done .actions.sticky { grid-template-columns: 1.1fr 1fr; }
+.done .actions.sticky .btn { min-height: 3.15rem; line-height: 1.1; }
+.done .actions .play-next { background: linear-gradient(#ffed93,#ffd247); color: var(--ink); box-shadow: 0 5px 0 #db8a17; }
+.done .actions .play-next:active { box-shadow: 0 2px 0 #db8a17; }
+.done .next-attempt { grid-column: 1 / -1; text-align: center; font-size: .89rem; color: #fff; }
+@media (max-width: 350px) {
+  .done .actions.sticky .btn { font-size: .94rem; }
+  .done .next-attempt { font-size: .81rem; }
+}
+.done .xp-row.leveled .xp-head strong { color: #875100; }
+.done.fell .floor-meaning { order: -1; margin: 0 0 .85rem; }
+@media (max-height: 650px) {
+  .done.fell .tower-view .floor.empty { display: none; }
+  .done.fell .tower-view .floor.fell { translate: .25rem .15rem; rotate: -5deg; }
+  .done.fell .tower-view .floor-meaning { margin-bottom: 1.1rem; }
+  .done.fell .daily-tag { font-size: .8rem; }
+  .done .eyebrow { font-size: .94rem; }
+  .done .big-score { font-size: 4rem; }
+  .play .toast-slot { top: 0; }
+  .play .toast { font-size: .89rem; }
+}

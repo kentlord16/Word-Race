@@ -1,4 +1,5 @@
 import { type CSSProperties, type KeyboardEvent as KeyEvent, useEffect, useRef, useState } from 'react';
+import { highlight, showGoals } from '../journey';
 import { preloadMeanings } from '../meanings';
 import {
   type Board,
@@ -32,6 +33,9 @@ import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, star
 import { Icon, PlayMark } from '../Icon';
 
 export interface DoneProps {
+  games: number;
+  aim?: number;
+  personalGoal?: number;
   result: Result;
   /** The coin jar before and after this game. */
   jar?: { before: number; after: number };
@@ -116,6 +120,7 @@ export function Done(props: DoneProps) {
 
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
+  const moment = highlight(result, props.personalGoal);
   const headline = challenge
     ? versus > 0
       ? `You beat ${rival}!`
@@ -124,7 +129,7 @@ export function Done(props: DoneProps) {
         : 'Dead heat!'
     : result.level
       ? top
-        ? `Level ${result.level} cleared!`
+        ? result.level === LEVEL_COUNT ? 'Tower City complete!' : `Level ${result.level} cleared!`
         : soClose
           ? `Level\u00a0${result.level} — so\u00a0close!`
           : `Level\u00a0${result.level} — the\u00a0tower\u00a0fell`
@@ -167,8 +172,8 @@ export function Done(props: DoneProps) {
   useEffect(() => {
     const readyAt = Date.now() + 1500;
     const onKey = (e: KeyboardEvent) => {
-      const busy = e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement;
-      if (e.key === 'Enter' && Date.now() > readyAt && !busy) againRef.current();
+      const busy = e.target instanceof Element && !!e.target.closest('button, input, summary, [role=button], [role=dialog]');
+      if (e.key === 'Enter' && !e.repeat && !e.defaultPrevented && Date.now() > readyAt && !busy) againRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -249,9 +254,10 @@ export function Done(props: DoneProps) {
         {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
         {dailyTower ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
       </p>
+      {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
       {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
-      {props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
-      {props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
+      {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
+      {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
       {result.daily && (
         <p className="daily-tag">
           Daily {tower ? 'tower' : 'race'} #{result.daily} · next in <NextTowerIn />
@@ -313,7 +319,7 @@ export function Done(props: DoneProps) {
         <p className="muted">Level on {tower ? 'floors' : 'words'}, decided on fewest guesses.</p>
       )}
 
-      {score.solved > 0 && (
+      {score.solved > 0 && !moment && (
         <p className="muted">
           {(score.guesses / score.solved).toFixed(1)} guesses per word ·{' '}
           {result.powers.length ? `${result.powers.length} power-up${result.powers.length === 1 ? '' : 's'}` : 'no power-ups'}
@@ -324,17 +330,27 @@ export function Done(props: DoneProps) {
 
       {tower && <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} lengths={floorsOf(result)} palette={props.towerStyle} />}
 
+      {(!tower || result.unfinished || result.boards.some(b => b.forgiven)) && <GotAway boards={result.boards} unfinished={result.unfinished} />}
       <XpRow gain={props.xp} before={props.xpBefore} />
       <CoinRow gain={props.coins} />
-      {props.jar && <JarLine {...props.jar} />}
-      {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
-      {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
-      {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
-      {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
-      {badges.length > 0 && <NewBadges badges={badges} />}
-      {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
+      <details className="earned-details" open={showGoals(props.games) && (badges.length > 0 || props.completed.length > 0)}>
+        <summary>
+          Progress &amp; rewards
+          {badges.length + props.completed.length > 0 && <b>{badges.length + props.completed.length} new</b>}
+        </summary>
+        <div className="earned-list">
+          {!showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
+          {!showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
+          {props.jar && <JarLine {...props.jar} />}
+          {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
+          {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
+          {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
+          {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
+          {badges.length > 0 && <NewBadges badges={badges} />}
+          {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
+        </div>
+      </details>
 
-      <GotAway boards={result.boards} unfinished={result.unfinished} />
 
       {challengeable && (
         <label className="name-field">
@@ -355,8 +371,10 @@ export function Done(props: DoneProps) {
 
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
-        <NextMission state={props.missions} />
-        <button className="btn secondary" onClick={onAgain}>
+        {props.aim ? (
+          <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
+        ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
+        <button className="btn primary play-next" onClick={onAgain}>
           {againLabel}
           {againLives && (
             <span className="cost-chip">
@@ -365,7 +383,7 @@ export function Done(props: DoneProps) {
             </span>
           )}
         </button>
-        <button className="btn primary" onClick={share}>
+        <button className="btn secondary" onClick={share}>
           {shareLabel}
         </button>
       </div>
@@ -687,7 +705,7 @@ export function TowerView({
   const roofAt = shown.map((x) => x.kind).lastIndexOf('built');
   const topped = !!goal && floors.length >= goal;
   // Tap a floor to read its word's meaning underneath.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(fellOn?.word ?? null);
   const pick = (word: string) => {
     preloadMeanings();
     setPicked((p) => (p === word ? null : word));
@@ -732,7 +750,7 @@ export function TowerView({
             <b>{picked}</b> <MeaningLine word={picked} />
           </>
         ) : (
-          'Tap a floor to see what its word means'
+          'Tap a word for its meaning'
         )}
       </p>
     </section>

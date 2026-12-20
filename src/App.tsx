@@ -90,6 +90,7 @@ import { setHapticsEnabled, setSoundEnabled, sfx } from './sound';
 import { setMusicEnabled } from './music';
 import { type Saved, bestKey, load, save } from './store';
 import { award, settleGame } from './settlement';
+import { nextGoal } from './journey';
 import { arrive, nextTower, replayLabel, resumeFloor } from './session';
 import { progressOf, TabBar } from './screens/shared';
 import { Home } from './screens/Home';
@@ -103,9 +104,9 @@ import { PastSheet } from './screens/PastTowers';
 
 type Screen =
   | { name: 'home' }
-  | { name: 'play'; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
+  | { name: 'play'; personalGoal?: number; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop' };
@@ -416,9 +417,10 @@ export function App() {
     track('game_start', { kind, challenge: !!from });
   }
 
-  function playAnytime() {
+  function playAnytime(target?: number) {
     const next = nextTower(saved.anytimeTower, newSeed);
-    setScreen({ name: 'play', kind: 'tower', minutes: null, seed: next.seed, challenge: next.challenge });
+    setScreen({ name: 'play', kind: 'tower', minutes: null, seed: next.seed, challenge: next.challenge,
+      personalGoal: saved.anytimeTower ? saved.anytimeTower.personalGoal : target });
     track('game_start', { kind: 'tower', resumed: next.resumed, challenge: !!next.challenge });
   }
 
@@ -511,7 +513,7 @@ export function App() {
     if (streakPrize) track('streak_prize', { days: streakPrize.days });
     setSaved(next);
     if (!(result.kind === 'tower' && score.solved < goalOf(result)) || newBest) sfx.finish();
-    setScreen({ name: 'done', ...summary });
+    setScreen({ name: 'done', ...summary, personalGoal: screen.name === 'play' ? screen.personalGoal : undefined });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)
@@ -614,6 +616,7 @@ export function App() {
     return (
       <Play
         key={screen.seed}
+        personalGoal={screen.personalGoal}
         kind={screen.kind}
         seed={screen.seed}
         minutes={screen.minutes}
@@ -639,7 +642,7 @@ export function App() {
           dailyTower
             ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, ...p, done: false } })
             : anytime
-              ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
+              ? (p: Progress) => update({ anytimeTower: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, personalGoal: screen.personalGoal, ...p } })
               : endless
                 ? (p: Progress) => update({ climb: { words: WORDS_VERSION, seed: screen.seed, challenge: screen.challenge, ...p } })
                 : pastDay
@@ -687,6 +690,7 @@ export function App() {
 
   if (screen.name === 'done') {
     const { result } = screen;
+    const aim = nextGoal(result, !!saved.anytimeTower || !!screen.challenge);
     const morePast = !!result.past && pastToClimb(today, saved.history, saved.past).length > 0;
     const finalLevel = result.level === LEVEL_COUNT && scoreOf(result).solved >= goalOf(result);
     const nextBadge = closestBadges(progressOf(saved), saved.badges)[0];
@@ -698,6 +702,8 @@ export function App() {
         {pastLayer}
         <Done
           {...screen}
+          games={saved.games}
+          aim={aim}
           pastMonth={result.past ? monthProgress(result.past, saved.history, saved.past) : undefined}
           name={saved.name}
           onName={(name) => update({ name })}
@@ -723,7 +729,7 @@ export function App() {
           shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
           // A retry spends a life right away; Next level goes to the map first, so its sheet shows the cost.
           againLives={result.level && scoreOf(result).solved < goalOf(result) ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
-          againLabel={replayLabel(result, saved.anytimeTower, morePast, againMinutes)}
+          againLabel={aim ? `Clear floor ${aim}` : replayLabel(result, saved.anytimeTower, morePast, againMinutes)}
           onAgain={() =>
             betweenGames(result, () =>
               finalLevel ? startClimb() : result.level
@@ -735,7 +741,7 @@ export function App() {
                   ? startClimb()
                   : morePast
                     ? setPastSheet({})
-                    : result.kind === 'tower' ? playAnytime() : start(result.kind, againMinutes),
+                    : result.kind === 'tower' ? playAnytime(aim) : start(result.kind, againMinutes),
             )
           }
           onHome={() => betweenGames(result, () => setScreen(result.level ? { name: 'city' } : { name: 'home' }))}
@@ -897,6 +903,7 @@ export function App() {
         saved={saved}
         onBadges={() => setScreen({ name: 'badges' })}
         onCity={() => setScreen({ name: 'city' })}
+        onFirstLevel={() => startLevel(1)}
         onRewards={() => setScreen({ name: 'rewards' })}
         onShop={() => setScreen({ name: 'shop' })}
         onWelcome={() => {
@@ -906,7 +913,7 @@ export function App() {
         onShared={() => shared('home').length}
         streakSave={todaySave && { offer: todaySave, lost: todayLost, onSave: () => saveStreak(today, todaySave.via, todayLost) }}
         onClimb={startClimb}
-        onResumeAnytime={playAnytime}
+        onResumeAnytime={() => playAnytime()}
         tabs={tabs}
         today={today}
         update={update}

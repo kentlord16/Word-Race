@@ -149,6 +149,8 @@ export interface AnytimeTower {
   powers: PowerUp[];
   bought?: PowerUp[];
   boost: Boost;
+  /** Optional next floor to aim for in an Anytime replay. */
+  personalGoal?: number;
   /** The friend's score, when this climb answers a challenge. */
   challenge: Challenge | null;
 }
