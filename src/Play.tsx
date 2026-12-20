@@ -331,9 +331,12 @@ export function Play(props: Props) {
 
   // Keep untimed games saved after every move. A finished board is already in
   // `boards`, so its guesses and boost aren't saved a second time.
+  const finished = useRef(false);
   const saveRef = useRef(onSave);
   saveRef.current = onSave;
   useEffect(() => {
+    // A remounted terminal board was just settled by the effect above. Never reopen it.
+    if (finished.current) return;
     saveRef.current?.({ boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost, hardBoard: boardHard });
   }, [boards, guesses, powers, bought, boost, outcome, boardHard]);
 
@@ -343,7 +346,6 @@ export function Play(props: Props) {
     return () => clearTimeout(t);
   }, [chest]);
 
-  const finished = useRef(false);
   const finish = (unfinished?: string, how: { gaveUp?: boolean; endedEarly?: boolean } = {}) => {
     if (finished.current) return;
     finished.current = true;
