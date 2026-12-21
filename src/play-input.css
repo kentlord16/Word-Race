@@ -78,3 +78,27 @@
   .play .advance-board span, .play .play-status .toast.good { animation: pop .14s ease-out; }
   .play .board { animation-duration: .16s; }
 }
+
+.coach-opener {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+  font-weight: 500;
+}
+.example-word {
+  flex: none;
+  min-height: 2.2rem;
+  padding: .25rem .55rem;
+  font-size: .9rem;
+  font-weight: 650;
+  color: white;
+  background: #4b27b0;
+  border-radius: .68rem;
+  box-shadow: 0 3px #321878;
+}
+.example-word:active { transform: translateY(2px); box-shadow: 0 1px #321878; }
+.example-word:focus-visible { outline-color: var(--ink); }
+@media (max-width: 350px) {
+  .example-word { font-size: .78rem; padding-inline: .38rem; }
+}

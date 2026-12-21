@@ -45,6 +45,14 @@ async function tower(browser, width) {
     return levelFor(1).lengths.map(length => wordsForSeed('lvl1', length)[0]);
   });
 
+  // One free example is just typing help. It can be changed or erased without
+  // spending a turn, even when it happens to be the answer.
+  await button(page, 'Try CAT without submitting').tap();
+  await draft(page, 'cat');
+  assert.equal((await read(page)).cityHeld.guesses.length, 0);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+  await draft(page, '');
+
   // A tap just outside the painted Q key still belongs to Q.
   const q = await page.locator('[data-k=q]').boundingBox();
   await page.touchscreen.tap(q.x + q.width + 1, q.y + q.height / 2);

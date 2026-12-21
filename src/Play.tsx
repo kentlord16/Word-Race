@@ -54,6 +54,8 @@ const TOP_PAUSE = 1800;
 const MISSED_PAUSE = 2600;
 const SKIPPED_PAUSE = 2000;
 const GO_FLASH = 650;
+// Examples depend only on word length. They neither inspect nor change the puzzle.
+const OPENERS: Record<number, string> = { 3: 'cat', 4: 'star', 5: 'train' };
 /** How long the falling tower plays before the missed word is revealed. */
 const COLLAPSE_MS = 2300;
 /** When a bonus row lands, measured from when it starts rising. */
@@ -808,6 +810,7 @@ export function Play(props: Props) {
       </div>
   );
   const covered = paused || (duel && timeUp);
+  const example = coaching && !guesses.length && !props.headStart && !powers.length ? OPENERS[answer.length] : undefined;
   return (
     <main className={`screen play ${kind}${duel ? ' duel' : ''}${frenzy ? ' frenzy' : ''}${low ? ' final-seconds' : ''}`}>
       <h1 className="sr-only">{duel ? 'Pass and play race' : daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
@@ -1122,10 +1125,15 @@ export function Play(props: Props) {
       </div>
 
       {coaching && (
-        <div className="coach" role="note" aria-live="polite" aria-hidden={covered}>
+        <div className="coach" role="note" aria-live="polite" aria-hidden={covered} inert={covered}>
           <Icon name={guesses.length >= 2 ? 'buddy-cheer' : 'buddy'} className="coach-buddy" key={Math.min(guesses.length, 2)} />
           <span className="coach-text">
-            {guesses.length === 0 ? (
+            {example ? (
+              <span className="coach-opener">
+                <b>Find the hidden word.</b>
+                <span>Type {answer.length} letters, then <span className="coach-go">GO</span>.</span>
+              </span>
+            ) : guesses.length === 0 ? (
               <>
                 <b>Find the hidden word.</b>
                 <span>Type a {answer.length}-letter word and press <span className="coach-go">GO</span>.</span>
@@ -1134,6 +1142,18 @@ export function Play(props: Props) {
               <ClueExamples guess={guesses[guesses.length - 1]} answer={answer} />
             )}
           </span>
+          {example && !draft && (
+            <button type="button" className="example-word" disabled={!playable}
+              aria-label={`Try ${example.toUpperCase()} without submitting`}
+              onClick={() => {
+                if (!playable || expired(elapsed())) return;
+                setNudge(null);
+                sfx.tap();
+                setDraft(example);
+              }}>
+              Try {example.toUpperCase()}
+            </button>
+          )}
         </div>
       )}
 
