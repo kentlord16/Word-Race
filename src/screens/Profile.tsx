@@ -1,3 +1,4 @@
+import { recordRescue, reviewWord } from '../rescueReview';
 import { type CSSProperties, useRef, useState, type ReactNode } from 'react';
 import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT } from '../campaign';
 import { unlockedLevel } from './City';
@@ -16,7 +17,7 @@ import { WordBookCard } from './WordBook';
 import { gameCenterAvailable, showGameCenter } from '../gameCenter';
 import { type NotifPermission, canRate, openStorePage } from '../native';
 
-export function ProfileSummary({ saved, onPast, onRescued }: { saved: Saved; onRescued: (word: string) => void; onPast?: (day: number) => void }) {
+export function ProfileSummary({ saved, onPast, onRescued, onReview }: { saved: Saved; onReview: (word: string, remembered: boolean) => void; onRescued: (word: string) => void; onPast?: (day: number) => void }) {
   const lv = levelOf(saved.xp);
   const today = dailyNumber();
   const fastest = saved.stats.fastest;
@@ -83,7 +84,7 @@ export function ProfileSummary({ saved, onPast, onRescued }: { saved: Saved; onR
           </div>
         ))}
       </dl>
-      <WordBookCard book={saved.book} rescue={saved.rescue} onRescued={onRescued} />
+      <WordBookCard book={saved.book} rescue={saved.rescue} onRescued={onRescued} reviews={saved.rescueReviews} onReview={onReview} />
       <MonthCalendar history={saved.history} past={saved.past} onPick={onPast} />
       <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />
@@ -145,7 +146,12 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif, onPast }: Bad
         </button>
       </header>
       {settings && <SettingsSheet saved={saved} onSetting={onSetting} onRestore={onRestore} notif={notif} onClose={() => setSettings(false)} />}
-      <ProfileSummary saved={saved} onPast={onPast} onRescued={word => onSetting({ rescue: removeRescue(saved.rescue, word) })} />
+      <ProfileSummary saved={saved} onPast={onPast} onRescued={word => onSetting({
+        rescue: removeRescue(saved.rescue, word),
+        rescueReviews: recordRescue(saved.rescueReviews, word, dailyNumber()),
+      })} onReview={(word, remembered) => onSetting({
+        rescueReviews: reviewWord(saved.rescueReviews, word, remembered, dailyNumber()),
+      })} />
       {gameCenterAvailable() && (
         <div className="gc-row">
           <button className="btn secondary" onClick={() => void showGameCenter('leaderboards')}>

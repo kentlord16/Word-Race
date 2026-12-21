@@ -1,20 +1,27 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { type Book, bookPrize, bookWords, countsByLength, lastBookPage, nextBookPage } from '../book';
 import { dailyNumber } from '../game';
 import { preloadMeanings } from '../meanings';
 import { useFocusTrap } from '../useFocusTrap';
-import { Icon } from '../Icon';
+import { Icon, PlayMark } from '../Icon';
+import { RESCUE_ROUND } from '../rescue';
+import { reviewProgress } from '../rescueReview';
 import { MeaningLine } from './shared';
-import { Rescue, type RescueProps } from './Rescue';
+import { Rescue, ReviewRound, type RescueProps, type ReviewProps } from './Rescue';
 
 const PAGE = 40;
+type BookProps = { book: Book } & RescueProps & ReviewProps;
 
 /** Profile's door into the word book: how many words, and the newest few. */
-export function WordBookCard({ book, rescue, onRescued }: { book: Book } & RescueProps) {
+export function WordBookCard(props: BookProps) {
+  const { book, rescue, reviews } = props;
+  const today = dailyNumber();
+  const progress = useMemo(() => reviewProgress(reviews, rescue, today), [reviews, rescue, today]);
+  const covered = new Set([...rescue, ...progress.ready]);
   const [open, setOpen] = useState(false);
   const total = Object.keys(book).length;
-  const newest = bookWords(book).slice(0, 3);
+  const newest = bookWords(book).filter(w => !covered.has(w)).slice(0, 3);
   const next = nextBookPage(total);
   const from = lastBookPage(total);
   return (
@@ -24,7 +31,8 @@ export function WordBookCard({ book, rescue, onRescued }: { book: Book } & Rescu
         <span className="word-book-text">
           <b>Word book</b>
           <small>{total ? `${total.toLocaleString()} ${total === 1 ? 'word' : 'words'} collected, with meanings` : 'Every word you solve goes in here'}</small>
-          {rescue.length > 0 && <small className="rescue-ready">Word Rescue ready</small>}
+          {progress.ready.length > 0 ? <small className="rescue-ready">{progress.ready.length} ready for review</small>
+            : rescue.length > 0 && <small className="rescue-ready">Word Rescue ready</small>}
           {newest.length > 0 && (
             <span className="word-book-newest" aria-hidden="true">
               {newest.map((w) => (
@@ -46,20 +54,30 @@ export function WordBookCard({ book, rescue, onRescued }: { book: Book } & Rescu
           <path d="M9 5l7 7-7 7" />
         </svg>
       </button>
-      {open && createPortal(<WordBookSheet book={book} rescue={rescue} onRescued={onRescued} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<WordBookSheet {...props} progress={progress} covered={covered} today={today} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
 
-function WordBookSheet({ book, rescue, onRescued, onClose }: { book: Book; onClose: () => void } & RescueProps) {
+function WordBookSheet({ book, rescue, onRescued, reviews, onReview, progress, covered, today, onClose }: BookProps & {
+  progress: ReturnType<typeof reviewProgress>; covered: Set<string>; today: number; onClose: () => void;
+}) {
   const card = useRef<HTMLDivElement>(null);
-  useFocusTrap(card, true, onClose);
+  const [playing, setPlaying] = useState(false);
+  const [round, setRound] = useState<string[] | null>(null);
+  const [shownWords, setShownWords] = useState<Set<string>>(() => new Set());
+  const returning = useRef(false);
+  const leaveReview = () => { returning.current = true; setRound(null); };
+  useFocusTrap(card, true, round ? leaveReview : onClose);
+  useLayoutEffect(() => {
+    if (!round && returning.current) card.current?.querySelector<HTMLElement>('.review-entry')?.focus();
+  }, [round]);
+  const { ready, next, mastered } = progress;
   const [length, setLength] = useState<number | undefined>(undefined);
   const [shown, setShown] = useState(PAGE);
   const counts = useMemo(() => countsByLength(book), [book]);
   const words = useMemo(() => bookWords(book, length), [book, length]);
   const total = Object.keys(book).length;
-  const today = dailyNumber();
   const pick = (n: number | undefined) => {
     setLength(n);
     setShown(PAGE);
@@ -77,8 +95,30 @@ function WordBookSheet({ book, rescue, onRescued, onClose }: { book: Book; onClo
             </svg>
           </button>
         </header>
-        <Rescue rescue={rescue} onRescued={onRescued} />
-        {total === 0 ? (
+        {!round && <Rescue rescue={rescue} onRescued={onRescued} onPlaying={setPlaying} />}
+        {round ? (
+          <ReviewRound round={round} reviews={reviews} onReview={onReview} onClose={leaveReview} today={today} />
+        ) : !playing && progress.total > 0 && (
+          ready.length > 0 ? (
+            <button className="rescue rescue-launch review-entry" onClick={() => setRound(ready.slice(0, RESCUE_ROUND))}>
+              <Icon name="grad-cap" size="2.35rem" />
+              <span>
+                <b>{ready.length} ready for review</b>
+                <small>Recall {Math.min(ready.length, RESCUE_ROUND)} · {mastered} mastered</small>
+              </span>
+              <span className="rescue-go"><PlayMark /></span>
+            </button>
+          ) : (
+            <div className="rescue rescue-launch review-entry" tabIndex={-1}>
+              <Icon name={next ? 'grad-cap' : 'laurel'} size="2.35rem" />
+              <span>
+                <b>{next === null ? 'Review complete!' : next === today + 1 ? 'Review tomorrow' : `Review in ${next - today} days`}</b>
+                <small>{mastered} of {progress.total} rescued {progress.total === 1 ? 'word' : 'words'} mastered</small>
+              </span>
+            </div>
+          )
+        )}
+        {round || playing ? null : total === 0 ? (
           <div className="book-empty">
             <Icon name="buddy" className="book-empty-buddy" />
             <p>
@@ -101,11 +141,19 @@ function WordBookSheet({ book, rescue, onRescued, onClose }: { book: Book; onClo
             <ul className="book-list">
               {words.slice(0, shown).map((w) => (
                 <li key={w}>
-                  <b>
-                    {w}
-                    {book[w] === today && <em className="book-new">New</em>}
-                  </b>
-                  <MeaningLine word={w} />
+                  {covered.has(w) && !shownWords.has(w) ? (
+                    <button className="book-covered" onClick={() => setShownWords(new Set(shownWords).add(w))}>
+                      <Icon name="books" /> Show practice word · {w.length} letters
+                    </button>
+                  ) : (
+                    <>
+                      <b>
+                        {w}
+                        {book[w] === today && <em className="book-new">New</em>}
+                      </b>
+                      <MeaningLine word={w} />
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

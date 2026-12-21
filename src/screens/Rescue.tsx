@@ -2,6 +2,7 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent 
 import { Icon, PlayMark } from '../Icon';
 import { preloadMeanings, useMeaning } from '../meanings';
 import { RESCUE_ROUND, rescueMove, scramble, spelling, type RescueMove, type RescuePlay } from '../rescue';
+import { RECALL_GOAL, type RescueReviews } from '../rescueReview';
 import { sfx } from '../sound';
 import './rescue.css';
 
@@ -12,7 +13,7 @@ export interface RescueProps {
 
 /** Snapshot the set on Play. A win removes the word immediately from the save
  * without changing what the player sees or bringing in more words mid-round. */
-export function Rescue({ rescue, onRescued }: RescueProps) {
+export function Rescue({ rescue, onRescued, onPlaying }: RescueProps & { onPlaying?: (active: boolean) => void }) {
   const [round, setRound] = useState<string[] | null>(null);
   const [index, setIndex] = useState(0);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -25,12 +26,12 @@ export function Rescue({ rescue, onRescued }: RescueProps) {
   if (round) return (
     <Puzzle key={index} word={round[index]} position={index + 1} total={round.length}
       onRescued={onRescued} onNext={() => setIndex(index + 1)}
-      onClose={() => { returning.current = true; setRound(null); }} />
+      onClose={() => { returning.current = true; setRound(null); onPlaying?.(false); }} />
   );
   if (!count) return null;
   return (
     <button className="rescue rescue-launch" ref={launcher} onFocus={preloadMeanings} onPointerEnter={preloadMeanings}
-      onClick={() => { setIndex(0); setRound(rescue.slice(0, count)); }}>
+      onClick={() => { setIndex(0); setRound(rescue.slice(0, count)); onPlaying?.(true); }}>
       <Icon name="quill" size="2.35rem" />
       <span><b>Word Rescue</b><small>{count} {count === 1 ? 'word' : 'words'} to unscramble</small></span>
       <span className="rescue-go"><PlayMark /></span>
@@ -54,7 +55,7 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
   const next = useRef<HTMLButtonElement>(null);
   const [tiles] = useState(() => scramble(word, Math.random));
   const [play, setPlay] = useState<RescuePlay>({ picked: [], helped: false });
-  const meaning = useMeaning(word);
+  const sent = useRef(false);
   const guess = spelling(tiles, play);
   const solved = guess === word;
   const full = guess.length === word.length;
@@ -67,10 +68,12 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
   }, [solved]);
 
   function move(action: RescueMove) {
+    if (sent.current) return;
     const changed = rescueMove(word, tiles, play, action);
     if (changed === play) return;
     setPlay(changed);
     if (spelling(tiles, changed) === word) {
+      sent.current = true;
       sfx.solved(position - 1);
       onRescued(word);
     } else if (action === 'hint') sfx.power();
@@ -101,19 +104,7 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
         </button>
       </div>
-      <p className="rescue-clue" id={clue} aria-live="polite">
-        {meaning ? (
-          <>
-            <i>{meaning.pos}</i>{' '}
-            {solved ? meaning.text : meaning.text.split(new RegExp(`\\b${word}\\b`, 'i')).map((part, i) => (
-              <Fragment key={i}>
-                {i > 0 && <><span className="sr-only">blank</span><span aria-hidden="true">____</span></>}
-                {part}
-              </Fragment>
-            ))}
-          </>
-        ) : `${word.length} letters · A word you missed`}
-      </p>
+      <Clue id={clue} word={word} revealed={solved} />
       <div className={`rescue-answer${solved ? ' rescued' : full ? ' retry' : ''}`} aria-hidden="true">
         {tiles.map((_, i) => <span key={i} className={guess[i] ? 'placed' : ''}>{guess[i]}</span>)}
       </div>
@@ -149,6 +140,116 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/** Some definitions contain the target word. Keep it hidden until feedback. */
+function Clue({ word, id, revealed }: { word: string; id: string; revealed: boolean }) {
+  const meaning = useMeaning(word);
+  return (
+    <p className="rescue-clue" id={id} aria-live="polite">
+      {meaning ? (
+        <>
+          <i>{meaning.pos}</i>{' '}
+          {revealed ? meaning.text : meaning.text.split(new RegExp(`\\b${word}\\b`, 'i')).map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && <><span className="sr-only">blank</span><span aria-hidden="true">____</span></>}
+              {part}
+            </Fragment>
+          ))}
+        </>
+      ) : `${word.length} letters · A word you missed`}
+    </p>
+  );
+}
+
+export interface ReviewProps {
+  reviews: RescueReviews;
+  onReview: (word: string, remembered: boolean) => void;
+}
+
+/** The caller freezes up to three due words, so the queue may advance on
+ * submission while the player reads the feedback for their current word. */
+export function ReviewRound({ round, today, onClose, ...props }: ReviewProps & {
+  round: string[]; today: number; onClose: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const word = round[index];
+  const last = index + 1 === round.length;
+  return (
+    <Recall key={word} {...props} word={word} today={today} position={index + 1} total={round.length}
+      onClose={onClose} onNext={last ? onClose : () => setIndex(index + 1)} />
+  );
+}
+
+function Recall({ word, today, position, total, reviews, onReview, onNext, onClose }:
+  ReviewProps & Omit<PuzzleProps, 'onRescued'> & { today: number }) {
+  const title = useId();
+  const clue = useId();
+  const pattern = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  const submitted = useRef(false);
+  const [guess, setGuess] = useState('');
+  const [answer, setAnswer] = useState<boolean | null>(null);
+  const { due, recalls } = reviews[word];
+  const ready = guess.length === word.length;
+  const complete = answer !== null;
+  const mastered = recalls === RECALL_GOAL;
+
+  useLayoutEffect(() => {
+    (complete ? next.current : input.current)?.focus();
+  }, [complete]);
+
+  function submit(remembered: boolean) {
+    if (submitted.current) return;
+    submitted.current = true;
+    setAnswer(remembered);
+    if (remembered) sfx.solved(position - 1);
+    onReview(word, remembered);
+  }
+
+  return (
+    <section className="rescue rescue-game recall" aria-labelledby={title}>
+      <div className="rescue-heading">
+        <Icon name={answer ? 'buddy-cheer' : 'grad-cap'} size="2rem" />
+        <strong id={title}>Word review <small>{position} of {total}</small></strong>
+        <button onClick={onClose} aria-label="Close word review">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <Clue id={clue} word={word} revealed={complete} />
+      {complete ? (
+        <>
+          <div className={`rescue-answer${answer ? ' rescued' : ''}`} aria-hidden="true">
+            {[...word].map((letter, i) => <span key={i} className="placed">{letter}</span>)}
+          </div>
+          <div className="rescue-status" role="status">
+            <span className="sr-only">{word}. </span>
+            <strong>{answer ? mastered ? 'Word mastered!' : 'You remembered!' : 'Our word was ' + word.toUpperCase()}</strong>
+            {due !== null && <p>{due <= today + 1 ? 'Try again tomorrow' : `Next review in ${due - today} days`}</p>}
+          </div>
+        </>
+      ) : (
+        <form onSubmit={e => { e.preventDefault(); if (ready) submit(guess === word); }}>
+          <label htmlFor={pattern}>{word.length} letters · Starts with {word[0].toUpperCase()}</label>
+          <input id={pattern} ref={input} aria-describedby={clue} placeholder="Type the word"
+            autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="done"
+            maxLength={word.length} value={guess} onChange={e => setGuess(e.target.value.toLowerCase().replace(/[^a-z]/g, ''))} />
+          <div className="rescue-tools">
+            <button type="button" onClick={() => submit(false)}>Show answer</button>
+            <button type="submit" className="rescue-next" disabled={!ready}>Check</button>
+          </div>
+        </form>
+      )}
+      <p className="recall-progress">
+        <span aria-hidden="true">
+          {Array.from({ length: RECALL_GOAL }, (_, i) => <Icon key={i} name={recalls > i ? 'star' : 'star-empty'} />)}
+        </span>
+        {recalls === 0 ? 'Recall it on 3 days to master it' : `${recalls} of ${RECALL_GOAL} recalls`}
+      </p>
+      {complete && <button className="rescue-next" ref={next} onClick={onNext}>{position === total ? 'Done' : 'Next word'}</button>}
     </section>
   );
 }

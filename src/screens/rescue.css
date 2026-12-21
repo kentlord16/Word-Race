@@ -114,3 +114,58 @@
 }
 @keyframes rescue-letter { from { transform: translateY(.4rem) scale(.9); } }
 @keyframes rescue-cheer { 40% { transform: translateY(-.28rem) scale(1.04); } }
+
+/* A brief recall check before the dictionary opens. */
+.review-entry, .recall {
+  background: linear-gradient(130deg, #4d319b, #2a176a);
+  box-shadow: inset 0 0 0 1.5px #c8acff9e, inset 0 2px 0 #ffffff24;
+}
+
+.review-entry .rescue-go { background: var(--mint); box-shadow: 0 3px 0 var(--mint-lip); }
+.review-entry small { color: #f2eaff; }
+.book-covered { min-height: 2.6rem; font-size: .93rem; font-weight: 500; }
+.book-covered .icon { margin-right: .3rem; }
+
+.recall .rescue-clue { margin: .9rem .3rem; font-size: 1.04rem; line-height: 1.3; }
+.recall label { display: block; color: #fff1ba; font-weight: 500; }
+.recall input {
+  width: 100%;
+  min-height: 3rem;
+  margin: .65rem 0 .75rem;
+  padding: .45rem;
+  color: var(--ink);
+  border: none;
+  border-radius: .85rem;
+  text-align: center;
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.recall input::placeholder {
+  color: #604789;
+  font-size: 1.06rem;
+  font-weight: 450;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.recall .rescue-tools { gap: .5rem; }
+.recall .rescue-tools button { flex: 1; min-height: 2.8rem; margin: 0; padding: .3rem; }
+.recall .rescue-tools .rescue-next { justify-content: center; color: var(--ink); }
+.recall .rescue-next:disabled { cursor: default; box-shadow: none; background: #c4bce0; }
+.recall .rescue-status { font-size: .98rem; }
+.recall .rescue-status p { margin-top: .15rem; color: #fff; }
+.recall-progress {
+  margin: .8rem 0 .5rem;
+  font-size: .9rem;
+  color: #eee3ff;
+}
+.recall-progress span {
+  display: flex;
+  gap: .2rem;
+  justify-content: center;
+  margin: .4rem auto;
+  font-size: 1.15rem;
+}

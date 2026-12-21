@@ -1,3 +1,4 @@
+import { recordRescue } from './rescueReview';
 import type { DailyPair } from './sharing';
 import { removeRescue } from './rescue';
 import { claimRally, rallyReady } from './rally';
@@ -766,7 +767,7 @@ export function App() {
           {...screen}
           dailyPair={result.daily === today ? dailyPair : undefined}
           rescue={saved.rescue}
-          onRescued={word => setSaved(s => ({ ...s, rescue: removeRescue(s.rescue, word) }))}
+          onRescued={word => setSaved(s => ({ ...s, rescue: removeRescue(s.rescue, word), rescueReviews: recordRescue(s.rescueReviews, word, dailyNumber()) }))}
           standing={result.daily === ranking?.day ? ranking?.standing : undefined}
           onRank={onRank}
           pair={pair}
