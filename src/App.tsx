@@ -33,8 +33,6 @@ import {
   type CoinGain,
   bonusFloorFor,
   levelUpCoins,
-  MYSTERY_PRICE,
-  openMystery,
   type StreakSaveOffer,
   streakSaveOffer,
   type StreakPrize,
@@ -61,7 +59,7 @@ import {
   unlimitedLives,
 } from './campaign';
 import { City } from './screens/City';
-import { styleOf, TOWER_STYLES } from './towerStyles';
+import { styleOf } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, prizeText } from './events';
 import { type NotifPermission, askAdConsent, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
@@ -87,7 +85,7 @@ import { armsOf } from './experiments';
 import { syncGameCenter } from './gameCenter';
 import { updateWidget } from './widget';
 import { withTransition } from './fx';
-import { THEMES } from './themes';
+import { buyStyleSet } from './styleSets';
 import { WORDS_VERSION } from './words/answers';
 import { Play, type Progress } from './Play';
 import { setHapticsEnabled, setSoundEnabled, sfx } from './sound';
@@ -936,22 +934,11 @@ export function App() {
           setSaved((s) => grantProduct(s, p));
           return true;
         }}
-        onMystery={() => {
-          if (saved.coins < MYSTERY_PRICE) return null;
-          track('shop_buy', { item: 'mystery', coins: MYSTERY_PRICE });
-          const prize = openMystery(Math.random, {
-            shieldsFull: saved.shields >= MAX_SHIELDS,
-            unownedThemes: THEMES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
-            unownedStyles: TOWER_STYLES.filter((t) => t.price > 0 && !saved.owned.includes(t.id)).map((t) => t.id),
-          });
-          setSaved((s) => ({
-            ...s,
-            coins: s.coins - MYSTERY_PRICE + (prize.kind === 'coins' ? prize.amount : 0),
-            shields: s.shields + (prize.kind === 'shield' ? 1 : 0),
-            ...(prize.kind === 'theme' && { owned: [...s.owned, prize.id], theme: prize.id }),
-            ...(prize.kind === 'style' && { owned: [...s.owned, prize.id], towerStyle: prize.id }),
-          }));
-          return prize;
+        onBuySet={(offer) => {
+          if (buyStyleSet(saved, offer) === saved) return;
+          track('shop_buy', { item: 'set:' + offer.id, coins: offer.price });
+          sfx.chest('epic');
+          setSaved(s => buyStyleSet(s, offer));
         }}
         onShield={() => {
           if (saved.coins < SHIELD_PRICE || saved.shields >= MAX_SHIELDS) return;

@@ -4,16 +4,17 @@ import { THEMES, type Theme } from '../themes';
 import { ALL_STYLES, RALLY_STYLES, TOWER_STYLES, type TowerStyle, ownsStyle, styleOf } from '../towerStyles';
 import { ALBUM_GOAL, rallyAlbum } from '../rally';
 import { type Saved } from '../store';
-import { MYSTERY_PRICE, type MysteryPrize } from '../rewards';
+import { styleSets, type StyleSet } from '../styleSets';
 import { JAR, PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
 import { useFocusTrap } from '../useFocusTrap';
-import { sfx } from '../sound';
+import { createPortal } from 'react-dom';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { type ArtName } from '../art';
 import { UNLIMITED_PRICE, unlimitedLives } from '../campaign';
 import { mmss, useNow } from './City';
 import './shop.css';
+import './styleSets.css';
 
 const PRODUCT_ART: Record<ProductId, ArtName> = {
   starter_pack: 'chest-jackpot',
@@ -72,8 +73,8 @@ export interface ShopProps {
   onShield: () => void;
   /** An hour of Tower City levels that spend no lives. */
   onBuyUnlimited: () => void;
-  /** Pay for and open a mystery chest; returns what was inside, or null if it couldn't be bought. */
-  onMystery: () => MysteryPrize | null;
+  /** Buy exactly the reviewed items and equip both looks. */
+  onBuySet: (offer: StyleSet) => void;
   /** Buy a real-money product through the app store; resolves true once granted. */
   onPurchase: (p: Product) => Promise<boolean>;
   /** Ask the store for past purchases; resolves to a line to show the player. */
@@ -89,7 +90,7 @@ export function Shop({
   onEquipStyle,
   onShield,
   onBuyUnlimited,
-  onMystery,
+  onBuySet,
   onPurchase,
   onRestore,
   tabs,
@@ -120,28 +121,6 @@ export function Shop({
       {ownedProduct(p) ? <Check /> : busy === p.id ? '…' : p.price}
     </button>
   );
-  const [opening, setOpening] = useState<MysteryPrize | 'shaking' | null>(null);
-  // The prize is paid the moment the chest is bought; the shake is just for show,
-  // so leaving mid-animation can't lose anything.
-  const revealTimer = useRef(0);
-  useEffect(() => () => clearTimeout(revealTimer.current), []);
-  function open() {
-    if (saved.coins < MYSTERY_PRICE || opening) return;
-    const prize = onMystery();
-    if (!prize) return;
-    setOpening('shaking');
-    sfx.spin();
-    revealTimer.current = window.setTimeout(() => {
-      setOpening(prize);
-      sfx.chest(
-        prize.kind === 'theme' || prize.kind === 'style'
-          ? 'jackpot'
-          : prize.kind === 'shield' || (prize.kind === 'coins' && prize.amount >= 200)
-            ? 'epic'
-            : 'rare',
-      );
-    }, 1300);
-  }
   return (
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
@@ -169,11 +148,7 @@ export function Shop({
               const short = t.price - saved.coins;
               return (
                 <li key={t.id} className={`theme-card${equipped ? ' equipped' : ''}`} data-theme={t.id}>
-                  <span className="theme-tiles" aria-hidden="true">
-                    <i className="tile hit">W</i>
-                    <i className="tile near">O</i>
-                    <i className="tile miss">W</i>
-                  </span>
+                  <TileSample />
                   <strong>{t.name}</strong>
                   <small>{t.blurb}</small>
                   {equipped ? (
@@ -206,20 +181,7 @@ export function Shop({
       )}
       {category === 'Extras' && (
         <>
-          <section className="shield-card mystery-card">
-            <span className="shield-icon" aria-hidden="true">
-              <Icon name="chest-epic" />
-            </span>
-            <div>
-              <strong>Mystery chest</strong>
-              <small>40–400 coins, a shield or a new look. Full collections and extra shields pay coins.</small>
-              <small className="odds">Coins 70% · shield 18% · theme or style 12%</small>
-            </div>
-            <button className="btn primary theme-btn" aria-label={`Open mystery chest for ${MYSTERY_PRICE} coins`} onClick={open} disabled={saved.coins < MYSTERY_PRICE || !!opening}>
-              <Price n={MYSTERY_PRICE} />
-            </button>
-          </section>
-          {opening && <MysteryReveal prize={opening} onClose={() => setOpening(null)} />}
+          <StyleSets saved={saved} onBuySet={onBuySet} onEquip={onEquip} onEquipStyle={onEquipStyle} />
           <section className="shield-card">
             <span className="shield-icon" aria-hidden="true">
               <Icon name="shield" />
@@ -340,6 +302,23 @@ export function Shop({
 // Sample words only. Trying a style never exposes a daily answer or spends coins.
 const sample = ['sun', 'star', 'comet', 'planet', 'eclipse', 'stardust', 'moonlight'];
 
+function TowerSample({ style }: { style: TowerStyle }) {
+  return (
+    <div className="tower-sample" key={style.id} aria-hidden="true">
+      {sample.map((word, i) => (
+        <div key={word} style={{
+          '--floor': i,
+          '--brick': style.bricks[i % style.bricks.length],
+          '--edge': style.lips[i % style.lips.length],
+        } as CSSProperties}>
+          {[...word].map((letter, j) => <i key={j}>{letter}</i>)}
+        </div>
+      ))}
+      <Icon name="flag" />
+    </div>
+  );
+}
+
 function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 'saved' | 'onBuyStyle' | 'onEquipStyle'>) {
   const equipped = styleOf(saved.towerStyle);
   const [style, setStyle] = useState(equipped);
@@ -365,18 +344,7 @@ function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 's
       </header>
       <p>Try a look for your results and shared towers.</p>
       <div className="style-showcase" ref={showcase}>
-        <div className="tower-sample" key={style.id} aria-hidden="true">
-          {sample.map((word, i) => (
-            <div key={word} style={{
-              '--floor': i,
-              '--brick': style.bricks[i % style.bricks.length],
-              '--edge': style.lips[i % style.lips.length],
-            } as CSSProperties}>
-              {[...word].map((letter, j) => <i key={j}>{letter}</i>)}
-            </div>
-          ))}
-          <Icon name="flag" />
-        </div>
+        <TowerSample style={style} />
         <div className="style-action">
           <div aria-live="polite">
             <h3 id="preview-style">{style.name}</h3>
@@ -453,77 +421,6 @@ function TowerCollection({ saved, onBuyStyle, onEquipStyle }: Pick<ShopProps, 's
   );
 }
 
-function MysteryReveal({ prize, onClose }: { prize: MysteryPrize | 'shaking'; onClose: () => void }) {
-  const card = useRef<HTMLDivElement>(null);
-  const shaking = prize === 'shaking';
-  useFocusTrap(card, true, shaking ? undefined : onClose);
-  const theme = !shaking && prize.kind === 'theme' ? THEMES.find((t) => t.id === prize.id) : undefined;
-  const style = !shaking && prize.kind === 'style' ? styleOf(prize.id) : undefined;
-  return (
-    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="mystery-title">
-      <div className="pause-card mystery-reveal" ref={card}>
-        <span className={`mystery-box${shaking ? ' shaking' : ' open'}`} aria-hidden="true">
-          {style ? (
-            <span className="style-stack big">
-              {style.bricks.slice(0, 4).map((c, i) => (
-                <i
-                  key={i}
-                  style={
-                    {
-                      '--c': c,
-                      '--lip': style.lips[i],
-                      '--i': i,
-                    } as CSSProperties
-                  }
-                />
-              ))}
-            </span>
-          ) : (
-            <Icon
-              name={
-                shaking
-                  ? 'chest-epic'
-                  : prize.kind === 'coins'
-                    ? prize.amount >= 200
-                      ? 'coins-pile'
-                      : 'coins-stack'
-                    : prize.kind === 'shield'
-                      ? 'shield'
-                      : 'palette'
-              }
-            />
-          )}
-        </span>
-        <h2 id="mystery-title">
-          {shaking
-            ? 'Opening…'
-            : prize.kind === 'coins'
-              ? `+${prize.amount} coins`
-              : prize.kind === 'shield'
-                ? 'Streak shield!'
-                : style
-                  ? `${style.name} tower!`
-                  : `${theme?.name} theme!`}
-        </h2>
-        {!shaking && (
-          <>
-            <p className="muted">
-              {prize.kind === 'coins'
-                ? 'Added to your coins.'
-                : prize.kind === 'shield'
-                  ? 'It will save your streak the next time you need it.'
-                  : "It's yours — and it's on now."}
-            </p>
-            <button className="btn primary big" onClick={onClose} autoFocus>
-              Nice!
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /** An hour of unlimited lives: the classic coin sink for a campaign map. Counts down live while it runs. */
 function UnlimitedCard({ saved, onBuy }: { saved: Saved; onBuy: () => void }) {
   const now = useNow();
@@ -555,5 +452,125 @@ function UnlimitedCard({ saved, onBuy }: { saved: Saved; onBuy: () => void }) {
         </span>
       </button>
     </section>
+  );
+}
+
+function TileSample() {
+  return (
+    <span className="theme-tiles" aria-hidden="true">
+      <i className="tile hit">W</i>
+      <i className="tile near">O</i>
+      <i className="tile miss">W</i>
+    </span>
+  );
+}
+
+/** The same two items appear in the shop and on its confirmation sheet. */
+function SetPreview({ offer }: { offer: StyleSet }) {
+  return (
+    <div className="set-preview style-showcase">
+      <div>
+        <TowerSample style={offer.style} />
+        <b>{offer.style.name} tower</b>
+        <small>{offer.ownsStyle ? 'Owned' : <Price n={offer.style.price} />}</small>
+      </div>
+      <div data-theme={offer.theme.id}>
+        <TileSample />
+        <b>{offer.theme.name} tiles</b>
+        <small>{offer.ownsTheme ? 'Owned' : <Price n={offer.theme.price} />}</small>
+      </div>
+    </div>
+  );
+}
+
+function StyleSets({ saved, onBuySet, onEquip, onEquipStyle }: Pick<ShopProps, 'saved' | 'onBuySet' | 'onEquip' | 'onEquipStyle'>) {
+  const sets = styleSets(saved.owned);
+  const [selected, select] = useState(() => (sets.find(s => s.price > 0) ?? sets[0]).id);
+  const picker = useRef<HTMLButtonElement>(null);
+  const [review, setReview] = useState<StyleSet | null>(null);
+  const offer = sets.find(s => s.id === selected)!;
+  const short = offer.price - saved.coins;
+  const equipped = saved.theme === offer.theme.id && saved.towerStyle === offer.style.id;
+  return (
+    <section className="set-shelf" aria-labelledby="set-title">
+      <h2 id="set-title">Style sets</h2>
+      <div role="group" aria-label="Preview a set" className="set-picker">
+        {sets.map(set => (
+          <button key={set.id} ref={offer.id === set.id ? picker : null} aria-pressed={offer.id === set.id} onClick={() => select(set.id)}>
+            {set.theme.name}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        <SetPreview offer={offer} />
+        <div className="set-action">
+          {offer.price > 0 ? (
+            <>
+              <div>
+                <strong>Save <Price n={offer.discount} /></strong>
+                <small>{short > 0 ? `Need ${short.toLocaleString()} more` : 'Yours to keep'}</small>
+              </div>
+              <button className="btn primary" disabled={short > 0} onClick={() => setReview(offer)}>
+                {offer.ownsStyle || offer.ownsTheme ? 'Complete' : 'Get set'} · <Price n={offer.price} />
+              </button>
+            </>
+          ) : equipped ? (
+            <strong role="status"><Check /> Both in use</strong>
+          ) : (
+            <>
+              <strong>Set owned</strong>
+              <button className="btn secondary" onClick={() => {
+                onEquip(offer.theme);
+                onEquipStyle(offer.style);
+                picker.current?.focus();
+              }}>Use both</button>
+            </>
+          )}
+        </div>
+      </div>
+      {review && createPortal(
+        <ConfirmSet offer={review} coins={saved.coins}
+          available={offer.id === review.id && offer.price === review.price && short <= 0 &&
+            offer.ownsStyle === review.ownsStyle && offer.ownsTheme === review.ownsTheme}
+          onClose={() => setReview(null)}
+          onConfirm={() => {
+            onBuySet(review);
+            setReview(null);
+            // A completed purchase removes the button that opened the sheet.
+            picker.current?.focus();
+          }} />,
+        document.body,
+      )}
+    </section>
+  );
+}
+
+function ConfirmSet({ offer, coins, available, onClose, onConfirm }: {
+  offer: StyleSet; coins: number; available: boolean; onClose: () => void; onConfirm: () => void;
+}) {
+  const card = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const confirmed = useRef(false);
+  useFocusTrap(card, true, onClose);
+  useEffect(() => { cancel.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="set-confirm-title">
+      <div ref={card} className="pause-card set-confirm">
+        <h2 id="set-confirm-title">{offer.ownsStyle || offer.ownsTheme ? 'Complete this set?' : 'Buy this set?'}</h2>
+        <SetPreview offer={offer} />
+        {available ? (
+          <>
+            <p>Both looks will be in use. Switch either one anytime.</p>
+            <p className="set-balance">Save <Price n={offer.discount} /> · <Price n={coins - offer.price} /> left after purchase</p>
+            <button className="btn primary" onClick={() => {
+              if (confirmed.current) return;
+              confirmed.current = true;
+              onConfirm();
+            }}>Buy &amp; use · <Price n={offer.price} /></button>
+          </>
+        ) : <p role="status">Your balance or collection changed. Check the set again.</p>}
+        <button className="btn secondary" ref={cancel} onClick={onClose}>Cancel</button>
+      </div>
+    </div>
   );
 }

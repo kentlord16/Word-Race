@@ -78,7 +78,7 @@ export const TOWER_STYLES: TowerStyle[] = [
   },
 ];
 
-// A separate collection so neither a coin purchase nor the mystery chest
+// A separate collection so neither a direct purchase nor a style set
 // can grant a weekly reward. Each stamp lights one of the seven floors.
 export const RALLY_STYLES: TowerStyle[] = [
   {
