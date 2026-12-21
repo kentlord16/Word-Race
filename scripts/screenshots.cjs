@@ -4,6 +4,7 @@
 //   npx vite --port 5199 --strictPort   (in another terminal)
 //   node scripts/screenshots.cjs [http://localhost:5199/] [ios|android|ipad]
 //   ONLY=sky node scripts/screenshots.cjs …   (just the named shots)
+//   ONLY=pair node scripts/screenshots.cjs …  (optional daily recap in alternates/)
 //
 // Uses the Playwright that ships with the browser image; install `playwright`
 // as a dev dependency if it isn't found.
@@ -26,6 +27,7 @@ const PLATFORMS = {
 };
 
 const CAPTIONS = {
+  pair: ['Share both scores.', 'No spoilers.'],
   duel: ['Pass the phone.', 'Race a friend.'],
   home: ['Can you climb', 'all seven floors?'],
   climb: ['Seven floors.', 'One word at a time.'],
@@ -93,12 +95,13 @@ async function capture(platform) {
   const shots = {};
 
   /** A fresh phone with a lived-in save; returns the page and helpers. */
-  async function phone(saveOpts, { stubRandom = false, first = false, race = false } = {}) {
+  async function phone(saveOpts, { stubRandom = false, first = false, race = false, pair = false } = {}) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
     if (stubRandom) await ctx.addInitScript(() => { window.__random = Math.random; Math.random = () => 0.123456; });
     if (first) await ctx.addInitScript(() => localStorage.setItem('word-tower-arm:first_game', 'daily'));
     const page = await ctx.newPage();
-    if (race) await page.clock.install();
+    if (pair) await page.clock.install({ time: new Date('2026-12-20T12:00:00') });
+    else if (race) await page.clock.install();
     await page.goto(URL);
     const g = (code, ...a) => page.evaluate(async ([c, a]) => { const g = await import('/src/game.ts'); return new Function('g', 'a', c)(g, a); }, [code, a]);
     const today = await g('return g.dailyNumber()');
@@ -123,6 +126,55 @@ async function capture(platform) {
     const type = async (w) => { await page.keyboard.type(w, { delay: 25 }); await page.keyboard.press('Enter'); };
     const shot = async (name) => { shots[name] = await page.screenshot({ type: 'png' }); };
     return { ctx, page, g, today, type, shot };
+  }
+
+  // Play both dailies on the sample profile. The graph uses the game's offline
+  // pace car and solve times recorded on the board, with no posted scores.
+  if (ONLY?.includes('pair')) {
+    const { ctx, page, g, today, type, shot } = await phone(undefined, { pair: true });
+    const button = name => page.getByRole('button', { name, exact: true });
+    async function solve(kind, thinking) {
+      const seed = await g('return g.dailySeed(a[0], a[1])', kind, today);
+      const boards = [];
+      for (const seconds of thinking) {
+        const word = await g('return g.nextWord(a[0], a[1], a[2])', kind, seed, boards);
+        await page.getByRole('group', { name: `Word ${boards.length + 1}, ${word.length} letters` }).waitFor();
+        if (kind === 'race') await type(word === 'crane' ? 'pilot' : 'crane');
+        await page.clock.fastForward(seconds * 1000);
+        await type(word);
+        await page.locator('.row.won').waitFor();
+        boards.push({ word, solved: true, guesses: kind === 'race' ? 2 : 1 });
+        await page.clock.fastForward(2000);
+      }
+    }
+    await button('Start climbing').click();
+    await solve('tower', [6, 10, 14, 22, 24, 30, 35]);
+    await page.locator('main.done .tower-view').waitFor();
+    await page.reload();
+    await button('Race').click();
+    // Hold the clock between guesses so the three devices tell the same story.
+    await page.clock.pauseAt(new Date('2026-12-20T12:10:00'));
+    await button('Start daily race').click();
+    for (const light of ['3', '2', '1', 'GO!']) {
+      await page.locator('.countdown').getByText(light, { exact: true }).waitFor();
+      await page.clock.fastForward(1000);
+    }
+    await page.locator('.countdown').waitFor({ state: 'hidden' });
+    await solve('race', [19, 28, 13, 25, 30, 12, 23]);
+    await page.clock.fastForward(180000);
+    await page.locator('main.done .race-finish').waitFor();
+    await page.clock.resume();
+    await page.reload();
+    await button('Share both').click();
+    const preview = page.locator('.share-both .share-preview');
+    await preview.waitFor();
+    await preview.evaluate(image => image.decode());
+    await preview.click();
+    await page.locator('.share-both.enlarged .share-preview').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await sleep(500);
+    await shot('pair');
+    await ctx.close();
   }
 
   if (want('duel')) {
@@ -298,6 +350,7 @@ async function capture(platform) {
 
 // Rendered icons that float around each phone, breaking out of the frame: [name, left %, top %, size % of width, tilt].
 const PROPS = {
+  pair: [['envelope', -6, 24, 21, -14], ['flag-checkered', 85, 67, 20, 12]],
   duel: [['flag-checkered', 81, 23, 22, 12], ['bolt', -7, 61, 24, -15]],
   home: [['coin', -6, 15, 24, -14], ['flame', 84, 42, 20, 10], ['rocket', -4, 70, 21, -12]],
   climb: [['bulb', -8, 39, 21, -12], ['star', 87, 24, 19, 14], ['plus', 84, 61, 19, 8]],
@@ -328,6 +381,7 @@ async function frame(platform, shots) {
   // Android's eight main images already include Book. Keep Rewards as an optional swap.
   if (platform === 'android' && shots.rewards) order.push('rewards');
   if (shots.duel) order.push('duel');
+  if (shots.pair) order.push('pair');
   for (const [i, name] of order.entries()) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;
@@ -353,9 +407,9 @@ async function frame(platform, shots) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle').catch(() => {});
     await sleep(300);
-    const alternate = platform === 'android' && ['rewards', 'duel'].includes(name);
+    const alternate = name === 'pair' || (platform === 'android' && ['rewards', 'duel'].includes(name));
     const file = alternate
-      ? path.join(OUT, platform, 'alternates', `8-${name}.jpg`)
+      ? path.join(OUT, platform, 'alternates', `${platform === 'android' ? 8 : 10}-${name}.jpg`)
       : path.join(OUT, platform, `${i + 1}-${name}.jpg`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
