@@ -1,3 +1,4 @@
+import { PlayScenery } from './PlayScenery';
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { guessProblem, loadLength } from './dictionary';
@@ -403,19 +404,20 @@ export function Play(props: Props) {
     saveProgress.current();
   }, [boards, guesses, powers, bought, boost, outcome, boardHard, paused, climbDraft, gaveUp]);
 
-  // The periodic snapshot covers an interrupted run even if the browser
-  // doesn't dispatch pagehide. Flush the final write before unloading.
+  // The periodic snapshot covers an interrupted race. In any saved game,
+  // flush a final letter even if the page unloads before the next paint.
+  const saves = !!onSave;
   useEffect(() => {
-    if (!timed || !daily) return;
+    if (!saves) return;
     const save = () => saveProgress.current();
     const leaving = () => flushSync(save);
-    const t = running ? window.setInterval(save, 5000) : undefined;
+    const t = timed && daily && running ? window.setInterval(save, 5000) : undefined;
     window.addEventListener('pagehide', leaving);
     return () => {
       clearInterval(t);
       window.removeEventListener('pagehide', leaving);
     };
-  }, [timed, daily, running]);
+  }, [saves, timed, daily, running]);
 
   useEffect(() => {
     if (!chest) return;
@@ -810,6 +812,7 @@ export function Play(props: Props) {
     <main className={`screen play ${kind}${duel ? ' duel' : ''}${frenzy ? ' frenzy' : ''}${low ? ' final-seconds' : ''}`}>
       <h1 className="sr-only">{duel ? 'Pass and play race' : daily ? (tower ? 'Daily tower' : 'Daily race') : props.endless ? 'Sky Climb' : tower ? 'Word tower' : `${minutes}-minute race`}</h1>
       {tower && <Sky altitude={altitude} />}
+      <PlayScenery tower={tower} height={tower ? solvedCount : 0} styleId={props.towerStyle} />
       <header className="hud" inert={paused}>
         <button className="icon-btn pause-btn" onClick={pause} aria-label="Pause" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true">

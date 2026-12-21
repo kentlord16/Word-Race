@@ -1,0 +1,115 @@
+/* Keep the board's full 30rem column clear. The scene is painted once behind
+   play. The mask fades the landscape out before it reaches any text or tiles. */
+.play-horizon {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  --gutter: max(0px, 50vw - 15rem);
+  mask-image: linear-gradient(to right, #000, #000 calc(var(--gutter) * .74), transparent var(--gutter), transparent calc(100% - var(--gutter)), #000 calc(100% - var(--gutter) * .74), #000);
+}
+.valley {
+  background: radial-gradient(ellipse at 48% 95%, #dcc6ff45, transparent 73%);
+}
+.foothills, .night-circuit svg {
+  position: absolute;
+  width: 100%;
+  height: 52%;
+  bottom: 0;
+  left: 0;
+  opacity: .75;
+}
+.night-circuit {
+  background: radial-gradient(ellipse at 50% 65%, #f485ff99, transparent 56%);
+}
+.night-circuit svg { height: min(74%, 54vw); opacity: .8; }
+.track-edge {
+  stroke: #4cf6ff;
+  stroke-width: 6;
+  fill: none;
+  filter: drop-shadow(0 0 7px #00f2ff);
+}
+.track-edge.inner { stroke: #ffbcf1; stroke-width: 9; filter: drop-shadow(0 0 10px #ff78db); }
+.circuit-lamps { filter: drop-shadow(0 0 12px #4df4ff); }
+.frenzy .track-edge { stroke: #ffda61; filter: drop-shadow(0 0 14px #ff8277); }
+.valley .icon { position: absolute; height: auto; aspect-ratio: 1; }
+.distant-peak, .builder-isle {
+  position: absolute;
+  width: min(var(--gutter) * .62, 30dvh, 19rem);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.distant-peak { left: calc(100% - var(--gutter) * .47); top: 36%; }
+.distant-peak .hill-castle { width: 72%; right: -5%; top: 34%; opacity: .86; }
+.distant-peak .castle-cloud { width: 37%; left: 14%; top: 78%; opacity: .73; }
+.distant-peak .sky-ride { width: 39%; left: -8%; bottom: 74%; }
+.distant-peak .high-cloud { width: 32%; left: 33%; bottom: 78%; opacity: .45; }
+.builder-isle { left: calc(var(--gutter) * .46); top: 58%; }
+.builder-isle .isle-cloud { width: 57%; top: -135%; left: -11%; opacity: .48; }
+.isle-rock, .isle-grass { position: absolute; width: 98%; left: 1%; }
+.isle-rock {
+  top: 33%; height: 52%;
+  background: linear-gradient(100deg, #c78afa 8%, #8845e4 40%, #4f27b2 85%);
+  clip-path: polygon(0% 0%, 100% 0%, 89% 40%, 58% 92%, 51% 95%, 42% 94%, 14% 48%);
+}
+.isle-grass {
+  top: 16%; height: 34%; border-radius: 50%;
+  background: radial-gradient(ellipse at 45% 35%, #d3ff9e, #60e684 62%, #21bc8b 78%);
+  box-shadow: inset 0 4px 2px #d0ffb5, 0 7px 0 #1eac79, 0 10px 0 #39328e61;
+}
+.builder-isle .isle-tree { width: 30%; bottom: 66%; left: -1%; z-index: 1; }
+.builder-isle .isle-tree.second { width: 34%; bottom: 65%; left: 67%; }
+.isle-tower {
+  position: absolute; z-index: 2; bottom: 60%; width: 57%; left: 21.5%;
+  display: flex; flex-direction: column-reverse; align-items: center;
+  filter: drop-shadow(0 5px 2px #263a8457);
+}
+.isle-storey, .isle-roof {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-evenly;
+  border-radius: 9% / 35%;
+  aspect-ratio: 4.3;
+  background: linear-gradient(100deg, #fff7, transparent 35%, #31126722), var(--floor);
+  box-shadow: inset 0 2px 1px #ffffff8c, inset 0 -4px 1px var(--lip), inset -3px 0 2px #36128733;
+}
+.isle-storey i {
+  width: 16%; height: 52%; border-radius: 24%; background: #fff8c3;
+  box-shadow: inset 1px 2px #6333a24f, 0 1px 4px #fff6;
+}
+.isle-roof { --floor: #e6eeff; --lip: #a599e4; aspect-ratio: 8; }
+.isle-roof .icon { width: 49%; left: 4%; bottom: 55%; }
+.isle-roof .icon + .icon { width: 61%; left: 35%; bottom: 40%; }
+@media (prefers-reduced-motion: no-preference) {
+  .sky-ride { animation: scenic-bob 7s ease-in-out infinite alternate; }
+  .isle-storey:nth-last-child(2), .isle-roof .icon + .icon { animation: builder-hop .45s ease-out; }
+  @keyframes scenic-bob { to { transform: translateY(-9%); } }
+  @keyframes builder-hop { 45% { transform: translateY(-18%) rotate(5deg); } }
+}
+@media (max-width: 719px), (max-height: 465px) {
+  .distant-peak, .builder-isle { display: none; }
+  .play-horizon {
+    mask-image: linear-gradient(to right, #000, transparent 24%, transparent 76%, #000);
+    opacity: .48;
+  }
+  .foothills { height: 48%; width: max(100%, 48rem); }
+  .night-circuit svg { width: max(100%, 48rem); height: 58%; }
+}
+
+/* Two lit faces give the floating island depth under the grass. */
+.isle-rock::before, .isle-rock::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(11% 9%, 41% 31%, 49% 100%, 26% 69%);
+  background: linear-gradient(#d6baff99, #906fff2b);
+}
+.isle-rock::after {
+  clip-path: polygon(64% 25%, 100% 0%, 78% 77%, 52% 100%);
+  background: linear-gradient(#17057580, #4215c510);
+}
+@media (min-width: 720px) {
+  .valley .isle-cloud { top: auto; bottom: 185%; }
+  .play-horizon { -webkit-mask-image: linear-gradient(to right, #000, #000 calc(var(--gutter) * .74), transparent var(--gutter), transparent calc(100% - var(--gutter)), #000 calc(100% - var(--gutter) * .74), #000); }
+}
