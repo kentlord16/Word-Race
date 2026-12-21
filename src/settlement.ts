@@ -81,6 +81,7 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
   const next: Saved = {
     ...saved,
     ...(levelN && {
+      cityHeld: null,
       city: {
         ...saved.city,
         ...settleStreak(stake, cleared),

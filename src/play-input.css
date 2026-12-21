@@ -1,0 +1,79 @@
+/* Fill the dead seams between letters without enlarging Go or Backspace.
+   The surrounding keys retain their familiar spacing and visible edges. */
+.play .keyboard { --gap-x: .3rem; --gap-y: .4rem; gap: var(--gap-y); }
+.play .key-row { gap: var(--gap-x); }
+.play .key.letter::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--gap-y) / -2) calc(var(--gap-x) / -2);
+}
+.play .key.letter:active::after { animation: none; }
+.play .key:focus-visible {
+  outline: 3px solid #251259;
+  outline-offset: -4px;
+  box-shadow: 0 0 0 2px #fff486;
+  z-index: 1;
+}
+.play .key:is(.miss,.enter:not(.ready)):focus-visible { outline-color: #fff486; }
+.play .next-key { font-size: .77rem; letter-spacing: 0; }
+
+/* The insertion point also distinguishes the next ghost from an entered tile.
+   The underline and dot are reserved for clues from submitted letters. */
+.play .board .tile.ghost {
+  color: #92ffec;
+  background: #24165580;
+  box-shadow: inset 0 0 0 2px #7cf9daa6;
+}
+.play .board .row:not(.last) .tile.cursor {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+.play .board .row:not(.last) .tile.cursor.open { background: #ffffff42; }
+
+/* The whole solved board is one target. It replaces no other live control. */
+.play .advance-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  padding-block: min(12%, 1.75rem);
+  border-radius: .85rem;
+  z-index: 1;
+}
+.play .advance-board.above { align-items: start; }
+.advance-board span {
+  display: flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .46rem .62rem .46rem .88rem;
+  color: white;
+  background: #281658ed;
+  box-shadow: inset 0 0 0 1px #ffffff55, 0 .18rem .4rem #21134f30;
+  border-radius: 2rem;
+  font-size: .94rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.advance-board svg {
+  width: 1.22rem;
+  height: 1.22rem;
+  fill: none;
+  stroke: #fff17d;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.advance-board:active span { background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The last letter of a ten-letter win lands before auto-advance. */
+  .play .board:has(.advance-board) .row.won .tile {
+    animation: flip-hit .26s calc(var(--i) * 33ms) ease-in-out backwards,
+      hop .21s calc(.23s + var(--i) * 25ms) ease-out;
+  }
+  .play .board:has(.advance-board) .row.won .tile.hit::after {
+    animation-delay: calc(.13s + var(--i) * 33ms);
+  }
+  .play .advance-board span { animation: pop .14s ease-out; }
+  .play .board { animation-duration: .16s; }
+}

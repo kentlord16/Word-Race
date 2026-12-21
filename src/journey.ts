@@ -4,7 +4,9 @@ import { armOf } from './experiments';
 
 /** First visit only. Never hide a saved climb, restore, gift, or incoming challenge. */
 export function firstClimb(s: Saved, linked: boolean) {
-  if (linked || s.games || s.dailyTower || s.anytimeTower || s.climb || s.pastTower ||
+  if (linked || s.games) return null;
+  if (s.cityHeld) return s.cityHeld.level === 1 && !s.dailyTower && !s.dailyRaceHeld && !s.anytimeTower && !s.climb && !s.pastTower ? 'city' : null;
+  if (s.dailyTower || s.anytimeTower || s.climb || s.pastTower ||
       s.dailyRace || s.dailyRaceHeld || s.welcomeGift || s.seenTutorial || Object.keys(s.city.stars).length || !s.city.lives) return null;
   return armOf(s.installId, 'first_game');
 }

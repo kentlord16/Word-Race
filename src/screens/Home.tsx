@@ -85,7 +85,7 @@ export function Home(props: HomeProps) {
   const { kind, minutes } = saved;
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const tower = saved.dailyTower?.day === today ? saved.dailyTower : null;
-  const cityCard = <CityCard city={saved.city} onCity={props.onCity} first={firstGame === 'city'} />;
+  const cityCard = <CityCard city={saved.city} held={saved.cityHeld?.level} onCity={props.onCity} first={firstGame === 'city'} />;
   const future = challenge?.daily && challenge.daily > today;
   const played = challenge?.daily === today && (challenge.kind === 'tower' ? !!tower?.done : !!race);
   const myScore = played && challenge.kind === 'tower' && tower ? scoreOf(tower)
@@ -146,7 +146,7 @@ export function Home(props: HomeProps) {
       <button className="icon-btn first-help" onClick={() => setShowHow(true)} aria-label="How to play" aria-haspopup="dialog">?</button>
       {help}
       <CloudRestoreCard games={saved.games} />
-      <FirstClimb game={intro} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} onRace={() => { update({ kind: 'race' }); setBrowse(true); }} />
+      <FirstClimb game={intro} held={saved.cityHeld} onPlay={intro === 'city' ? props.onFirstLevel : () => onDaily('tower')} onMore={() => setBrowse(true)} onRace={() => { update({ kind: 'race' }); setBrowse(true); }} />
     </main>
   );
 
@@ -517,12 +517,12 @@ function ShareDaily({ dailyPair, today, tower, streak, name, towerStyle, onShare
 }
 
 /** Tower City on Home: your level, your stars, and how far to the next district. */
-function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => void; first: boolean }) {
+function CityCard({ city, onCity, first, held }: { held?: number; city: Saved['city']; onCity: () => void; first: boolean }) {
   const { stars } = city;
   const streak = city.streak ?? 0;
   const now = useNow();
   const { lives, nextAt } = livesNow(city, now);
-  const canPlay = lives > 0 || unlimitedLives(city, now);
+  const canPlay = !!held || lives > 0 || unlimitedLives(city, now);
   const chestReady = starChest(starTotal(stars), city.chests ?? 0).ready > 0;
   const level = unlockedLevel(stars);
   const d = districtOf(level);
@@ -534,7 +534,7 @@ function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => 
     <button className={`city-card${first ? ' first' : ''}`} onClick={onCity}>
       {first && (
         <span className="start-here" aria-hidden="true">
-          Start here
+          {held ? 'Saved' : 'Start here'}
         </span>
       )}
       <span className="city-skyline" aria-hidden="true" style={{ '--a': d.sky[0], '--b': d.sky[1] } as CSSProperties}>
@@ -546,7 +546,7 @@ function CityCard({ city, onCity, first }: { city: Saved['city']; onCity: () => 
           Tower City{chestReady && <span className="sr-only">, star chest full</span>}
         </strong>
         <small>
-          Level {level} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
+          {held ? `Resume level ${held}` : `Level ${level}`} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
           {streak > 0 && (
             <span role="img" aria-label={`, hot streak ${streak}`}>
               {' '}

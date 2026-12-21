@@ -48,7 +48,6 @@ import {
   districtOf,
   livesNow,
   levelFor,
-  settleStreak,
   spendLife,
   stakeStreak,
   starsFor,
@@ -456,6 +455,12 @@ export function App() {
 
   /** Start a Tower City level: costs a life (refunded if you clear it). */
   function startLevel(n: number, boost = false): boolean {
+    const held = saved.cityHeld;
+    if (held?.level === n) {
+      track('level_start', { level: n, streak: saved.city.stake ?? 0, boosted: held.boosted, resumed: true });
+      setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n, free: held.free, boosted: held.boosted });
+      return true;
+    }
     // Unlimited lives: the level costs nothing, so clearing it gives nothing back either.
     const free = unlimitedLives(saved.city, Date.now());
     const spent = free ? livesNow(saved.city, Date.now()) : spendLife(saved.city, Date.now());
@@ -464,16 +469,18 @@ export function App() {
       setScreen({ name: 'city', open: n });
       return false;
     }
+    if (held && !window.confirm(`Starting level ${n} ends your saved climb on level ${held.level}. You’ll lose progress on that level and any hot streak. Start level ${n}?`)) return false;
     // A head start bought on the level sheet is paid for as the level starts.
     const boosted = boost && saved.coins >= HEAD_START_PRICE;
     if (boosted) track('shop_buy', { item: 'head_start', coins: HEAD_START_PRICE });
     // The hot streak rides on this level: it comes back plus one if the level is cleared.
     setSaved((s) => ({
       ...s,
+      cityHeld: null,
       coins: s.coins - (boosted ? HEAD_START_PRICE : 0),
       city: { ...s.city, ...spent, ...stakeStreak(s.city.streak ?? 0) },
     }));
-    track('level_start', { level: n, streak: saved.city.streak ?? 0, boosted });
+    track('level_start', { level: n, streak: saved.city.streak ?? 0, boosted, resumed: false });
     setScreen({ name: 'play', kind: 'tower', seed: `lvl${n}`, minutes: null, challenge: null, level: n, free, boosted });
     return true;
   }
@@ -484,7 +491,7 @@ export function App() {
     if (kind === 'race' ? saved.dailyRace?.day === today : tower?.done) return;
     if (challenge) dropChallenge();
     if (saved.kind !== kind) update({ kind });
-    track('game_start', { kind, daily: true });
+    track('game_start', { kind, daily: true, resumed: !!(kind === 'tower' ? tower : heldRace) });
     setScreen({
       name: 'play',
       kind,
@@ -644,7 +651,9 @@ export function App() {
     const pastDay = climb ? screen.past : undefined;
     const anytime = climb && !screen.daily && !screen.level && !endless && !pastDay;
     const lv = screen.level ? levelFor(screen.level) : null;
-    const resume = dailyRace && saved.dailyRaceHeld?.day === screen.daily
+    const resume = lv && saved.cityHeld?.level === lv.n
+      ? saved.cityHeld
+      : dailyRace && saved.dailyRaceHeld?.day === screen.daily
       ? saved.dailyRaceHeld
       : dailyTower
       ? saved.dailyTower?.day === screen.daily
@@ -659,7 +668,7 @@ export function App() {
             : null;
     // If the word lists changed since this climb was saved, its guesses were made
     // against a different word: keep the solved floors, start the current one fresh.
-    const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], boost: NO_BOOST } : resume;
+    const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], draft: '', boost: NO_BOOST } : resume;
     return (
       <Play
         towerStyle={saved.towerStyle}
@@ -688,7 +697,9 @@ export function App() {
         daily={!!screen.daily}
         shieldReady={dailyTower && saved.shields > 0 && streakOf(saved.history, today) > 0}
         onSave={
-          dailyRace
+          lv
+            ? (p: Progress) => update({ cityHeld: { level: lv.n, words: WORDS_VERSION, free: !!screen.free, boosted: !!screen.boosted, ...p } })
+            : dailyRace
             ? (p: Progress) => update({ dailyRaceHeld: { words: WORDS_VERSION, day: screen.daily!, challenge: screen.challenge ?? undefined, ...p } })
             : dailyTower
             ? (p: Progress) => update({ dailyTower: { words: WORDS_VERSION, day: screen.daily!, challenge: screen.challenge ?? undefined, ...p, done: false } })
@@ -708,8 +719,6 @@ export function App() {
           finish({ ...r, stars: done ? starsFor(r.boards, r.powers.length) : 0 }, null, { freeLevel: screen.free });
         }}
         onQuit={() => {
-          // Leaving a level loses its life and its hot streak.
-          if (lv) setSaved((s) => ({ ...s, city: { ...s.city, ...settleStreak(0, false) } }));
           setScreen(lv ? { name: 'city' } : { name: 'home' });
         }}
         sound={saved.sound}
@@ -859,6 +868,7 @@ export function App() {
       <City
         saved={saved}
         openLevel={screen.open}
+        held={saved.cityHeld?.level}
         onPlay={startLevel}
         onShown={(n) => setSaved((s) => ({ ...s, city: { ...s.city, shown: Math.max(n, s.city.shown ?? 0) } }))}
         onGift={sendGift}

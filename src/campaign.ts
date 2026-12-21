@@ -243,7 +243,7 @@ export function toNextTier(streak: number): number {
 
 /**
  * Starting a level puts the streak at stake: it reads 0 until the level is cleared, so
- * closing the app mid-level can't keep it.
+ * only resuming and clearing this same level can return it.
  */
 export const stakeStreak = (streak: number) => ({ streak: 0, stake: streak });
 

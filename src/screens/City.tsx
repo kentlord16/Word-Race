@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BOSS_BONUS,
@@ -17,6 +17,7 @@ import {
   livesNow,
   starChest,
   starChestPrize,
+  starTotal,
   unlimitedLives,
 } from '../campaign';
 import { dailyNumber } from '../game';
@@ -28,13 +29,10 @@ import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 import { Avatar, HotFlames, hotStreakText } from './shared';
 import { sfx } from '../sound';
+import { guessesForStars, starsToChest, suggestedReplay, unlockedLevel } from '../cityRoute';
+import './cityRoute.css';
 
-/** The highest level you can play: one past the furthest cleared. */
-export const unlockedLevel = (stars: Record<number, number>) => {
-  let n = 1;
-  while (stars[n]) n++;
-  return Math.min(n, LEVEL_COUNT);
-};
+export { unlockedLevel };
 
 /** A countdown as m:ss. */
 export const mmss = (ms: number) => {
@@ -100,6 +98,8 @@ interface CityProps {
   saved: Saved;
   /** Open this level's sheet straight away (a retry with no lives left lands here). */
   openLevel?: number;
+  /** A climb already paid for. Resuming costs nothing, even with no lives left. */
+  held?: number;
   /** An hour of unlimited lives for coins. */
   onBuyUnlimited: () => void;
   /** Open the next full star chest; returns what was inside, or null. */
@@ -124,24 +124,25 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onClimb, onGift, tabs }: CityProps) {
+export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onClimb, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
-  const last = Math.min(LEVEL_COUNT, unlocked + 12);
-  const totalStars = Object.values(saved.city.stars).reduce((a, b) => a + b, 0);
-  const current = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    current.current?.scrollIntoView({ block: 'center' });
-  }, []);
+  const totalStars = starTotal(saved.city.stars);
+  const opened = saved.city.chests ?? 0;
+  const missing = starsToChest(totalStars, opened);
+  const replay = useMemo(() => suggestedReplay(saved.city.stars, missing), [saved.city.stars, missing]);
+  const complete = !!saved.city.stars[unlocked];
+  const primary = held ?? (complete && replay ? replay : unlocked);
   // A newly unlocked level: you hop up from the level you cleared and its lock pops off.
   // Decided once, so the animation plays through after it's marked as shown.
   const [fresh] = useState(() => unlocked > 1 && unlocked > (saved.city.shown ?? unlocked) && !!saved.city.stars[unlocked - 1]);
   // A level asked for on arrival opens its sheet: straight away, or once the unlock has played.
   const [open, setOpen] = useState<number | null>(fresh ? null : (openLevel ?? null));
+  const autoOpen = useRef(0);
   useEffect(() => {
     if (!fresh || openLevel === undefined) return;
-    const t = setTimeout(() => setOpen(openLevel), 1700);
-    return () => clearTimeout(t);
+    autoOpen.current = window.setTimeout(() => setOpen(openLevel), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1700);
+    return () => clearTimeout(autoOpen.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
@@ -153,6 +154,88 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  return (
+    <main className="screen city-screen" onClickCapture={() => clearTimeout(autoOpen.current)}>
+      <header className="city-head">
+        <div>
+          <h1>Tower City</h1>
+          <small>
+            <Icon name="star" label="Stars" /> {totalStars}
+            <span>· {complete ? 'Cleared' : <>Lv {unlocked}<span className="sr-only"> of {LEVEL_COUNT}</span></>}</span>
+            {(saved.city.streak ?? 0) > 0 && (
+              <span className="hot-tag" role="img" aria-label={`, hot streak ${saved.city.streak}`}>
+                {' '}
+                · <Icon name="flame" /> {saved.city.streak}
+              </span>
+            )}
+          </small>
+        </div>
+        <LivesPill saved={saved} now={now} />
+        <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
+        <div className="gift-row">
+          <StarChest total={totalStars} opened={opened} onOpen={onStarChest} />
+          {missing && replay && replay !== primary ? (
+            <button
+              className="city-replay"
+              aria-haspopup="dialog"
+              onClick={() => setOpen(replay)}
+            >
+              Replay {replay}
+              <small>Up to +{3 - saved.city.stars[replay]} <Icon name="star" label={saved.city.stars[replay] === 1 ? 'stars' : 'star'} /></small>
+            </button>
+          ) : null}
+        </div>
+      </header>
+      <CityLaunch
+        n={primary}
+        resume={held !== undefined}
+        replay={complete}
+        saved={saved}
+        now={now}
+        onDetails={() => setOpen(primary)}
+        onPlay={() => onPlay(primary, false)}
+      />
+      <CityPath scores={saved.city.stars} name={saved.name} unlocked={unlocked} fresh={fresh} onSelect={setOpen} />
+      {open !== null && (
+        <LevelSheet
+          n={open}
+          resume={open === held}
+          saved={saved}
+          now={now}
+          onPlay={(boost) => {
+            setOpen(null);
+            onPlay(open, boost);
+          }}
+          onBuyLives={onBuyLives}
+          onBuyUnlimited={onBuyUnlimited}
+          onAdLife={onAdLife}
+          onClimb={onClimb}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {tabs}
+    </main>
+  );
+}
+
+interface CityPathProps {
+  scores: Record<number, number>;
+  name: string;
+  unlocked: number;
+  fresh: boolean;
+  onSelect: (n: number) => void;
+}
+
+// The lives countdown updates every second. Leave the hundreds of map nodes alone.
+const CityPath = memo(function CityPath({ scores, name, unlocked, fresh, onSelect }: CityPathProps) {
+  const last = Math.min(LEVEL_COUNT, unlocked + 12);
+  const totalStars = starTotal(scores);
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (unlocked === 1) current.current?.closest('.city-path')?.scrollIntoView({ block: 'end' });
+    else current.current?.scrollIntoView({ block: 'center' });
+  }, [unlocked]);
 
   // One zone per district, washed in its sky colors; its banner sits at the bottom.
   const zones: { n: number; wash: readonly string[]; nodes: ReactNode[] }[] = [];
@@ -171,7 +254,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
         </li>,
       );
     }
-    const stars = saved.city.stars[n] ?? 0;
+    const stars = scores[n] ?? 0;
     const locked = n > unlocked;
     const boss = n % LEVELS_PER_DISTRICT === 0;
     const level = levelFor(n);
@@ -209,9 +292,9 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
         <button
           ref={n === unlocked ? current : undefined}
           className={`node${stars ? ' done' : ''}${n === unlocked ? ` current${fresh ? ' fresh' : ''}` : ''}${locked ? ' locked' : ''}${boss ? ' boss' : ''}`}
-          onClick={() => !locked && setOpen(n)}
+          onClick={() => !locked && onSelect(n)}
           disabled={locked}
-          aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} stars` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
+          aria-label={`Level ${n}${locked ? ', locked' : stars ? `, ${stars} ${stars === 1 ? 'star' : 'stars'}` : ''}${level.twist !== 'none' ? `, ${TWISTS[level.twist].name}` : ''}`}
         >
           {boss && <Icon name="crown" className="crown" />}
           {n}
@@ -230,7 +313,7 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
             style={fresh ? (hopFrom(n) as CSSProperties) : undefined}
             aria-hidden="true"
           >
-            {saved.name.trim() ? <Avatar name={saved.name.trim()} /> : <Icon name="star" />}
+            {name.trim() ? <Avatar name={name.trim()} /> : <Icon name="star" />}
           </span>
         )}
         {n === 1 && totalStars === 0 && (
@@ -238,8 +321,8 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
           <span className="map-tip" aria-hidden="true">
             <Icon name="buddy" />
             <span>
-              Tap to play!
-              <small>Clear levels for stars</small>
+              Tap a level
+              <small>See floors & rules</small>
             </span>
           </span>
         )}
@@ -255,65 +338,70 @@ export function City({ saved, openLevel, onPlay, onShown, onBuyLives, onBuyUnlim
   }
 
   return (
-    <main className="screen city-screen">
-      <header className="city-head">
-        <div>
-          <h1>Tower City</h1>
-          <small>
-            <Icon name="star" /> {totalStars} · level {unlocked} of {LEVEL_COUNT}
-            {(saved.city.streak ?? 0) > 0 && (
-              <span className="hot-tag" role="img" aria-label={`, hot streak ${saved.city.streak}`}>
-                {' '}
-                · <Icon name="flame" /> {saved.city.streak}
-              </span>
-            )}
-          </small>
-        </div>
-        <LivesPill saved={saved} now={now} />
-        <div className="gift-row">
-          <GiftButton sentToday={saved.giftSent === dailyNumber()} onGift={onGift} />
-          <StarChest total={totalStars} opened={saved.city.chests ?? 0} onOpen={onStarChest} />
-        </div>
-      </header>
-      <ol className="city-path">
-        {zones.map((z) => (
-          <li
-            key={z.n}
-            className="district-zone"
-            style={
-              {
-                '--za': tint(z.wash[0], 0.34),
-                '--zb': tint(z.wash[1], 0.24),
-              } as CSSProperties
-            }
-          >
-            <ol className="zone-path">{z.nodes}</ol>
-          </li>
-        ))}
-      </ol>
-      {open !== null && (
-        <LevelSheet
-          n={open}
-          saved={saved}
-          now={now}
-          onPlay={(boost) => {
-            setOpen(null);
-            onPlay(open, boost);
-          }}
-          onBuyLives={onBuyLives}
-          onBuyUnlimited={onBuyUnlimited}
-          onAdLife={onAdLife}
-          onClimb={onClimb}
-          onClose={() => setOpen(null)}
-        />
-      )}
-      {tabs}
-    </main>
+    <ol className="city-path">
+      {zones.map((z) => (
+        <li
+          key={z.n}
+          className="district-zone"
+          style={
+            {
+              '--za': tint(z.wash[0], 0.34),
+              '--zb': tint(z.wash[1], 0.24),
+            } as CSSProperties
+          }
+        >
+          <ol className="zone-path">{z.nodes}</ol>
+        </li>
+      ))}
+    </ol>
+  );
+});
+
+interface CityLaunchProps {
+  n: number;
+  resume: boolean;
+  replay: boolean;
+  saved: Saved;
+  now: number;
+  onDetails: () => void;
+  onPlay: () => void;
+}
+
+/** The main action never buys a boost. The level and its optional extras stay one tap away. */
+function CityLaunch({ n, resume, replay, saved, now, onDetails, onPlay }: CityLaunchProps) {
+  const d = districtOf(n);
+  const level = levelFor(n);
+  const unlimited = unlimitedLives(saved.city, now);
+  const canPlay = resume || unlimited || livesNow(saved.city, now).lives > 0;
+  const action = resume ? 'Resume' : replay ? 'Replay' : 'Play';
+  const rule = level.boss ? 'Boss' : level.breather ? 'Breather' : TWISTS[level.twist].name;
+  return (
+    <div className="city-launch" style={{ '--sky': d.sky[0] } as CSSProperties}>
+      <button className="city-preview" onClick={onDetails} aria-haspopup="dialog">
+        <span className="sr-only">Level {n} details</span>
+        <Icon name={n % LEVELS_PER_DISTRICT === 1 ? d.art : d.landmark} />
+        <span>
+          <b>{d.name}</b>
+          <small>{level.lengths.length} floors{rule && ` · ${rule}`}</small>
+        </span>
+      </button>
+      <button
+        className="city-play"
+        onClick={canPlay ? onPlay : onDetails}
+        aria-label={`${canPlay ? action : 'Get lives for'} level ${n}${!canPlay || resume ? '' : unlimited ? ', unlimited lives' : ', uses 1 life'}`}
+      >
+        {canPlay ? `${action} level ${n}` : 'Get lives'}
+        {canPlay && !resume && (
+          <span className="city-cost" aria-hidden="true"><Icon name="heart" />{unlimited ? '∞' : '1'}</span>
+        )}
+      </button>
+    </div>
   );
 }
 
 interface LevelSheetProps {
   n: number;
+  resume?: boolean;
   saved: Saved;
   now: number;
   onPlay: (boost: boolean) => void;
@@ -325,7 +413,7 @@ interface LevelSheetProps {
 }
 
 /** A level's details, and the Play button (or how to get a life). */
-export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClimb, onClose }: LevelSheetProps) {
+export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClimb, onClose }: LevelSheetProps) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const level = levelFor(n);
@@ -338,7 +426,7 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
   const twist = TWISTS[level.twist];
   return (
     <div
-      className="pause-sheet"
+      className="pause-sheet city-level"
       role="dialog"
       aria-modal="true"
       aria-labelledby="level-title"
@@ -348,45 +436,49 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
         <p className="eyebrow">
           <Icon name={d.landmark} /> {d.name}
         </p>
-        <h2 id="level-title">Level {n}</h2>
-        {level.boss && (
-          <p className="level-tag boss">
-            <Icon name="crown" /> Boss level
-            {stars ? (
-              ''
-            ) : (
-              <>
-                {' '}
-                · +{BOSS_BONUS} <Icon name="coin" /> bonus
-              </>
+        <div className="level-preview">
+          <div className="level-summary">
+            <h2 id="level-title">Level {n}</h2>
+            {level.boss && (
+              <p className="level-tag boss">
+                <Icon name="crown" /> Boss level
+                {stars ? (
+                  ''
+                ) : (
+                  <>
+                    {' '}
+                    · +{BOSS_BONUS} <Icon name="coin" /> bonus
+                  </>
+                )}
+              </p>
             )}
-          </p>
-        )}
-        {level.breather && <p className="level-tag breather">Breather · a quick one</p>}
-        <span className="node-stars big" role="img" aria-label={`${stars} of 3 stars`}>
-          {[1, 2, 3].map((s) => (
-            <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />
-          ))}
-        </span>
-        <div className="level-floors" aria-label={`${level.lengths.length} floors: ${level.lengths.join(', ')} letters`}>
-          {[...level.lengths].reverse().map((len, i) => {
-            // Built in your tower style, bottom floor first.
-            const k = (level.lengths.length - 1 - i) % palette.bricks.length;
-            return (
-              <i
-                key={i}
-                style={
-                  {
-                    '--w': len,
-                    '--c': palette.bricks[k],
-                    '--lip': palette.lips[k],
-                  } as CSSProperties
-                }
-              >
-                {len}
-              </i>
-            );
-          })}
+            {level.breather && <p className="level-tag breather">Breather · a quick one</p>}
+            <span className="node-stars big" role="img" aria-label={`${stars} of 3 stars`}>
+              {[1, 2, 3].map((s) => (
+                <Icon key={s} name={s <= stars ? 'star' : 'star-empty'} />
+              ))}
+            </span>
+          </div>
+          <div className="level-floors" aria-label={`${level.lengths.length} floors: ${level.lengths.join(', ')} letters`}>
+            {[...level.lengths].reverse().map((len, i) => {
+              // Built in your tower style, bottom floor first.
+              const k = (level.lengths.length - 1 - i) % palette.bricks.length;
+              return (
+                <i
+                  key={i}
+                  style={
+                    {
+                      '--w': len,
+                      '--c': palette.bricks[k],
+                      '--lip': palette.lips[k],
+                    } as CSSProperties
+                  }
+                >
+                  {len}
+                </i>
+              );
+            })}
+          </div>
         </div>
         <p className="muted">
           {level.lengths.length} floors · {Math.min(...level.lengths)}–{Math.max(...level.lengths)} letters
@@ -400,8 +492,8 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
             </>
           )}
         </p>
-        <HotBox streak={saved.city.streak ?? 0} />
-        {(unlimited || lives > 0) && (
+        {!resume && <HotBox streak={saved.city.streak ?? 0} />}
+        {!resume && (unlimited || lives > 0) && (
           <button
             type="button"
             className={`boost-toggle${boost ? ' on' : ''}`}
@@ -427,14 +519,23 @@ export function LevelSheet({ n, saved, now, onPlay, onBuyLives, onBuyUnlimited, 
           </button>
         )}
         <p className="muted small star-rule">
-          <span role="img" aria-label="Three stars:">
-            <Icon name="star" />
-            <Icon name="star" />
-            <Icon name="star" />
-          </span>{' '}
-          Average 3.5 guesses a floor or fewer, no power-ups
+          {stars === 1 && (
+            <span>
+              <span role="img" aria-label="Two stars"><Icon name="star" /><Icon name="star" /></span>{' '}
+              ≤ {guessesForStars(level.lengths.length, 2)} guesses ·{' '}
+            </span>
+          )}
+          <span>
+            <span role="img" aria-label="Three stars"><Icon name="star" /><Icon name="star" /><Icon name="star" /></span>{' '}
+            ≤ {guessesForStars(level.lengths.length, 3)} guesses
+          </span>
+          <br />Total across all floors, no powers or continues
         </p>
-        {unlimited ? (
+        {resume ? (
+          <button className="btn primary big" onClick={() => onPlay(false)} autoFocus>
+            Resume level {n}
+          </button>
+        ) : unlimited ? (
           <>
             <p className="out-of-lives unlimited-on">
               Unlimited lives · <b>{mmss((saved.city.unlimitedUntil ?? 0) - now)}</b> left
@@ -520,8 +621,10 @@ function HotBox({ streak }: { streak: number }) {
 /** Send a friend a life: a link they tap to collect it. Pays a few coins once a day. */
 function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityProps['onGift'] }) {
   const [note, setNote] = useState('');
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <>
+    <div className="city-gift">
       <button
         className="gift-btn"
         onClick={async () => {
@@ -532,21 +635,16 @@ function GiftButton({ sentToday, onGift }: { sentToday: boolean; onGift: CityPro
               ? "Couldn't share the link — try again"
               : `${how === 'copied' ? 'Link copied! Send it to a friend.' : 'Sent!'}${sentToday ? '' : ` +${GIFT_SEND_COINS} coins`}`,
           );
+          clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setNote(''), 3800);
         }}
       >
-        <Icon name="envelope" /> Send a friend a life
+        <span><Icon name="envelope" /> Send life</span>
+        <small>{sentToday ? 'Sent today' : <>+{GIFT_SEND_COINS} <Icon name="coin" label="coins" /> daily</>}</small>
+        <span className="sr-only">Send a friend a life</span>
       </button>
-      <small aria-live="polite">
-        {note ||
-          (sentToday ? (
-            'Sent today · send as many as you like'
-          ) : (
-            <>
-              +{GIFT_SEND_COINS} <Icon name="coin" /> once a day
-            </>
-          ))}
-      </small>
-    </>
+      <span aria-live="polite">{note && <span className="chest-hint">{note}</span>}</span>
+    </div>
   );
 }
 
@@ -555,6 +653,9 @@ type ChestPrize = ReturnType<typeof starChestPrize>;
 /** The star chest: every STAR_CHEST stars on the map fills it; tap to open a full one. */
 function StarChest({ total, opened, onOpen }: { total: number; opened: number; onOpen: () => ChestPrize | null }) {
   const { stars, ready } = starChest(total, opened);
+  const missing = starsToChest(total, opened);
+  const prize = starChestPrize(opened);
+  const title = ready ? 'Open star chest' : missing ? `${missing} ${missing === 1 ? 'star' : 'stars'} to chest` : 'All chests opened';
   const [reveal, setReveal] = useState<ChestPrize | 'shaking' | null>(null);
   const [hint, setHint] = useState(false);
   const timer = useRef(0);
@@ -562,20 +663,25 @@ function StarChest({ total, opened, onOpen }: { total: number; opened: number; o
   function open() {
     if (reveal) return;
     if (!ready) {
-      // Not full yet: say how many stars to go.
+      // The goal is already visible. Explain how a replay can fill the chest.
       setHint(true);
       clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setHint(false), 2200);
       return;
     }
-    const prize = onOpen();
-    if (!prize) return;
+    const claimed = onOpen();
+    if (!claimed) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setReveal(claimed);
+      sfx.chest(claimed.unlimitedMin ? 'epic' : 'rare');
+      return;
+    }
     setHint(false);
     setReveal('shaking');
     sfx.spin();
     timer.current = window.setTimeout(() => {
-      setReveal(prize);
-      sfx.chest(prize.unlimitedMin ? 'epic' : 'rare');
+      setReveal(claimed);
+      sfx.chest(claimed.unlimitedMin ? 'epic' : 'rare');
     }, 1100);
   }
   return (
@@ -583,35 +689,43 @@ function StarChest({ total, opened, onOpen }: { total: number; opened: number; o
       <button
         className={`star-chest${ready ? ' ready' : ''}`}
         onClick={open}
+        disabled={missing === null}
       >
         <Icon name="chest-star" />
-        {ready > 1 && (
-          <b className="chest-count" aria-hidden="true">
-            {ready}
-          </b>
-        )}
-        <span className="chest-bar" aria-hidden="true">
-          <i style={{ transform: `scaleX(${stars / STAR_CHEST})` }} />
+        {ready > 1 && <b className="chest-count" aria-hidden="true">{ready}</b>}
+        <span className="city-chest-title">
+          {title}
+          {!!missing && (
+            <span className="chest-bar" aria-hidden="true">
+              <i style={{ transform: `scaleX(${stars / STAR_CHEST})` }} />
+            </span>
+          )}
         </span>
-        <small>{ready ? 'Open!' : `${stars}/${STAR_CHEST}`}</small>
-        <span className="sr-only">{ready ? ` Star chest full${ready > 1 ? `, ${ready} waiting` : ''}` : ' stars toward the star chest'}</span>
+        {missing !== null && (
+          <span className="city-chest-prize">
+            <span><Icon name="coin" />{prize.coins}<span className="sr-only"> coins</span></span>
+            {prize.unlimitedMin > 0 && <span><Icon name="heart" label="Unlimited lives" />∞ {prize.unlimitedMin}m</span>}
+          </span>
+        )}
+        {ready > 1 && <span className="sr-only">{ready} waiting</span>}
+        {!!missing && <span className="sr-only">{stars} of {STAR_CHEST} stars</span>}
       </button>
       {hint && (
         <span className="chest-hint" role="status">
-          {STAR_CHEST - stars} more <Icon name="star" /> to open
+          {stars}/{STAR_CHEST} · Clear a level or beat your stars
         </span>
       )}
       {/* Out of the header: its backdrop blur would trap a fixed sheet inside it. */}
       {reveal &&
         createPortal(
-          <StarChestReveal prize={reveal} next={STAR_CHEST - starChest(total, opened).stars} onClose={() => setReveal(null)} />,
+          <StarChestReveal prize={reveal} next={missing} onClose={() => setReveal(null)} />,
           document.body,
         )}
     </>
   );
 }
 
-function StarChestReveal({ prize, next, onClose }: { prize: ChestPrize | 'shaking'; next: number; onClose: () => void }) {
+function StarChestReveal({ prize, next, onClose }: { prize: ChestPrize | 'shaking'; next: number | null; onClose: () => void }) {
   const card = useRef<HTMLDivElement>(null);
   const shaking = prize === 'shaking';
   useFocusTrap(card, true, shaking ? undefined : onClose);
@@ -629,7 +743,13 @@ function StarChestReveal({ prize, next, onClose }: { prize: ChestPrize | 'shakin
                 <Icon name="heart" /> <b>∞</b> {prize.unlimitedMin} minutes of unlimited lives!
               </p>
             )}
-            <p className="muted">{next > 0 ? `The next chest opens at ${next} more stars.` : 'Another chest is full and waiting!'}</p>
+            <p className="muted">
+              {next === null
+                ? 'Every star collected. Every chest opened!'
+                : next
+                  ? `${next} more ${next === 1 ? 'star' : 'stars'} to your next chest.`
+                  : 'Another chest is full and waiting!'}
+            </p>
             <button className="btn primary big" onClick={onClose} autoFocus>
               Nice!
             </button>

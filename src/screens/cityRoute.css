@@ -1,0 +1,402 @@
+/* Keep the route, lives and next chest visible above the scrolling map. */
+.screen.city-screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 9rem);
+}
+
+.city-screen .city-head {
+  gap: 0.5rem;
+  padding: calc(env(safe-area-inset-top) + 0.6rem) 0.9rem 0.75rem;
+  background: linear-gradient(150deg, #4223afe8, #251075f5);
+  box-shadow: 0 1px 0 #ffffff36, 0 0.6rem 1.6rem -0.8rem #1e07589c;
+}
+
+.city-head > div:first-child {
+  flex: 1;
+}
+
+.city-head > div:first-child > small {
+  display: flex;
+  gap: 0.22rem;
+  align-items: center;
+  color: #f0edff;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-screen .city-head h1 {
+  font-size: 1.45rem;
+  margin-bottom: 0.16rem;
+}
+
+.city-screen .gift-row {
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  margin-top: 0;
+}
+
+.city-gift .gift-btn,
+.city-replay {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 1rem;
+  color: white;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.16;
+  box-shadow: inset 0 1px 0 #ffffff30, 0 2px 0 #10034060;
+  background: linear-gradient(#ffffff29, #ffffff17);
+}
+
+.city-replay {
+  flex: none;
+  min-width: 5rem;
+  background: linear-gradient(#6d56de, #5740c5);
+  box-shadow: inset 0 1px 1px #ffffff6b, 0 3px 0 #190b56;
+}
+
+.city-replay:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #190b56;
+}
+
+.city-gift .gift-btn small,
+.city-screen .city-replay small {
+  color: #f0ecff;
+  font-size: 0.77rem;
+  font-weight: 500;
+}
+
+.city-gift .chest-hint {
+  top: 100%;
+  right: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  white-space: normal;
+}
+
+.city-screen .star-chest {
+  flex: 1;
+  gap: 0.5rem;
+  min-height: 3rem;
+  margin: 0;
+  padding: 0.24rem 0.75rem 0.24rem 0.35rem;
+  border-radius: 1.1rem;
+}
+
+.city-screen .star-chest > .icon {
+  flex: none;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: -0.4rem -0.2rem -0.35rem -0.35rem;
+}
+
+.city-chest-title {
+  flex: 1;
+  display: grid;
+  gap: 0.23rem;
+  text-align: left;
+  font-size: 0.98rem;
+  font-weight: 620;
+  text-wrap: balance;
+}
+
+.city-chest-title .chest-bar {
+  position: static;
+  height: 0.44rem;
+}
+
+.city-chest-prize {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+  color: var(--sun);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.city-chest-prize > span {
+  display: flex;
+  align-items: center;
+  gap: 0.16rem;
+}
+
+.city-chest-prize > span + span {
+  color: white;
+  font-size: 0.78rem;
+}
+
+.city-screen .star-chest.ready,
+.city-screen .star-chest.ready .city-chest-prize,
+.city-screen .star-chest.ready .city-chest-prize > span {
+  color: #532900;
+}
+
+.city-screen .star-chest:disabled {
+  cursor: default;
+}
+
+/* A district landmark and the climb's real cost follow players while they browse. */
+.city-launch {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom) + 4.25rem);
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: min(100%, 30rem);
+  padding: 0.32rem 0.8rem 0.55rem 0.55rem;
+  border-radius: 1.35rem 1.35rem 0 0;
+  background:
+    radial-gradient(ellipse 40% 125% at 7% 100%, var(--sky) -30%, transparent 95%),
+    linear-gradient(100deg, #4325a6, #271074);
+  box-shadow: inset 0 1px 1px #ffffff59, 0 -0.5rem 1rem -0.5rem #17065070;
+}
+
+.city-preview {
+  display: flex;
+  align-items: center;
+  min-height: 3.2rem;
+  gap: 0.45rem;
+  padding: 0;
+  text-align: left;
+}
+
+.city-preview > .icon {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  margin: -1rem 0 -0.25rem;
+  filter: drop-shadow(0 0.25rem 0.18rem #1a08586b);
+}
+
+.city-preview b,
+.city-preview small {
+  display: block;
+  line-height: 1.15;
+}
+
+.city-preview b {
+  font-size: 0.98rem;
+}
+
+.city-preview small {
+  margin-top: 0.16rem;
+  color: #f0edff;
+  font-size: 0.8rem;
+}
+
+.city-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  min-height: 3rem;
+  padding: 0.52rem 1rem;
+  border-radius: 1rem;
+  color: var(--ink);
+  font-size: 1.13rem;
+  font-weight: 680;
+  background: linear-gradient(#ffed89, #ffbe25);
+  box-shadow: inset 0 2px 0 #fff9c7, 0 4px 0 #c1710f, 0 7px 10px #15044888;
+  transition: transform 0.08s;
+}
+
+.city-play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c1710f;
+}
+
+.city-play .city-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.13rem;
+  padding: 0.2rem 0.45rem 0.2rem 0.2rem;
+  border-radius: 1rem;
+  font-size: 0.92rem;
+  background: #fff;
+  box-shadow: 0 2px 0 #d68f34;
+}
+
+.city-cost .icon {
+  width: 1.28rem;
+  height: 1.28rem;
+}
+
+.city-screen .node {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 8rem);
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 9rem);
+}
+
+.city-path .node.current {
+  color: #3e093c;
+}
+
+.city-screen .city-path {
+  overflow: clip;
+}
+
+/* Keep the level name, earned stars and the tower visible together on a short phone. */
+.level-preview {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.level-summary {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: center;
+}
+
+.level-preview .node-stars.big .icon {
+  width: 2.12rem;
+  height: 2.12rem;
+}
+
+.level-preview .level-floors {
+  justify-self: center;
+  width: 100%;
+  margin-top: 0;
+}
+
+.level-preview .level-floors i {
+  width: calc(12% + var(--w) * 9.5%);
+  height: 1.1rem;
+  font-size: 0.76rem;
+}
+
+.city-level .star-rule {
+  color: #f0edff;
+  text-wrap: initial;
+}
+
+@media (max-width: 370px) {
+  .city-screen .city-head {
+    padding-inline: 0.6rem;
+    gap: 0.42rem;
+  }
+
+  .city-screen .city-head h1 {
+    font-size: 1.22rem;
+  }
+
+  .city-head > div:first-child > small {
+    font-size: 0.74rem;
+  }
+
+  .city-screen .lives-pill,
+  .city-gift .gift-btn,
+  .city-replay {
+    padding-inline: 0.45rem;
+  }
+
+  .city-screen .star-chest {
+    gap: 0.4rem;
+    padding-right: 0.55rem;
+  }
+
+  .city-chest-title {
+    font-size: 0.87rem;
+  }
+
+  .city-screen .star-chest > .icon {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+
+  .city-preview {
+    gap: 0.25rem;
+  }
+
+  .city-preview > .icon {
+    width: 3.12rem;
+    height: 3.12rem;
+    margin: -0.35rem 0 0;
+  }
+
+  .city-preview b,
+  .city-play {
+    font-size: 0.94rem;
+  }
+
+  .city-play {
+    padding-inline: 0.7rem;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-height: 730px), (max-width: 370px) {
+  .city-level.pause-sheet {
+    padding: calc(0.5rem + env(safe-area-inset-top)) 0.65rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  .city-level .level-card-sheet {
+    gap: 0.46rem;
+    padding: 0.85rem 0.9rem 0.5rem;
+  }
+
+  .level-preview .level-floors i {
+    height: 1rem;
+  }
+
+  .city-level .hot-box,
+  .city-level .boost-toggle {
+    padding: 0.38rem 0.55rem;
+    gap: 0.4rem;
+  }
+
+  .city-level .hot-flames,
+  .city-level .boost-toggle > .icon {
+    font-size: 0.8rem;
+  }
+
+  .city-level .btn.big {
+    padding-block: 0.7rem;
+  }
+
+  .city-level .btn.link {
+    padding-block: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-play, .city-chest-title .chest-bar i {
+    transition: none;
+  }
+}
+
+/* Settle the active tile so its tap target stays still. */
+.city-path .node.current,
+.city-path .you-here {
+  animation-iteration-count: 1;
+}
+
+.city-screen .city-path {
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 9rem);
+  padding-bottom: 0;
+}
+
+.city-path .district {
+  position: relative;
+  margin-block: 1.3rem 0;
+  padding: 0.5rem 0.5rem 0.55rem 7rem;
+  justify-items: start;
+  background: linear-gradient(110deg, var(--a) 0, var(--b) 72%), #432cbe;
+  box-shadow: inset 0 1px 0 #ffffff7a, 0 4px 0 #1707576b;
+}
+
+.city-path .district .district-icon {
+  position: absolute;
+  width: 6rem;
+  height: 6rem;
+  bottom: -0.1rem;
+  left: 0.6rem;
+  margin: 0;
+}

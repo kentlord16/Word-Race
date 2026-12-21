@@ -4,9 +4,11 @@ import { guessProblem, loadLength } from './dictionary';
 import './play-polish.css';
 import './race-play.css';
 import './tower-play.css';
+import './play-input.css';
 import { RaceTrack } from './RaceTrack';
 import { racePace, type RaceOpponent } from './racePace';
 import { PlayClock } from './playClock';
+import { climbReveal } from './climbReveal';
 import {
   type Board,
   type Boost,
@@ -44,7 +46,9 @@ import { MeaningLine } from './screens/shared';
 
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
 const COUNT_FROM = 3;
-const SOLVED_PAUSE = 900;
+// Enough time for the last letter of a long word to land. A tap, Enter or the
+// first letter of the next word can move on immediately.
+const SOLVED_PAUSE = 680;
 const TOP_PAUSE = 1800;
 const MISSED_PAUSE = 2600;
 const SKIPPED_PAUSE = 2000;
@@ -72,6 +76,8 @@ export interface Progress {
   elapsedMs?: number;
   boardStartedMs?: number;
   draft?: string;
+  /** An interrupted give-up reveal must not turn into a second chance. */
+  gaveUp?: boolean;
 }
 
 interface Props {
@@ -165,6 +171,10 @@ export function Play(props: Props) {
   const [count, setCount] = useState(timed && !restored ? COUNT_FROM : 0);
   const [left, setLeft] = useState(total - restored);
   const [boards, setBoards] = useState<Board[]>(resume?.boards ?? []);
+  // Restore a terminal board before the first paint. Nothing can be typed,
+  // spent, or earned on a phantom floor while the game is reopening.
+  const [outcome, setOutcome] = useState<Outcome | null>(() => tower ? climbReveal(boards, goal, oneShot) : null);
+  const outcomeAt = useRef(0);
   const [guesses, setGuesses] = useState<string[]>(resume?.guesses ?? []);
   const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
@@ -182,16 +192,15 @@ export function Play(props: Props) {
   }, []);
   const [draft, setDraft] = useState(() => {
     const saved = resume?.draft;
-    return timed && typeof saved === 'string' && /^[a-z]{1,5}$/.test(saved) ? saved : '';
+    if (outcome || typeof saved !== 'string' || !/^[a-z]+$/.test(saved)) return '';
+    return saved.length <= nextWord(kind, seed, boards, props.lengths).length ? saved : '';
   });
-  /** Set while a finished board is still on screen, before the next one drops in. */
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [paused, setPaused] = useState(restored > 0 && restored < total);
   const pauseCard = useRef<HTMLDivElement>(null);
   useFocusTrap(pauseCard, paused);
   const [duelExit, setDuelExit] = useState<'finish' | 'quit' | null>(null);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
-  const [gaveUp, setGaveUp] = useState(false);
+  const [gaveUp, setGaveUp] = useState(outcome === 'fell' && !!resume?.gaveUp);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
   const [tip, setTip] = useState(!noPowers && !!props.showPowerTip && !props.coach);
   // The coach only covers the first word.
@@ -242,6 +251,9 @@ export function Play(props: Props) {
   const timeUp = timed && left <= 0;
   const running = count === 0 && !timeUp && !paused;
   const playable = running && !outcome;
+  // Only the next board's *length* is needed for the prompt. Never preview a
+  // letter, a missed word or a new turn on a shared device.
+  const nextLength = props.lengths?.[solvedCount] ?? lengthFor(kind, solvedCount);
 
   // Fetch this length's dictionary, and the next one up, ahead of need.
   useEffect(() => {
@@ -300,13 +312,6 @@ export function Play(props: Props) {
     const t = setTimeout(() => setBonusBanner(null), 1800);
     return () => clearTimeout(t);
   }, [bonusBanner]);
-
-  // A saved climb that is already over (past the top, or with a missed word —
-  // left during the fall) goes straight to the results.
-  useEffect(() => {
-    if ((goal && solvedCount >= goal && !outcome) || (oneShot && boards.some((b) => !b.solved && !b.forgiven))) finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // 3 · 2 · 1
   useEffect(() => {
@@ -377,20 +382,26 @@ export function Play(props: Props) {
     if (low && !paused && secondsLeft <= 5 && secondsLeft > 0) sfx.tick(secondsLeft);
   }, [low, secondsLeft]);
 
-  // A completed word is already in boards. Save the next word empty so
-  // reopening during a reveal cannot repeat it or collect its rewards twice.
+  // A completed word is already in boards. Save a fresh next word except
+  // when a fall may be reopened with its original rows and continue offer.
   const saveProgress = useRef(() => {});
   saveProgress.current = () => {
     if (finished.current || !onSave) return;
     const at = Math.min(total, elapsed());
+    const clear = outcome && outcome !== 'fell';
     onSave({
-      boards, powers, bought, guesses: outcome ? [] : guesses, boost: outcome ? NO_BOOST : boost, hardBoard: boardHard,
-      ...(timed && { elapsedMs: at, boardStartedMs: outcome ? at : boardStart.current, draft: outcome ? '' : draft }),
+      boards, powers, bought, guesses: clear ? [] : guesses, boost: clear ? NO_BOOST : boost, hardBoard: boardHard,
+      draft: outcome ? '' : draft,
+      ...(gaveUp && { gaveUp: true }),
+      ...(timed && { elapsedMs: at, boardStartedMs: outcome ? at : boardStart.current }),
     });
   };
+  // A climb can be put down between letters. Races keep their periodic saves
+  // and pause/pagehide flushes, without an extra write on each timed keypress.
+  const climbDraft = timed ? '' : draft;
   useEffect(() => {
     saveProgress.current();
-  }, [boards, guesses, powers, bought, boost, outcome, boardHard, paused]);
+  }, [boards, guesses, powers, bought, boost, outcome, boardHard, paused, climbDraft, gaveUp]);
 
   // The periodic snapshot covers an interrupted run even if the browser
   // doesn't dispatch pagehide. Flush the final write before unloading.
@@ -427,10 +438,15 @@ export function Play(props: Props) {
   });
 
   // After a board ends, deal the next one — or end the game.
-  const dealNext = () => {
-    const at = elapsed();
-    if (paused || expired(at)) return;
+  const advance = (at: number, initial = '') => {
+    // The automatic transition and a manual action can arrive on the same frame.
+    // A stale callback must never reset a live board, its draft, or its start time.
+    if (!outcome || !running || expired(at)) return;
     if (outcome === 'top' || outcome === 'fell') return finish();
+    if (initial) {
+      sfx.tap();
+      setDraft(initial);
+    }
     setNudge(null);
     setLastCall(0);
     setGuesses([]);
@@ -439,6 +455,7 @@ export function Play(props: Props) {
     setBoardHard(hard);
     boardStart.current = at;
   };
+  const dealNext = () => advance(elapsed());
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
 
@@ -449,6 +466,14 @@ export function Play(props: Props) {
   // While the ad plays, the fallen board can't be tapped away or the ad started twice.
   const [adBusy, setAdBusy] = useState(false);
   const canContinue = outcome === 'fell' && !!props.onContinue && !revived && !gaveUp;
+  // A saved terminal board normally goes straight to results. Keep the choice
+  // open if a first fall was interrupted before the player decided to continue.
+  useLayoutEffect(() => {
+    if (outcome === 'top' || (outcome === 'fell' && !canContinue)) finish();
+    // Only on mount. A live win or loss still gets its full reveal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function keepClimbing(how: 'ad' | 'coins') {
     if (!props.onContinue || revived || adBusy) return;
     if (how === 'coins') {
@@ -459,6 +484,8 @@ export function Play(props: Props) {
       if (!ok) return;
     }
     setBoards((bs) => bs.map((b, i) => (i === bs.length - 1 ? { ...b, forgiven: true } : b)));
+    setDraft('');
+    setNudge(null);
     setGuesses([]);
     setBoost(NO_BOOST);
     setOutcome(null);
@@ -473,8 +500,8 @@ export function Play(props: Props) {
     if (outcome === 'fell' && props.onContinue && !revived && !gaveUp) return;
     const collapse = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLLAPSE_MS;
     const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: collapse + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
-    // Resume the reveal where it was paused. In Race, typing can deal instantly.
-    const spent = timed ? elapsed() - (boards[boards.length - 1].at ?? elapsed()) : 0;
+    // Resume the celebration where it was paused, using active game time.
+    const spent = timed || outcome === 'solved' ? elapsed() - outcomeAt.current : 0;
     const t = setTimeout(() => dealRef.current(), Math.max(0, hold - spent));
     return () => clearTimeout(t);
   }, [outcome, paused]);
@@ -495,33 +522,30 @@ export function Play(props: Props) {
     const at = elapsed();
     if (!running || expired(at)) return;
     dismissTip();
-    // Catch the first letter of the next word even during the celebration.
-    if (outcome && (timed || (outcome === 'solved' && key.length === 1))) {
-      if (key === 'back') return;
-      dealNext();
-      if (key.length === 1) {
-        sfx.tap();
-        setDraft(key);
-      }
+    if (outcome) {
+      if (adBusy || key === 'back') return;
+      if (key === 'enter') return advance(at);
+      // The same input both deals the word and fills its first tile. A top
+      // floor, fall or handoff never takes type-ahead.
+      if (outcome === 'solved' || timed) return advance(at, key);
       return;
     }
-    if (outcome && outcome !== 'solved' && key === 'enter' && !adBusy) return dealNext();
-    if (!playable) return;
     if (key === 'enter') return submit(at);
     if (key === 'back') {
       if (draft) sfx.erase();
       setNudge(null);
-      return setDraft(draft.slice(0, -1));
+      return setDraft((word) => word.slice(0, -1));
     }
     if (draft.length < answer.length) {
       sfx.tap(draft.length);
       setNudge(null);
-      setDraft(draft + key);
+      setDraft((word) => word.length < answer.length ? word + key : word);
     }
   }
 
   function endBoard(solved: boolean, used: number, at = elapsed()) {
     if (expired(at)) return;
+    outcomeAt.current = at;
     const now = Date.now();
     const board: Board = { word: answer, solved, guesses: used, ms: at - boardStart.current };
     if (boardHard) board.hard = true;
@@ -537,6 +561,7 @@ export function Play(props: Props) {
       const found = rollChest(Math.random, used === 1 || onBonus || tierTop);
       if (found) {
         board.chest = found.coins;
+        clearTimeout(chestTimer.current);
         chestTimer.current = window.setTimeout(() => {
           setChest({ ...found, id: now });
           sfx.chest(found.rarity);
@@ -696,6 +721,9 @@ export function Play(props: Props) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const key = e.key.toLowerCase();
       if (key === 'escape' && !e.repeat) return pauseKeyRef.current();
+      // A held Enter on a focused button must not repeat a purchase, skip,
+      // or select a newly focused button inside a confirmation dialog.
+      if (key === 'enter' && e.repeat) return e.preventDefault();
       if (paused || (key === 'enter' && e.target instanceof HTMLButtonElement)) return;
       if (key !== 'enter' && key !== 'backspace' && !/^[a-z]$/.test(key)) return;
       e.preventDefault();
@@ -738,7 +766,7 @@ export function Play(props: Props) {
       : (solvedCount % TOWER_LENGTHS.length) / TOWER_LENGTHS.length;
   const skyFrom = props.skyFrom ?? 0;
   const altitude = tower ? skyFrom + (1 - skyFrom) * climbed : 0;
-  const showGo = timed && count === 0 && total - left < GO_FLASH;
+  const showGo = timed && count === 0 && total - left < GO_FLASH && !draft && !guesses.length && !boards.length;
   const showingTip = tip && playable && !showGo && !chest && !nudge && !lastCall && !hotToast && !bonusBanner && !climbToast;
   useEffect(() => {
     if (!showingTip) return;
@@ -765,7 +793,7 @@ export function Play(props: Props) {
   // so each wrong guess can knock one off.
   const onCourse = starsFor(outcome ? boards : [...boards, { word: answer, solved: true, guesses: guesses.length + 1 }], powers.length);
 
-  const chestPop = chest && !nudge && !revealing && (
+  const chestPop = chest && !nudge && !revealing && outcome !== 'solved' && (
     <div className={`chest-pop ${chest.rarity}${outcome ? '' : ' compact'}`} key={chest.id} aria-live="polite">
         <Icon
           name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
@@ -960,7 +988,7 @@ export function Play(props: Props) {
                   const ghost = isDraft && !letters[i] && known.has(i) ? answer[i] : '';
                   const cls = marks ? marks[i] : letters[i] ? 'filled' : ghost ? 'ghost' : isDraft ? 'open' : '';
                   return (
-                    <div key={i} className={`tile ${cls}`} style={{ '--i': i } as CSSProperties}>
+                    <div key={i} className={`tile ${cls}${isDraft && i === letters.length ? ' cursor' : ''}`} style={{ '--i': i } as CSSProperties}>
                       {letters[i] || ghost}
                     </div>
                   );
@@ -969,6 +997,17 @@ export function Play(props: Props) {
             );
           })}
           {(outcome === 'solved' || outcome === 'top') && <Burst big={outcome === 'top'} />}
+          {outcome === 'solved' && (
+            <button
+              type="button" className={`advance-board${guesses.length > rows / 2 ? ' above' : ''}`}
+              onClick={dealNext} aria-keyshortcuts="Enter"
+            >
+              <span>
+                {tower ? `Next · ${nextLength} letters` : 'Next word'}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6" /></svg>
+              </span>
+            </button>
+          )}
         </div>
 
         {outcome === 'fell' && <Collapse floors={boards.filter((b) => b.solved).map((b) => b.word)} missed={answer} />}
@@ -1070,8 +1109,8 @@ export function Play(props: Props) {
           })}
         </div>
         {!oneShot && (
-          <button key={outcome ? 'next' : 'skip'} className={`skip${outcome ? ' next' : ''}`} onClick={outcome ? dealNext : skip} disabled={!running}>
-            {outcome ? 'Next' : 'Skip'}
+          <button className="skip" onClick={skip} disabled={!playable}>
+            Skip
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l6 6-6 6M13 6l6 6-6 6" />
             </svg>
@@ -1105,7 +1144,7 @@ export function Play(props: Props) {
                   key={key}
                   className={`key ${key.length > 1 ? `wide ${key}${key === 'enter' && draft.length === answer.length ? ' ready' : ''}` : `letter ${keyMarks.get(key) ?? ''}${hotSwept.includes(key) ? ' hot' : ''}`}`}
                   data-k={key.length === 1 ? key : undefined}
-                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? 'Go' :
+                  aria-label={key === 'back' ? 'Backspace' : key === 'enter' ? (timed && revealing ? 'Next' : 'Go') :
                     key + (keyMarks.has(key) ? ', ' + ({hit: 'right spot', near: 'wrong spot', miss: 'ruled out'})[keyMarks.get(key)!] : '')}
                   onClick={(e) => { if (e.detail === 0) press(key); }}
                   onLostPointerCapture={key === 'back' ? stopErasing : undefined}
@@ -1118,7 +1157,7 @@ export function Play(props: Props) {
                   }}
                 >
                   {key === 'enter' ? (
-                    'GO'
+                    timed && revealing ? <span className="next-key">Next</span> : 'GO'
                   ) : key === 'back' ? (
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5" />
