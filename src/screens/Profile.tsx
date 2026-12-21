@@ -1,3 +1,5 @@
+import { raceMonth } from '../raceMonth';
+import './raceMonth.css';
 import { recordRescue, reviewWord } from '../rescueReview';
 import { type CSSProperties, useRef, useState, type ReactNode } from 'react';
 import { DISTRICTS, LEVELS_PER_DISTRICT, LEVEL_COUNT } from '../campaign';
@@ -85,7 +87,7 @@ export function ProfileSummary({ saved, onPast, onRescued, onReview }: { saved: 
         ))}
       </dl>
       <WordBookCard book={saved.book} rescue={saved.rescue} onRescued={onRescued} reviews={saved.rescueReviews} onReview={onReview} />
-      <MonthCalendar history={saved.history} past={saved.past} onPick={onPast} />
+      <MonthCalendar history={saved.history} races={saved.raceHistory} past={saved.past} onPick={onPast} />
       <Districts stars={saved.city.stars} />
       <GuessChart dist={saved.stats.dist ?? []} />
       <RivalsList rivals={saved.rivals} />
@@ -214,6 +216,7 @@ export function Badges({ saved, tabs, onSetting, onRestore, notif, onPast }: Bad
  */
 export function MonthCalendar({
   history,
+  races,
   past = {},
   onPick,
   selected,
@@ -221,6 +224,7 @@ export function MonthCalendar({
   label = 'Daily towers this month',
 }: {
   history: Record<number, DayResult>;
+  races?: Record<number, number>;
   past?: Record<number, PastResult>;
   onPick?: (day: number) => void;
   selected?: number;
@@ -228,6 +232,8 @@ export function MonthCalendar({
   startDay?: number;
   label?: string;
 }) {
+  const [raceView, setRaceView] = useState(false);
+  const [inspected, setInspected] = useState<number>();
   const now = new Date();
   const [offset, setOffset] = useState(() => {
     if (!startDay) return 0;
@@ -242,25 +248,43 @@ export function MonthCalendar({
   const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   const canBack = dailyNumber(month) > first;
   const inMonth = monthDays(month.getFullYear(), month.getMonth());
+  const sprint = raceView && races ? raceMonth(races, inMonth, today) : null;
+  const focusDay = inspected && sprint?.scores.has(inspected) ? inspected : [...(sprint?.scores.keys() ?? [])].pop();
+  const raceWords = focusDay && sprint ? sprint.scores.get(focusDay) : undefined;
   const tops = inMonth.filter((d) => toppedOn(d, history, past)).length;
   const full = inMonth.length > 0 && inMonth[inMonth.length - 1] <= today && tops === inMonth.length;
   return (
-    <section className={`month${full ? ' full' : ''}`} aria-label={label}>
+    <section className={`month${!sprint && full ? ' full' : ''}`} aria-label={sprint ? 'Daily races this month' : label}>
+      {races && Object.keys(races).length > 0 && (
+        <div className="calendar-filter" role="group" aria-label="Daily history">
+          <button aria-pressed={!sprint} onClick={() => setRaceView(false)}><Icon name="tower" /> Towers</button>
+          <button aria-pressed={!!sprint} onClick={() => setRaceView(true)}><Icon name="racecar" /> Races</button>
+        </div>
+      )}
       <header>
         <button className="icon-btn small" onClick={() => setOffset(offset - 1)} disabled={!canBack} aria-label="Previous month">
           ‹
         </button>
-        <h3>
+        <h3 aria-live="polite">
           {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-          <small>
+          {!sprint && <small>
             {' '}
             · {full ? <Icon name="calendar-star" /> : <Icon name="trophy" label="Towers topped:" />} {full ? 'Full month!' : tops}
-          </small>
+          </small>}
         </h3>
         <button className="icon-btn small" onClick={() => setOffset(offset + 1)} disabled={offset >= 0} aria-label="Next month">
           ›
         </button>
       </header>
+      {sprint && (
+        <div className="sprint-month">
+          {sprint.average !== null ? <>
+            <div><b>{sprint.scores.size}</b><span>{sprint.scores.size === 1 ? 'Race' : 'Races'}</span></div>
+            <div><b>{sprint.average}</b><span>Avg. words</span></div>
+            <div><b>{sprint.best}</b><span>Best score</span></div>
+          </> : <span>No Daily races this month</span>}
+        </div>
+      )}
       <div className="month-grid">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
           <span key={`h${i}`} className="dow">
@@ -271,6 +295,19 @@ export function MonthCalendar({
           if (d === null) return <span key={i} />;
           const date = new Date(month.getFullYear(), month.getMonth(), d);
           const day = dailyNumber(date);
+          if (sprint) {
+            const score = sprint.scores.get(day);
+            const best = score === sprint.best && score > 0;
+            if (score === undefined) return <span key={i} className={`mday${day > today || day < first ? ' none' : ''}`}>{d}</span>;
+            const title = date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+            return (
+              <button key={i} className={`mday race-day${best ? ' record' : ''}`} onClick={() => setInspected(day)}
+                aria-pressed={day === focusDay} aria-label={`${title}, ${score} ${score === 1 ? 'word' : 'words'}${best ? ', monthly best' : ''}`}
+                style={{ '--amount': (100 * score / Math.max(sprint.best, 1)) + '%' } as CSSProperties}>
+                {score}
+              </button>
+            );
+          }
           const r = history[day];
           const p = past[day];
           const cls = r?.top ? 'top' : p?.top ? 'caught' : r?.shielded ? 'shielded' : r ? 'fell' : day > today || day < first ? 'none' : '';
@@ -304,6 +341,14 @@ export function MonthCalendar({
           );
         })}
       </div>
+      {sprint && focusDay && raceWords !== undefined && (
+        <p className="race-date" role="status">
+          <Icon name={raceWords === sprint.best && raceWords > 0 ? 'trophy' : 'flag-checkered'} />
+          {dateOf(focusDay).toLocaleDateString(undefined, { month: 'short', day:'numeric' })}
+          {' · '}{raceWords} {raceWords === 1 ? 'word' : 'words'}
+          {raceWords === sprint.best && raceWords > 0 ? ' · Monthly best' : ''}
+        </p>
+      )}
     </section>
   );
 }

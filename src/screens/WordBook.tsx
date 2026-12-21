@@ -30,7 +30,7 @@ export function WordBookCard(props: BookProps) {
         <Icon name="books" className="word-book-art" />
         <span className="word-book-text">
           <b>Word book</b>
-          <small>{total ? `${total.toLocaleString()} ${total === 1 ? 'word' : 'words'} collected, with meanings` : 'Every word you solve goes in here'}</small>
+          <small>{total ? `${total.toLocaleString()} ${total === 1 ? 'word' : 'words'} collected, with meanings` : 'Collect words from your solo rounds'}</small>
           {progress.ready.length > 0 ? <small className="rescue-ready">{progress.ready.length} ready for review</small>
             : rescue.length > 0 && <small className="rescue-ready">Word Rescue ready</small>}
           {newest.length > 0 && (

@@ -8588,7 +8588,7 @@ button.mday:active {
 }
 
 /* Days still to climb invite a tap. */
-button.mday:not(.top):not(.caught):not(.fell):not(.shielded) {
+button.mday:not(.top, .caught, .fell, .shielded, .race-day) {
   background: rgba(255, 255, 255, 0.13);
   color: #fff;
 }

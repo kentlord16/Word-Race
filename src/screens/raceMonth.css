@@ -1,0 +1,46 @@
+.calendar-filter, .sprint-month {
+  display: flex;
+  align-items: center;
+  background: #291372a1;
+  padding: .22rem;
+  border-radius: 1rem;
+  margin-bottom: .6rem;
+}
+.calendar-filter button {
+  flex: 1;
+  display: flex;
+  gap: .32rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.45rem;
+  font-size: .95rem;
+  font-weight: 600;
+  border-radius: .8rem;
+}
+.calendar-filter [aria-pressed="true"] { background: #fff; color: var(--ink); }
+.calendar-filter .icon { font-size: 1.2rem; }
+.sprint-month {
+  justify-content: center;
+  padding: .5rem .25rem;
+  font-size: .85rem;
+  font-weight: 500;
+  margin-block: .2rem .75rem;
+}
+.sprint-month div { flex: 1; text-align: center; }
+.sprint-month div + div { border-left: 1px solid #ffffff38; }
+.sprint-month b { display: block; font-size: 1.32rem; }
+.sprint-month div:last-child b { color: var(--sun); }
+.month-grid .race-day {
+  background: linear-gradient(to top, #3564b0 var(--amount), transparent 0), #231568;
+  border: 1px solid #79c6fc;
+  font-weight: 650;
+  font-size: .94rem;
+  color: white;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.month-grid .race-day.record { background: var(--sun); color: var(--ink); border-color: #ffeb9a; }
+.month-grid .race-day[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 1px; }
+.month-grid .race-day:focus-visible { outline: 3px solid #70ffed; outline-offset: 1px; }
+.race-date { text-align: center; font-size: .93rem; font-weight: 550; margin-top: .85rem; }
+.race-date .icon { margin-right: .35rem; }
