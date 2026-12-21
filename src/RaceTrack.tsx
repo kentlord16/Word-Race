@@ -1,5 +1,7 @@
 import { Icon } from './Icon';
-import { checkedSplits, paceAt, type RaceOpponent } from './racePace';
+import { paceFeedback, wordMarkers } from './paceFeedback';
+import type { RaceOpponent } from './racePace';
+import './race-course.css';
 
 interface TrackProps {
   solved: number;
@@ -13,17 +15,11 @@ interface TrackProps {
  * Old links and scores have no timestamps. Those get a stationary flag. */
 export function RaceTrack({ solved, opponent, elapsedMs, durationMs, paused }: TrackProps) {
   const goal = opponent.solved;
-  const moving = !!checkedSplits(opponent.splits, goal, durationMs)?.length;
-  const position = paceAt(opponent, elapsedMs, durationMs);
-  const other = Math.floor(position);
-  const passed = solved > goal;
-  const distance = Math.max(1, goal, solved);
-  const ahead = solved - other;
-  const description = moving
-    ? `You solved ${solved}, ${opponent.label} solved ${other}. Target ${goal}.`
-    : `You solved ${solved}. ${opponent.label} finished with ${goal}.`;
+  const { moving, position, other, cue, description } = paceFeedback(solved, opponent, elapsedMs, durationMs);
+  const percent = (words: number) => `${100 * words / Math.max(1, goal, solved)}%`;
+  const closing = cue.window !== undefined;
   return (
-    <section className={`race-course${passed ? ' passed' : ''}${paused ? ' stopped' : ''}`} aria-label="Race progress">
+    <section className={`race-course${solved > goal ? ' passed' : ''}${paused ? ' stopped' : ''}`} aria-label="Race progress">
       <span className="sr-only" aria-live="polite" aria-atomic="true">{description}</span>
       <div className="race-names" aria-hidden="true">
         <span><b>You</b><strong>{solved}</strong></span>
@@ -31,28 +27,25 @@ export function RaceTrack({ solved, opponent, elapsedMs, durationMs, paused }: T
       </div>
       <div className="race-lanes" aria-hidden="true">
         <div className="race-lane">
-          <span style={{ width: `${100 * solved / distance}%` }}>
+          <span style={{ width: percent(solved) }}>
             <Icon name="racecar" className={solved ? 'surge' : ''} key={solved} />
           </span>
         </div>
         <div className={`race-lane rival-lane${!moving ? ' fixed' : ''}`}>
-          <span style={{ width: `${100 * position / distance}%` }}>
+          <span style={{ width: percent(position) }}>
             {moving && <Icon name="racecar" />}
           </span>
         </div>
-        <i className="race-line" style={{ left: `${100 * goal / distance}%` }} />
+        {wordMarkers(solved, goal).map(n => (
+          <i key={n} style={{ left: percent(n) }}
+            className={`race-checkpoint${n <= solved ? ' lit' : ''}${n === solved ? ' just-lit' : ''}`} />
+        ))}
+        <i className={`race-line${solved && solved >= goal ? ' cleared' : ''}`} style={{ left: percent(goal) }} />
       </div>
-      <div className="race-gap" aria-hidden="true">
-        {passed || (moving && ahead !== 0) ? (
-          <>
-            <strong key={ahead}>{Math.abs(ahead)}</strong>
-            <small>{ahead > 0 ? 'ahead' : 'behind'}</small>
-          </>
-        ) : other > 0 && ahead === 0 ? (
-          <><Icon name="flag-checkered" /><small>tied</small></>
-        ) : (
-          <><strong>{goal}</strong><small>target</small></>
-        )}
+      <div className={`race-gap${closing ? ' closing' : ''}`} data-cue={cue.caption} aria-hidden="true">
+        <strong key={closing ? 'split' : cue.caption + cue.value}>{cue.value}</strong>
+        <small>{cue.caption}</small>
+        {closing && <i style={{ transform: `scaleX(${cue.window})` }} />}
       </div>
     </section>
   );

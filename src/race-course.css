@@ -1,0 +1,103 @@
+/* Keep the two original lane heights. All checkpoint feedback fits inside the track. */
+.play .race-course {
+  grid-template-columns: minmax(4.95rem, 25%) 1fr 3.48rem;
+  padding-inline: .54rem .22rem;
+  background:
+    linear-gradient(112deg, #55379c 0%, #272263 31%, #251951 66%, #403287 100%);
+  box-shadow: inset 0 2px 0 #ffffff21, inset 0 -2px 0 #1c12496e, 0 3px 0 #16135166;
+  border-color: #b9b8ff99;
+  font-variant-numeric: tabular-nums;
+}
+.race-course .race-names span { color: #fff; }
+.race-course .race-names strong {
+  color: #14204a;
+  background: linear-gradient(#bdf9ff,#6beaff);
+  border-radius: .47rem;
+  min-width: 1.25rem;
+  padding: .05rem .17rem;
+  font-size: .95rem;
+  text-align: center;
+  line-height: 1;
+  box-shadow: 0 2px 0 #3699bf;
+}
+.race-course .race-names span:first-child strong {
+  color: #37114f;
+  background: linear-gradient(#ffe3ef,#ff92bf);
+  box-shadow: 0 2px 0 #c04585;
+}
+.race-course .race-lanes {
+  margin-inline: calc(.74 * var(--lane)) calc(.76 * var(--lane));
+  isolation: isolate;
+}
+.race-course .race-lanes::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: .1rem calc(-.58 * var(--lane));
+  border-radius: .7rem;
+  background: linear-gradient(#121139, #1f1f55 47%, #151440 53%, #171942);
+  box-shadow: inset 0 1px 2px #0e0d2d, 0 1px 0 #ffffff33;
+}
+.race-course .race-lanes::before {
+  background: repeating-linear-gradient(90deg,#adbaff55 0 .32rem, transparent .32rem .58rem);
+}
+.race-checkpoint {
+  position: absolute;
+  top: 50%;
+  width: .35rem;
+  height: .35rem;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: .07rem;
+  background: #989dd4;
+  box-shadow: 0 0 0 1px #171742;
+}
+.race-checkpoint.lit {
+  background: #fff6bd;
+  box-shadow: 0 0 0 1px #feae4b, 0 0 .42rem .05rem #ff9e4cba;
+}
+.race-course .race-line { inset-block: .13rem; opacity: 1; }
+.race-course .race-line.cleared {
+  background-image: repeating-conic-gradient(#ffe575 0 25%, #311b4a 25% 50%);
+  box-shadow: 0 0 .42rem #ffba4499;
+}
+.race-course .race-lane:not(.fixed) span {
+  --trail: #ff629c;
+  background: linear-gradient(90deg, transparent, var(--trail));
+  box-shadow: 0 2px 6px -2px var(--trail);
+}
+.race-course .rival-lane:not(.fixed) span { --trail: #59dfff; }
+.race-course .race-gap {
+  height: calc(2 * var(--lane) - .28rem);
+  justify-content: center;
+  border-radius: .9rem;
+  line-height: 1.04;
+  background: #130e44a8;
+  box-shadow: inset 0 1px 0 #170c47, 0 1px 0 #ffffff30;
+  position: relative;
+  overflow: hidden;
+}
+.race-course .race-gap strong { color: #ffdf74; font-size: 1.25rem; }
+.race-course .race-gap small { color: white; white-space: nowrap; }
+.race-course .race-gap[data-cue="ahead"] strong { color: #74ffdb; }
+.race-course .race-gap.closing {
+  background: linear-gradient(#fff29b, #ffd154);
+  box-shadow: inset 0 1px 0 #ffffe4, 0 2px 0 #bc7029;
+}
+.race-course .race-gap.closing strong,
+.race-course .race-gap.closing small { color: #2b1559; }
+.race-gap.closing i {
+  position: absolute;
+  inset: auto 0 0;
+  height: .2rem;
+  transform-origin: left;
+  background: #94275a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-course:not(.stopped) .race-checkpoint.just-lit {
+    animation: checkpoint-pop .46s ease-out;
+  }
+  @keyframes checkpoint-pop {
+    40% { scale: 1.6; background: white; box-shadow: 0 0 .47rem .2rem #ffcf43; }
+  }
+  .race-course:not(.stopped) .race-gap.closing i { transition: transform .1s linear; }
+}
