@@ -188,6 +188,7 @@ function Recall({ word, today, position, total, reviews, onReview, onNext, onClo
   const title = useId();
   const clue = useId();
   const pattern = useId();
+  const feedback = useId();
   const input = useRef<HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const submitted = useRef(false);
@@ -225,8 +226,8 @@ function Recall({ word, today, position, total, reviews, onReview, onNext, onClo
           <div className={`rescue-answer${answer ? ' rescued' : ''}`} aria-hidden="true">
             {[...word].map((letter, i) => <span key={i} className="placed">{letter}</span>)}
           </div>
-          <div className="rescue-status" role="status">
-            <span className="sr-only">{word}. </span>
+          <div className="rescue-status" id={feedback}>
+            {answer && <span className="sr-only">{word}. </span>}
             <strong>{answer ? mastered ? 'Word mastered!' : 'You remembered!' : 'Our word was ' + word.toUpperCase()}</strong>
             {due !== null && <p>{due <= today + 1 ? 'Try again tomorrow' : `Next review in ${due - today} days`}</p>}
           </div>
@@ -249,7 +250,7 @@ function Recall({ word, today, position, total, reviews, onReview, onNext, onClo
         </span>
         {recalls === 0 ? 'Recall it on 3 days to master it' : `${recalls} of ${RECALL_GOAL} recalls`}
       </p>
-      {complete && <button className="rescue-next" ref={next} onClick={onNext}>{position === total ? 'Done' : 'Next word'}</button>}
+      {complete && <button className="rescue-next" aria-describedby={feedback} ref={next} onClick={onNext}>{position === total ? 'Done' : 'Next word'}</button>}
     </section>
   );
 }

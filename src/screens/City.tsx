@@ -138,10 +138,12 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
   const [fresh] = useState(() => unlocked > 1 && unlocked > (saved.city.shown ?? unlocked) && !!saved.city.stars[unlocked - 1]);
   // A level asked for on arrival opens its sheet: straight away, or once the unlock has played.
   const [open, setOpen] = useState<number | null>(fresh ? null : (openLevel ?? null));
+  // If the player taps first, never cover their chosen level or chest with an automatic sheet.
   const autoOpen = useRef(0);
   useEffect(() => {
     if (!fresh || openLevel === undefined) return;
-    autoOpen.current = window.setTimeout(() => setOpen(openLevel), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1700);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    autoOpen.current = window.setTimeout(() => setOpen(openLevel), reduce ? 0 : 1700);
     return () => clearTimeout(autoOpen.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -162,7 +164,7 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
           <h1>Tower City</h1>
           <small>
             <Icon name="star" label="Stars" /> {totalStars}
-            <span>· {complete ? 'Cleared' : <>Lv {unlocked}<span className="sr-only"> of {LEVEL_COUNT}</span></>}</span>
+            <span className="city-level-count">· {complete ? 'Cleared' : <>Lv {unlocked}<span className="sr-only"> of {LEVEL_COUNT}</span></>}</span>
             {(saved.city.streak ?? 0) > 0 && (
               <span className="hot-tag" role="img" aria-label={`, hot streak ${saved.city.streak}`}>
                 {' '}
@@ -182,7 +184,9 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
               onClick={() => setOpen(replay)}
             >
               Replay {replay}
-              <small>Up to +{3 - saved.city.stars[replay]} <Icon name="star" label={saved.city.stars[replay] === 1 ? 'stars' : 'star'} /></small>
+              <small>
+                Up to +{3 - saved.city.stars[replay]} <Icon name="star" label={saved.city.stars[replay] === 1 ? 'stars' : 'star'} />
+              </small>
             </button>
           ) : null}
         </div>
@@ -233,7 +237,7 @@ const CityPath = memo(function CityPath({ scores, name, unlocked, fresh, onSelec
   const totalStars = starTotal(scores);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (unlocked === 1) current.current?.closest('.city-path')?.scrollIntoView({ block: 'end' });
+    if (unlocked === 1 && window.innerHeight >= 500) current.current?.closest('.city-path')?.scrollIntoView({ block: 'end' });
     else current.current?.scrollIntoView({ block: 'center' });
   }, [unlocked]);
 
@@ -381,18 +385,18 @@ function CityLaunch({ n, resume, replay, saved, now, onDetails, onPlay }: CityLa
         <span className="sr-only">Level {n} details</span>
         <Icon name={n % LEVELS_PER_DISTRICT === 1 ? d.art : d.landmark} />
         <span>
-          <b>{d.name}</b>
-          <small>{level.lengths.length} floors{rule && ` · ${rule}`}</small>
+          <b>{canPlay ? `${level.lengths.length} floors` : `Level ${n}`}</b>
+          <small>{rule || `${Math.min(...level.lengths)}–${Math.max(...level.lengths)} letters`}</small>
         </span>
       </button>
-      <button
-        className="city-play"
-        onClick={canPlay ? onPlay : onDetails}
-        aria-label={`${canPlay ? action : 'Get lives for'} level ${n}${!canPlay || resume ? '' : unlimited ? ', unlimited lives' : ', uses 1 life'}`}
-      >
+      <button className="city-play" onClick={canPlay ? onPlay : onDetails}>
         {canPlay ? `${action} level ${n}` : 'Get lives'}
         {canPlay && !resume && (
-          <span className="city-cost" aria-hidden="true"><Icon name="heart" />{unlimited ? '∞' : '1'}</span>
+          <span className="city-cost">
+            <Icon name="heart" />
+            {unlimited ? '∞' : '1'}
+            <span className="sr-only">{unlimited ? ' unlimited lives' : ' life'}</span>
+          </span>
         )}
       </button>
     </div>
@@ -492,7 +496,7 @@ export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, 
             </>
           )}
         </p>
-        {!resume && <HotBox streak={saved.city.streak ?? 0} />}
+        {!resume && (unlimited || lives > 0) && <HotBox streak={saved.city.streak ?? 0} />}
         {!resume && (unlimited || lives > 0) && (
           <button
             type="button"
@@ -563,8 +567,17 @@ export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, 
             <p className="out-of-lives">
               <Icon name="buddy-sad" size="2.1em" /> Out of lives — next in <b>{mmss(nextAt - now)}</b>
             </p>
+            {onClimb && (
+              <button className="free-play" onClick={onClimb} autoFocus>
+                <Icon name="skyclimb" />
+                <span>
+                  <b>Keep playing for free</b>
+                  <small>Sky Climb needs no lives</small>
+                </span>
+              </button>
+            )}
             {onAdLife && (
-              <button className="btn primary" onClick={onAdLife} autoFocus>
+              <button className="btn primary" onClick={onAdLife} autoFocus={!onClimb}>
                 <PlayMark /> Watch an ad for a life
               </button>
             )}
@@ -576,15 +589,6 @@ export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, 
               Unlimited for an hour · <Icon name="coin" />
               {UNLIMITED_PRICE}
             </button>
-            {onClimb && (
-              <button className="free-play" onClick={onClimb}>
-                <Icon name="skyclimb" />
-                <span>
-                  <b>Keep playing for free</b>
-                  <small>Sky Climb needs no lives</small>
-                </span>
-              </button>
-            )}
           </>
         )}
         <button className="btn link" onClick={onClose}>
@@ -595,7 +599,6 @@ export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, 
   );
 }
 
-/** The hot streak on the level sheet: what it gives this level, or how to light it. */
 /** The head start's price on the Play button once it's picked. */
 const CoinChip = () => (
   <span className="cost-chip" aria-hidden="true">
@@ -604,6 +607,7 @@ const CoinChip = () => (
   </span>
 );
 
+/** The hot streak on the level sheet: what it gives this level, or how to light it. */
 function HotBox({ streak }: { streak: number }) {
   const text = hotStreakText(streak);
   return (

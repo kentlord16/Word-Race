@@ -237,7 +237,9 @@
 }
 
 .city-screen .city-path {
-  overflow: clip;
+  overflow-x: clip;
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 9rem);
+  padding-block: 1.6rem 0;
 }
 
 /* Keep the level name, earned stars and the tower visible together on a short phone. */
@@ -352,9 +354,10 @@
     gap: 0.4rem;
   }
 
-  .city-level .hot-flames,
-  .city-level .boost-toggle > .icon {
-    font-size: 0.8rem;
+  .city-level .btn.secondary,
+  .city-level .btn.primary:not(.big) {
+    padding: 0.62rem 0.5rem;
+    font-size: 1rem;
   }
 
   .city-level .btn.big {
@@ -364,10 +367,20 @@
   .city-level .btn.link {
     padding-block: 0.5rem;
   }
+
+  .city-level .hot-flames {
+    gap: 0;
+  }
+
+  .city-level .hot-flames .icon {
+    width: 1.08rem;
+    height: 1.08rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .city-play, .city-chest-title .chest-bar i {
+  .city-play,
+  .city-chest-title .chest-bar i {
     transition: none;
   }
 }
@@ -378,9 +391,9 @@
   animation-iteration-count: 1;
 }
 
-.city-screen .city-path {
-  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 9rem);
-  padding-bottom: 0;
+/* The Results screen also uses .done. Keep earned crowns and twist badges outside the tile. */
+.city-screen .node.done {
+  overflow: visible;
 }
 
 .city-path .district {
@@ -399,4 +412,31 @@
   bottom: -0.1rem;
   left: 0.6rem;
   margin: 0;
+}
+
+@media (max-width: 385px) {
+  .city-head small:has(.hot-tag) .city-level-count {
+    display: none;
+  }
+}
+
+.city-screen .district-zone::before {
+  background:
+    radial-gradient(ellipse 85% 30% at 5% 30%, #ffffff10, transparent) 0 0 / 100% 30rem,
+    radial-gradient(ellipse 85% 35% at 95% 65%, #ffffff18, transparent) 0 0 / 100% 30rem,
+    linear-gradient(0deg, var(--za), var(--zb));
+}
+
+.city-screen .node.current::before {
+  content: '';
+  position: absolute;
+  inset: -0.62rem;
+  border-radius: 1.6rem;
+  box-shadow: 0 0 1.45rem #ff8fd473;
+  border: 1px solid #ffc9ed7a;
+  pointer-events: none;
+}
+
+.city-screen .node.current.boss::before {
+  border-radius: 1.9rem;
 }

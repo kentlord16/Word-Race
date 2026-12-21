@@ -74,6 +74,7 @@
   .play .board:has(.advance-board) .row.won .tile.hit::after {
     animation-delay: calc(.13s + var(--i) * 33ms);
   }
-  .play .advance-board span { animation: pop .14s ease-out; }
+  /* Keep the short-lived score readable from the first frame. */
+  .play .advance-board span, .play .play-status .toast.good { animation: pop .14s ease-out; }
   .play .board { animation-duration: .16s; }
 }
