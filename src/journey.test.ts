@@ -41,3 +41,18 @@ it('sets a Daily target only after a partial climb yesterday', () => {
     expect(dailyGoal({ ...day, ...changed })).toBeUndefined();
   }
 });
+
+it('celebrates a quick long solve after personal goals and first guesses', () => {
+  const climb = { ...daily, boards: [
+    { ...boards[4], guesses: 2 },
+    { ...boards[5], guesses: 2 },
+    boards[6],
+    { ...boards[6], solved: false, guesses: 2 },
+  ] };
+  expect(highlight(climb)).toBe('MOUNTAIN in 2 guesses!');
+  expect(highlight(climb, 3)).toContain('Goal reached');
+  expect(highlight({ ...climb, boards: [{ ...boards[0], guesses: 1 }, ...climb.boards] })).toContain('SUN');
+  expect(highlight({ ...climb, kind: 'race' })).toBeNull();
+  expect(highlight({ ...daily, boards })).toBe('ADVENTURE in 3 guesses!');
+  expect(climb.boards[0].word).toBe('morning');
+});

@@ -40,6 +40,12 @@ export function highlight(result: Result, target?: number): string | null {
   const first = solved.filter(b => b.guesses === 1);
   if (first.length > 1) return `${first.length} words on the first try!`;
   if (first.length === 1) return `${first[0].word.toUpperCase()} on the first try!`;
+  // Give a quick solve on a long word its own moment. Prefer fewer guesses,
+  // then the longer word. Sort a new array so the tower stays in build order.
+  const standout = solved
+    .filter(b => b.word.length >= 7 && (b.guesses === 2 || b.guesses === 3))
+    .sort((a, b) => a.guesses - b.guesses || b.word.length - a.word.length)[0];
+  if (standout) return `${standout.word.toUpperCase()} in ${standout.guesses} guesses!`;
   const longest = solved.reduce((n,b) => Math.max(n, b.word.length), 0);
   if (longest >= 6) return `You cracked a ${longest}-letter word!`;
   return null;

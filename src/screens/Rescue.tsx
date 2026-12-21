@@ -20,7 +20,11 @@ export function Rescue({ rescue, onRescued, onPlaying }: RescueProps & { onPlayi
   const count = Math.min(RESCUE_ROUND, rescue.length);
   const returning = useRef(false);
   useLayoutEffect(() => {
-    if (!round && returning.current) launcher.current?.focus({ preventScroll: true });
+    if (!round && returning.current) {
+      launcher.current?.focus({ preventScroll: true });
+      // Restoring the tower above this button can put it behind the replay bar.
+      launcher.current?.scrollIntoView({ block: 'nearest' });
+    }
   }, [round]);
 
   if (round) return (

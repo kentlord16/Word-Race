@@ -1,15 +1,13 @@
-import { type CSSProperties, type KeyboardEvent as KeyEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent as KeyEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { highlight, showGoals } from '../journey';
-import { preloadMeanings } from '../meanings';
+import { preloadMeanings, useMeaning } from '../meanings';
 import {
   type Board,
   type Challenge,
-  floorsOf,
   goalOf,
   tierOf,
   type Result,
   type Score,
-  TOWER_LENGTHS,
   compareScores,
   scoreOf,
   unit,
@@ -35,6 +33,7 @@ import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, h
 import { type EventState } from '../events';
 import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
 import { Icon, PlayMark } from '../Icon';
+import './results.css';
 
 export interface DoneProps extends RankingProps, RescueProps {
   rally: RallyState | null;
@@ -127,6 +126,7 @@ export function Done(props: DoneProps) {
 
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
+  const celebrate = versus >= 0 && (top || (endless && newBest));
   const moment = highlight(result, props.personalGoal);
   const newDay = !!result.daily && result.daily < props.today;
   const headline = challenge
@@ -149,7 +149,7 @@ export function Done(props: DoneProps) {
             : `Sky Climb · tier ${tierOf(score.solved + 1)}`
       : tower
       ? top
-        ? result.powers.length === 0
+        ? result.powers.length === 0 && result.boards.every(b => b.solved)
           ? 'Flawless climb!'
           : 'You reached the top!'
         : result.gaveUp
@@ -198,6 +198,17 @@ export function Done(props: DoneProps) {
     }
   }
 
+  // The cracked floor already shows its answer. Keep every other miss, including
+  // a word passed with a second life, together with the practice button.
+  const review = (
+    <>
+      {tower && <GotAway boards={result.boards.filter(b => b.forgiven)} unfinished={result.unfinished} />}
+      {(result.unfinished || result.boards.some(b => !b.solved)) && (
+        <Rescue rescue={props.rescue} onRescued={props.onRescued} />
+      )}
+    </>
+  );
+
   return (
     <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
       <button className="icon-btn home-btn" onClick={onHome} aria-label={result.level ? 'Back to Tower City' : 'Home'}>
@@ -206,139 +217,153 @@ export function Done(props: DoneProps) {
         </svg>
       </button>
       {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0 || (endless && newBest)) && <Confetti big={top || (endless && newBest)} />}
-      <h1 className="eyebrow">{headline}</h1>
-      {result.level && top && (
-        <div className="level-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
-          {[1, 2, 3].map((n) => (
-            <Icon
-              key={n}
-              name={n <= (result.stars ?? 0) ? 'star' : 'star-empty'}
-              className={n <= (result.stars ?? 0) ? 'on' : ''}
-              style={{ '--n': n } as CSSProperties}
+      <div className="result-layout">
+        <div className="result-round">
+          <h1 className={celebrate ? 'eyebrow victory' : 'eyebrow'}><span>{headline}</span></h1>
+          {result.level && top && (
+            <div className="level-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
+              {[1, 2, 3].map((n) => (
+                <Icon
+                  key={n}
+                  name={n <= (result.stars ?? 0) ? 'star' : 'star-empty'}
+                  className={n <= (result.stars ?? 0) ? 'on' : ''}
+                  style={{ '--n': n } as CSSProperties}
+                />
+              ))}
+            </div>
+          )}
+          <div className="round-score">
+            <div className="big-score">
+              {shown}
+              {tower && !endless && <small>/{goal}</small>}
+            </div>
+            <div>
+              <p className="score-line">
+                {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
+                {endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
+              </p>
+              {result.daily && (
+                <p className="daily-tag">
+                  Daily #{result.daily} · {newDay ? 'a new one is ready' : <>next in <NextTowerIn /></>}
+                </p>
+              )}
+            </div>
+          </div>
+          {challenge && tower && (
+            <div className="versus">
+              <div className={versus >= 0 ? 'lead' : ''}>
+                {versus > 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
+                <Avatar name={name.trim() || 'You'} />
+                <small>You</small>
+                <b>{score.solved}</b>
+              </div>
+              <span className="vs-mark small" aria-label="versus">
+                VS
+              </span>
+              <div className={versus <= 0 ? 'lead' : ''}>
+                {versus < 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
+                <Avatar name={challenge.name || '?'} />
+                <small>{rival}</small>
+                <b>{challenge.solved}</b>
+              </div>
+            </div>
+          )}
+          {challenge && versus !== 0 && score.solved === challenge.solved && (
+            <p className="muted">Level on {tower ? 'floors' : 'words'}, decided on fewest guesses.</p>
+          )}
+          {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
+          {tower ? (
+            <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} palette={props.towerStyle}>
+              {review}
+            </TowerView>
+          ) : (
+            <>
+              <RaceFinish result={result} opponent={opponent} field={props.standing?.field} />
+              {result.daily && <DailyBoard result={result} opponent={opponent} standing={props.standing} onRank={props.onRank} />}
+              {review}
+              <GotAway boards={result.boards} unfinished={result.unfinished} />
+            </>
+          )}
+        </div>
+        <div className="result-extras">
+          {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
+          {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
+          {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
+          {result.past && props.pastMonth && <PastLine day={result.past} top={top} month={props.pastMonth} full={!!props.fullMonth} />}
+
+          {/* While a save is on offer the card says it all; the line comes back once it's saved. */}
+          {dailyTower && (!props.streakPrize || newDay) && !(props.streakSave && !props.shielded && !top) && (
+            <p className={`streak-line${top || props.shielded ? ' hot' : ''}${saving === 'saved' ? ' saved' : ''}`} aria-live="polite">
+              {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
+              {newDay ? 'Today’s tower is waiting on Home.' : top
+                ? streak > 1
+                  ? `${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
+                  : 'Streak started — come back tomorrow!'
+                : props.shielded
+                  ? `Shield used — your ${streak}-day streak is safe!`
+                  : props.lostStreak > 0
+                    ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
+                    : score.solved > 0
+                      ? `Tomorrow’s goal · clear floor ${score.solved + 1}`
+                      : 'Tomorrow brings a fresh set of words.'}
+            </p>
+          )}
+          {props.streakPrize && <StreakPrizeLine prize={props.streakPrize} best={bestStreak} />}
+          {dailyTower && top && !props.streakPrize && <NextStreakPrize streak={streak} />}
+          {dailyTower && props.streakSave && !props.shielded && (
+            <StreakSaveCard
+              offer={props.streakSave}
+              lost={props.lostStreak}
+              note="This fall ends it, unless a shield covers today."
+              onSave={async () => {
+                const ok = (await props.onSaveStreak?.()) ?? false;
+                if (ok) setSaving('saved');
+                return ok;
+              }}
             />
-          ))}
+          )}
+          {dailyTower && props.reminderAsk && !props.streakSave && <ReminderAsk onAnswer={props.reminderAsk} top={top} />}
+          {(props.xp.total > 0 || props.coins.total > 0) && (
+            <div className="round-earnings">
+              <XpRow gain={props.xp} before={props.xpBefore} />
+              <CoinRow gain={props.coins} />
+            </div>
+          )}
+          <RallyLine pair={props.pair} rally={props.rally} today={props.today} onClaimRally={props.onClaimRally} />
+          <details className="earned-details" open={showGoals(props.games) && (badges.length > 0 || props.completed.length > 0)}>
+            <summary>
+              Progress &amp; rewards
+              {badges.length + props.completed.length > 0 && <b>{badges.length + props.completed.length} new</b>}
+            </summary>
+            <div className="earned-list">
+              {score.solved > 0 && !moment && (
+                <p className="muted">
+                  {score.guesses === score.solved ? '1 guess' : (score.guesses / score.solved).toFixed(1) + ' guesses'} per word ·{' '}
+                  {result.powers.length ? `${result.powers.length} power-up${result.powers.length === 1 ? '' : 's'}` : 'no power-ups'}
+                  {newBest && challenge ? ' · new personal best' : ''}
+                  {!newBest && best ? ` · your best is ${best.solved}` : ''}
+                </p>
+              )}
+              {props.xp.parts.length > 1 && <p className="gain-parts"><b>XP</b> {props.xp.parts.map(p => `${p.label} +${p.xp}`).join(' · ')}</p>}
+              {props.coins.total > 0 && <p className="gain-parts"><b>Coins</b> {props.coins.parts.map(p => `${p.label} +${p.coins}`).join(' · ')}</p>}
+              {!showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
+              {!showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
+              {storeAvailable() && props.jar && <JarLine {...props.jar} />}
+              {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
+              {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
+              {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
+              {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
+              {badges.length > 0 && <NewBadges badges={badges} />}
+              {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
+            </div>
+          </details>
+          {competitionEnabled && eligibleSprint(result) && <QuickMatch result={result} onStart={props.onMatch} />}
+          {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
         </div>
-      )}
-      <div className="big-score">
-        {shown}
-        {tower && !endless && <small>/{goal}</small>}
       </div>
-      <p className="score-line">
-        {tower ? (score.solved === 1 ? 'floor' : 'floors') : score.solved === 1 ? 'word' : 'words'}{' '}
-        {dailyTower && !newDay ? 'climbed today' : endless ? 'high' : tower ? 'climbed' : result.endedEarly ? 'before you called it' : `in ${result.minutes} minutes`}
-      </p>
-      {!tower && <RaceFinish result={result} opponent={opponent} field={props.standing?.field} />}
-      {!tower && result.daily && <DailyBoard result={result} opponent={opponent} standing={props.standing} onRank={props.onRank} />}
-      {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
-      {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
-      {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
-      {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
-      {result.daily && (
-        <p className="daily-tag">
-          Daily {tower ? 'tower' : 'race'} #{result.daily} · {newDay ? 'a new one is ready' : <>next in <NextTowerIn /></>}
-        </p>
-      )}
-      {result.past && props.pastMonth && <PastLine day={result.past} top={top} month={props.pastMonth} full={!!props.fullMonth} />}
-
-      {/* While a save is on offer the card says it all; the line comes back once it's saved. */}
-      {dailyTower && !(props.streakSave && !props.shielded && !top) && (
-        <p className={`streak-line${top || props.shielded ? ' hot' : ''}${saving === 'saved' ? ' saved' : ''}`} aria-live="polite">
-          {top ? <Icon name="flame" /> : props.shielded ? <Icon name="shield" /> : null}{' '}
-          {newDay ? 'Today’s tower is waiting on Home.' : top
-            ? streak > 1
-              ? `${streak}-day streak${streak >= bestStreak ? ' — your best yet!' : ` · best ${bestStreak}`}`
-              : 'Streak started — come back tomorrow!'
-            : props.shielded
-              ? `Shield used — your ${streak}-day streak is safe!`
-              : props.lostStreak > 0
-                ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
-                : score.solved > 0
-                  ? `Tomorrow’s goal · clear floor ${score.solved + 1}`
-                  : 'Tomorrow brings a fresh set of words.'}
-        </p>
-      )}
-      {props.streakPrize && <StreakPrizeLine prize={props.streakPrize} />}
-      {dailyTower && top && !props.streakPrize && <NextStreakPrize streak={streak} />}
-      {dailyTower && props.streakSave && !props.shielded && (
-        <StreakSaveCard
-          offer={props.streakSave}
-          lost={props.lostStreak}
-          note="This fall ends it, unless a shield covers today."
-          onSave={async () => {
-            const ok = (await props.onSaveStreak?.()) ?? false;
-            if (ok) setSaving('saved');
-            return ok;
-          }}
-        />
-      )}
-      {dailyTower && props.reminderAsk && !props.streakSave && <ReminderAsk onAnswer={props.reminderAsk} top={top} />}
-
-      {challenge && tower && (
-        <div className="versus">
-          <div className={versus >= 0 ? 'lead' : ''}>
-            {versus > 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
-            <Avatar name={name.trim() || 'You'} />
-            <small>You</small>
-            <b>{score.solved}</b>
-          </div>
-          <span className="vs-mark small" aria-label="versus">
-            VS
-          </span>
-          <div className={versus <= 0 ? 'lead' : ''}>
-            {versus < 0 && <Icon name="crown" className="versus-crown" label="Winner" />}
-            <Avatar name={challenge.name || '?'} />
-            <small>{rival}</small>
-            <b>{challenge.solved}</b>
-          </div>
-        </div>
-      )}
-      {challenge && versus !== 0 && score.solved === challenge.solved && (
-        <p className="muted">Level on {tower ? 'floors' : 'words'}, decided on fewest guesses.</p>
-      )}
-
-      {score.solved > 0 && !moment && (
-        <p className="muted">
-          {score.guesses === score.solved ? '1 guess' : (score.guesses / score.solved).toFixed(1) + ' guesses'} per word ·{' '}
-          {result.powers.length ? `${result.powers.length} power-up${result.powers.length === 1 ? '' : 's'}` : 'no power-ups'}
-          {newBest && challenge ? ' · new personal best' : ''}
-          {!newBest && best ? ` · your best is ${best.solved}` : ''}
-        </p>
-      )}
-
-      {tower && <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} lengths={floorsOf(result)} palette={props.towerStyle} />}
-
-      {(!tower || result.unfinished || result.boards.some(b => b.forgiven)) && <GotAway boards={result.boards} unfinished={result.unfinished} />}
-      {(result.unfinished || result.boards.some(b => !b.solved)) && (
-        <Rescue rescue={props.rescue} onRescued={props.onRescued} />
-      )}
-      <XpRow gain={props.xp} before={props.xpBefore} />
-      <CoinRow gain={props.coins} />
-      <RallyLine pair={props.pair} rally={props.rally} today={props.today} onClaimRally={props.onClaimRally} />
-      <details className="earned-details" open={showGoals(props.games) && (badges.length > 0 || props.completed.length > 0)}>
-        <summary>
-          Progress &amp; rewards
-          {badges.length + props.completed.length > 0 && <b>{badges.length + props.completed.length} new</b>}
-        </summary>
-        <div className="earned-list">
-          {!showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
-          {!showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
-          {storeAvailable() && props.jar && <JarLine {...props.jar} />}
-          {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
-          {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
-          {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
-          {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
-          {badges.length > 0 && <NewBadges badges={badges} />}
-          {badges.length === 0 && props.nextBadge && <AlmostThere badge={props.nextBadge} value={props.nextBadgeValue} />}
-        </div>
-      </details>
-
-
-      {competitionEnabled && eligibleSprint(result) && <QuickMatch result={result} onStart={props.onMatch} />}
       {sharing && <ShareSheet dailyPair={props.dailyPair} result={result} name={name} streak={dailyTower ? streak : 0}
         hot={top ? props.hot?.streak : 0} onName={onName} towerStyle={props.towerStyle}
         opponent={opponent} field={props.standing?.field} onShared={creditShare} onClose={() => setSharing(false)} />}
-
-      {!tower && score.solved > 0 && <Recap boards={result.boards.filter((b) => b.solved)} />}
 
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
@@ -454,17 +479,18 @@ function PastLine({ day, top, month, full }: { day: number; top: boolean; month:
 }
 
 /** A streak milestone: the daily habit pays off. */
-function StreakPrizeLine({ prize }: { prize: StreakPrize }) {
+function StreakPrizeLine({ prize, best }: { prize: StreakPrize; best: number }) {
   // A chest's fanfare as the line pops in.
   useEffect(() => {
     const t = setTimeout(() => sfx.chest(prize.shields ? 'epic' : 'rare'), 1100);
     return () => clearTimeout(t);
   }, [prize.shields]);
   return (
-    <p className="jar-line streak-prize ready">
+    <p className="jar-line streak-prize ready" aria-live="polite">
       <Icon name="flame" />
       <span>
-        {prize.days}-day streak prize! <em>+{prize.coins} coins</em>
+        <strong>{prize.days}-day streak · {prize.days >= best ? 'personal best!' : `best ${best}`}</strong>
+        <em>+{prize.coins} coins</em>
         {prize.shields > 0 && (
           <>
             {' '}
@@ -510,7 +536,7 @@ export function BookLine({ fresh, size, pages = [] }: { fresh: string[]; size: n
 
 /** Coins earned this game, rolling up like a slot machine. */
 export function CoinRow({ gain }: { gain: CoinGain }) {
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? gain.total : 0);
   useEffect(() => {
     if (shown >= gain.total) return;
     const step = Math.max(1, Math.ceil(gain.total / 24));
@@ -530,7 +556,6 @@ export function CoinRow({ gain }: { gain: CoinGain }) {
     <section className="coin-row" aria-label={`${gain.total} coins earned`}>
       <Icon name="coin" className="coin-stack" />
       <strong>+{shown}</strong>
-      <small>{gain.parts.map((p) => `${p.label} +${p.coins}`).join(' · ')}</small>
     </section>
   );
 }
@@ -568,9 +593,6 @@ export function XpRow({ gain, before }: { gain: XpGain; before: number }) {
       <span className="xp-bar">
         <i style={{ transform: `scaleX(${fill})` }} />
       </span>
-      {gain.parts.length > 1 && (
-        <small>{gain.parts.map((p) => `${p.label} +${p.xp}`).join(' · ')}</small>
-      )}
     </section>
   );
 }
@@ -643,14 +665,14 @@ export const TOWER_COLORS = ['mint', 'sun', 'orange', 'pink', 'violet', 'sky', '
 
 /**
  * The tower you built: one floor per solved word, newest on top. A daily tower
- * also shows the floor it fell on and the floors still to climb.
+ * shows the floor it fell on. Empty floors never push the build out of view.
  */
 export function TowerView({
   boards,
   goal,
   endless = false,
   cheer = false,
-  lengths,
+  children,
   palette,
 }: {
   boards: Board[];
@@ -659,54 +681,68 @@ export function TowerView({
   endless?: boolean;
   /** Brix cheers even though it fell (a Sky Climb's new best). */
   cheer?: boolean;
-  lengths?: readonly number[];
+  children?: ReactNode;
   palette?: TowerStyle;
 }) {
   const floors = boards.filter((b) => b.solved);
   const fellOn = goal || endless ? boards.find((b) => !b.solved && !b.forgiven) : undefined;
-  type Slot = { word?: string; kind: 'built' | 'fell' | 'empty'; n: number; len: number };
-  const slots: Slot[] = floors.map((b, n) => ({ word: b.word, kind: 'built', n, len: b.word.length }));
-  if (endless && fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
-  if (goal) {
-    if (fellOn) slots.push({ word: fellOn.word, kind: 'fell', n: slots.length, len: fellOn.word.length });
-    while (slots.length < goal) slots.push({ kind: 'empty', n: slots.length, len: lengths?.[slots.length] ?? TOWER_LENGTHS[slots.length] });
-  }
+  const slots = floors.map(({ word }, n) => ({ word, fallen: false, n }));
+  if (fellOn) slots.push({ word: fellOn.word, fallen: true, n: slots.length });
   const shown = goal ? slots : slots.slice(-7);
   // The highest built floor wears the roof; a tower climbed to the top flies a flag.
-  const roofAt = shown.map((x) => x.kind).lastIndexOf('built');
+  const roofAt = shown.length - 1;
   const topped = !!goal && floors.length >= goal;
-  // Tap a floor to read its word's meaning underneath.
+  // On a fall the definition sits above the tower, on a win just below it.
   const [picked, setPicked] = useState<string | null>(fellOn?.word ?? null);
+  const note = useRef<HTMLParagraphElement>(null);
+  const tapped = useRef(false);
+  const definition = useMeaning(picked ?? undefined);
+  useEffect(() => {
+    // A newly opened definition can land behind the sticky controls.
+    if (definition && tapped.current) note.current?.scrollIntoView({ block: 'nearest' });
+  }, [definition]);
   const pick = (word: string) => {
+    tapped.current = true;
     preloadMeanings();
     setPicked((p) => (p === word ? null : word));
   };
+  const meaning = (
+    <p ref={note} className={`floor-meaning${picked ? ' on' : ''}`} aria-live="polite">
+      {picked ? (
+        <>
+          <b>{picked}</b> {definition && <span className="meaning"><i>{definition.pos}</i> {definition.text}</span>}
+        </>
+      ) : (
+        'Tap a word for its meaning'
+      )}
+    </p>
+  );
   return (
-    <section className="tower-view" aria-label={`Your tower: ${floors.map((b) => b.word).join(', ')}`}>
+    <section className={topped ? 'tower-view topped' : 'tower-view'} aria-label="Your tower">
+      {fellOn && meaning}
+      {!topped && children}
       {shown
         .map((slot, i) => (
           <div
             key={slot.n}
-            className={`floor ${slot.kind === 'built' ? TOWER_COLORS[slot.n % TOWER_COLORS.length] : slot.kind}${
-              i === roofAt && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
-            }${slot.word ? ' tappable' : ''}${slot.word && slot.word === picked ? ' picked' : ''}`}
-            {...(slot.word && {
-              role: 'button',
-              tabIndex: 0,
-              'aria-label': `${slot.word}: show its meaning`,
-              'aria-pressed': slot.word === picked,
-              onClick: () => pick(slot.word!),
-              onKeyDown: (e: KeyEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(slot.word!)),
-            })}
+            className={`floor ${slot.fallen ? 'fell' : TOWER_COLORS[slot.n % TOWER_COLORS.length]}${
+              i === roofAt && !fellOn && (!goal || topped) ? ` roof${topped ? ' flag' : ''}` : ''
+            } tappable${slot.word === picked ? ' picked' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${slot.word}: show its meaning`}
+            aria-pressed={slot.word === picked}
+            onClick={() => pick(slot.word)}
+            onKeyDown={(e: KeyEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(slot.word))}
             style={
               {
                 '--n': i,
-                '--len': slot.len,
-                ...(palette && slot.kind === 'built' && { '--c': palette.bricks[slot.n % palette.bricks.length], '--lip': palette.lips[slot.n % palette.lips.length] }),
+                '--len': slot.word.length,
+                ...(palette && !slot.fallen && { '--c': palette.bricks[slot.n % palette.bricks.length], '--lip': palette.lips[slot.n % palette.lips.length] }),
               } as CSSProperties
             }
           >
-            {slot.word ? [...slot.word].map((letter, j) => <i key={j}>{letter}</i>) : <i>{slot.len} letters</i>}
+            {[...slot.word].map((letter, j) => <i key={j}>{letter}</i>)}
           </div>
         ))
         .reverse()}
@@ -715,15 +751,8 @@ export function TowerView({
         {/* Brix the builder stands by the tower: cheering at the top, glum if it fell. */}
         <Icon name={topped || cheer ? 'buddy-cheer' : fellOn ? 'buddy-sad' : 'buddy'} className={`ground-buddy${topped || cheer ? ' cheer' : ''}`} />
       </span>
-      <p className={`floor-meaning${picked ? ' on' : ''}`} aria-live="polite">
-        {picked ? (
-          <>
-            <b>{picked}</b> <MeaningLine word={picked} />
-          </>
-        ) : (
-          'Tap a word for its meaning'
-        )}
-      </p>
+      {!fellOn && shown.length > 0 && meaning}
+      {topped && children}
     </section>
   );
 }
@@ -735,7 +764,9 @@ export function GotAway({ boards, unfinished }: { boards: Board[]; unfinished?: 
   if (count === 0) return null;
   return (
     <section className="got-away">
-      <h2>{count === 1 ? 'The one that got away' : 'The ones that got away'}</h2>
+      <h2>{!unfinished && missed.every(b => b.forgiven)
+        ? 'Missed before continuing'
+        : count === 1 ? 'The one that got away' : 'The ones that got away'}</h2>
       <ul className="missed-words">
         {missed.map((b, i) => (
           <li key={i}>

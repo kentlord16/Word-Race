@@ -137,6 +137,13 @@
 }
 
 /* A district landmark and the climb's real cost follow players while they browse. */
+.city-screen .tabbar {
+  /* On wider screens keep the floating tabs docked to the level action. */
+  bottom: 0;
+  width: min(100%, 30rem);
+  border-radius: 0;
+}
+
 .city-launch {
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom) + 4.25rem);

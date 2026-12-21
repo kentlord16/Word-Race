@@ -1,0 +1,177 @@
+/* A single reading order, with the rewards alongside the game on wider screens. */
+.done .result-layout, .result-round, .result-extras {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6rem;
+}
+.done .result-round .eyebrow {
+  max-width: calc(100% - 5.8rem);
+  min-height: 2.55rem;
+  display: grid;
+  align-items: center;
+  padding: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+  letter-spacing: .08em;
+  color: #fff9bd;
+  text-shadow: 0 2px #3e188b;
+}
+.done .result-round .victory {
+  position: relative;
+  isolation: isolate;
+  max-width: calc(100% - 8.3rem);
+  color: var(--ink);
+  text-shadow: none;
+  font-weight: 660;
+  letter-spacing: .035em;
+}
+.result-round .victory span {
+  border-radius: .65rem;
+  padding: .58rem .95rem;
+  background: linear-gradient(#fff5a6, var(--sun) 78%);
+  box-shadow: 0 3px #e28c11, 0 7px 12px #44168155;
+}
+.victory::before, .victory::after {
+  content: '';
+  position: absolute;
+  bottom: -.4rem;
+  width: 2.25rem;
+  height: 86%;
+  background: linear-gradient(135deg, var(--sun) 60%, #cf6d14 61%);
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,22% 50%);
+  z-index: -1;
+}
+.victory::before { left: -1.37rem; }
+.victory::after { right: -1.37rem; transform: scaleX(-1); }
+@media (prefers-reduced-motion: no-preference) {
+  .result-round .victory { animation: victory-rise .48s cubic-bezier(.3,1.6,.4,1); }
+  @keyframes victory-rise { from { transform: scale(.72) translateY(-.6rem); opacity: 0; } }
+}
+
+.round-score {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  text-align: left;
+  max-width: 100%;
+}
+.done .round-score .big-score {
+  font-size: clamp(3.75rem, 10dvh, 5.9rem);
+  color: #45ffc9;
+  text-shadow: 0 .065em 0 #36147f;
+  white-space: nowrap;
+}
+.done.fell .round-score .big-score { color: #ffc664; }
+.done .big-score small { color: #e7dfff; font-size: .44em; }
+.done .round-score .score-line { margin-bottom: 0; font-weight: 580; line-height: 1.06; }
+.done .round-score .daily-tag {
+  background: none;
+  margin-top: .24rem;
+  padding: 0;
+  font-size: .92rem;
+  font-weight: 500;
+  color: #fff2b8;
+  text-shadow: 0 1px #421b97;
+}
+.done .round-score .daily-tag b { color: inherit; font-weight: 620; }
+.result-round .level-stars { font-size: clamp(1.85rem, 5.4dvh, 2.8rem); margin-top: .55rem; }
+.result-round .level-stars .icon { width: 1.25em; height: 1.25em; }
+.result-round .level-stars .icon:nth-child(2) { width: 1.53em; height: 1.53em; margin-top: -.32em; }
+.result-round .versus { width: 100%; justify-content: center; }
+.result-round .versus div { min-width: 0; width: 37%; padding: .4rem; }
+.result-round .versus small { max-width: 100%; }
+.result-round .climb-moment { text-wrap: balance; }
+
+/* Reveal and practice sit above the fallen tower. Put away all answers while playing. */
+.result-round:has(.rescue-game) :is(.got-away, .floor-meaning, .floor, .ground, .more, .climb-moment) { display: none; }
+.result-round .tower-view { margin: 0; }
+.result-round .tower-view.topped:not(:has(.rescue)) { isolation: isolate; }
+.result-round .tower-view.topped:not(:has(.rescue))::before,
+.result-round .tower-view.topped:not(:has(.rescue))::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -.45rem -1rem 2rem;
+}
+.result-round .tower-view.topped:not(:has(.rescue))::before {
+  background:
+    radial-gradient(ellipse at 50% 26%, #ffdb686b, transparent 62%),
+    repeating-conic-gradient(from 7deg at 50% 50%, #ffeda22e 0 8deg, transparent 9deg 22.5deg);
+  mask-image: radial-gradient(ellipse closest-side, #000 51%, transparent);
+}
+.result-round .tower-view.topped:not(:has(.rescue))::after {
+  background: url('../art/sparkle.webp') 16% .6rem / 1.6rem auto no-repeat,
+    url('../art/sparkle.webp') 86% .54rem / 1.35rem auto no-repeat;
+}
+.result-round .tower-view .floor { padding-block: clamp(.21rem, .62dvh, .35rem); }
+.result-round .tower-view .floor.fell { margin-top: 1.1rem; rotate: -5deg; translate: .27rem .17rem; }
+.result-round .tower-view .floor:not(.empty) i { height: clamp(1.31rem, 3.25dvh, 1.55rem); }
+.result-round .floor-meaning { min-height: 0; font-size: .89rem; color: #f1edff; }
+.done.fell .result-round .tower-view .floor-meaning { margin-bottom: .22rem; }
+.result-round .floor-meaning.on { width: 100%; }
+.result-round .got-away { width: 100%; margin: 0; }
+.result-round .got-away h2 { color: #fff; }
+.result-round .missed-words li { display: block; }
+.result-round .missed-words b { display: inline-flex; margin-right: .45rem; }
+
+.result-extras .streak-prize strong { display: block; color: #fff; font-size: .97rem; font-weight: 600; }
+.round-earnings { width: 100%; display: flex; gap: .5rem; }
+.round-earnings .xp-row { flex: 1; gap: .3rem; padding: .64rem .78rem; }
+.round-earnings .xp-row .xp-head { flex-wrap: wrap; gap: .03rem .45rem; }
+.round-earnings .xp-row.leveled .level-ring { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+.round-earnings .coin-row { display: flex; width: auto; min-width: 5.65rem; justify-content: center; padding: .5rem .7rem; gap: .32rem; }
+.round-earnings .coin-stack { width: 2.05rem; height: 2.05rem; }
+.round-earnings .coin-row strong { font-size: 1.26rem; }
+.result-extras .gain-parts { font-size: .9rem; color: #e9e2ff; text-wrap: balance; }
+.result-extras .gain-parts b { margin-right: .3rem; color: var(--sun); }
+
+/* Leave room below a focused control for the sticky replay and share buttons. */
+.done .result-layout :is(button, input, [role=button], summary, .floor-meaning) { scroll-margin-block-end: calc(9rem + env(safe-area-inset-bottom)); }
+@media (max-width: 375px) {
+  .done .result-round .victory { max-width: calc(100% - 7.8rem); font-size: .88rem; }
+  .victory::before { left: -1rem; }
+  .victory::after { right: -1rem; }
+  .result-round .victory span { padding-inline: .5rem; }
+  .done .round-score .daily-tag { font-size: .8rem; }
+  .round-score { gap: .63rem; }
+  .round-earnings .xp-row { padding: .53rem .64rem; }
+  .round-earnings .coin-stack { width: 1.7rem; height: 1.7rem; }
+  .round-earnings .xp-head span { font-size: .8rem; }
+}
+@media (max-height: 680px) {
+  .done .result-round { gap: .4rem; }
+  .result-round .race-post {
+    grid-template-columns: minmax(6.1rem, 34%) 1fr;
+    align-items: center;
+    margin: .12rem 0;
+  }
+  .result-round .race-post .compare-button { padding: .45rem .32rem; border-radius: .95rem; }
+  .result-round .race-post small { text-align: left; font-size: .8rem; text-wrap: pretty; }
+  .result-round .tower-view .floor.flag { margin-top: 2.05rem; }
+  .result-round .tower-view .floor.flag::after { width: 1.8rem; height: 1.8rem; }
+  .result-round .tower-view .floor.roof::before { height: .65rem; }
+}
+@media (max-height: 490px) {
+  .screen.done:has(.rescue-game) .actions.sticky { position: static; }
+  .done .result-layout :is(.rescue-game, .rescue-game button) { scroll-margin-block-end: .75rem; }
+}
+@media (min-width: 55rem) {
+  .screen.done { max-width: 58rem; }
+  .done .result-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem;
+    align-items: start;
+  }
+  .done .result-extras { margin-top: .55rem; }
+  .done.tower .result-extras:has(.earned-details:not([open])) { align-self: center; }
+  .result-round .tower-view .floor { width: 19rem; gap: .34rem; }
+  .result-round .tower-view .floor:not(.empty) i { width: 1.58rem; }
+  .result-round .ground .ground-buddy { width: 3.1rem; height: 3.1rem; }
+  .result-round .ground::before { left: 2%; width: 2.5rem; height: 2.5rem; }
+  .done .actions.sticky { padding-inline: 22%; }
+}
