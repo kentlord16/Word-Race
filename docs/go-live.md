@@ -63,7 +63,7 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
    - Privacy & messaging: create the **GDPR consent message** and the **iOS tracking (IDFA) explainer**. The app
      already shows them (after the first game, see `askAdConsent` in `src/native.ts`).
    - The app already asks AdMob for ads rated **PG** at most (`src/native.ts`); set the same under Blocking
-     controls → Maximum ad content rating, to suit a 4+/Everyone game.
+     controls → Maximum ad content rating, to match the actual content and audience.
    - Publish `app-ads.txt` (AdMob gives you the line) at your domain's root, and list that domain as the
      developer website in both stores.
 2. **In-app purchases:** create the products in both stores with the ids in `docs/store-listing.md` (they must
@@ -89,15 +89,12 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
 ## Step 4 — Store listings
 
 Everything to paste is in `docs/store-listing.md`; the art is in `art/store/`, screenshots in
-`docs/screenshots/` (iPhone, iPad, Android), and the 30-second preview video in `docs/preview/`.
+`docs/screenshots/` (iPhone, iPad, Android), and a newly recorded preview if available. The video in `docs/preview/` shows earlier gameplay.
 
-- **App Store Connect:** name, subtitle, promotional text, description, keywords, What's New, support and
-  marketing URLs, category (Word, then Puzzle), the age rating questionnaire (expect 4+; the mystery chest counts
-  as a loot box and its odds are shown in the Shop), the privacy "nutrition label" (in `store-listing.md`; check it
-  against Xcode's privacy report), screenshots and the preview. Review notes: "No account needed. Tap Start
-  climbing. Ads are AdMob (test ads in review builds are fine). Purchases: Shop tab."
-- **Google Play Console:** short and full description, icon, feature graphic, screenshots, the YouTube link to the
-  preview, content rating (IARC questionnaire), the **Data safety** form (declare AdMob's advertising ID and
+- **App Store Connect** needs the name, subtitle, promotional text, description, keywords, support and
+  marketing URLs, categories, age questionnaire, privacy disclosures and screenshots. Verify the final build against
+  Xcode's privacy report. The first release omits What’s New. Check the current review notes on a physical device.
+- **Google Play Console:** short and full description, icon, feature graphic, screenshots, an optional link to an updated preview, content rating (IARC questionnaire), the **Data safety** form (declare AdMob's advertising ID and
   analytics), the ads declaration, app access (no login). **Target audience: 13 and over**, unless you want to
   join the Families program and its ad rules.
 

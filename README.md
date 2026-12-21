@@ -4,6 +4,8 @@
 
 Two word-guessing games, built for speed and bragging rights.
 
+The `astra-work` playtest includes resumable City levels, editable opening guesses, Race checkpoints, a monthly race calendar and follow-up word practice. See the [playtest notes](docs/return-play.md) for the release plan. The public link above follows `main`.
+
 ## Tower City (the level map)
 
 500 levels on a winding map that climbs upward through ten districts (Sandbox Square, Brick Lane, Glass Heights, Neon Row…). Each level is a fixed tower with the same words for everyone; the first 40 teach (3 floors growing to 6), later ones vary in shape (4–6 floors, up to 7 after level 75; up, down or zig-zag) and the longest word grows with the city (8 letters until level 75, then 9). Every fifth level is a short breather and every 25th is a boss: the full 3-to-9 climb. Twists come more often as you go, never on bosses or breathers: ⏳ Tight (5 guesses), 💪 No power-ups, 🧠 Hard.

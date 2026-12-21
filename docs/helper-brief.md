@@ -7,6 +7,13 @@ where you stopped.
 
 ## Branch review
 
+Read [the playtest notes](return-play.md) for the evidence, screenshot experiment and limits of the current data.
+
+- [x] Test interrupted City saves at zero lives, the first editable guess, keyboard taps and held inputs, and a race ending at the clock boundary.
+- [x] Test later Word Rescue rounds, monthly Race scores, a suggested City replay and coin credit on partially owned sets.
+- [x] Capture both daily scores together and refresh the climb, finish, near miss, City, race and word book screenshots in three sizes.
+
+
 See the Race and Rally notes in `NEXT_STEPS.md` for browser coverage and the optional race service. Native builds, field testing and store sign-off are pending.
 
 - [x] Compare and share both daily games. Test challenge links, first posts, rankings, an interrupted Race and random replays with separate browser profiles.

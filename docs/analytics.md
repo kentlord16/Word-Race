@@ -25,7 +25,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `tutorial_done` | The first-word coaching finishes | — |
 | `game_start` | A tower or race starts | `kind`, `daily` or `challenge`, optional `resumed` |
 | `game_end` | A tower or race ends | `kind`, `daily`, `solved`, `powers` |
-| `level_start` | A Tower City level starts (spends a life unless unlimited lives are running) | `level`, `streak`, `boosted` (a head start was bought) |
+| `level_start` | City level entry. A resume keeps its existing life, streak and boost. | `level`, `streak`, `boosted`, `resumed` |
 | `star_chest` | A star chest opened on the map | `chest`, `coins`, `unlimited_min` |
 | `level_clear` / `level_fail` | A level ends | `level`, `solved`, `stars`, `powers` |
 | `share` | Results shared | `screen` |
@@ -33,7 +33,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 | `mission_claim` | A daily mission (or the all-done bonus) claimed | `mission` |
 | `event_claim` | A weekly-event milestone claimed | `milestone`, `prize` |
 | `gift_send` / `gift_collect` | A gift-a-life link shared / collected | — |
-| `shop_buy` | Something bought with coins (`item` includes `unlimited_lives`, `head_start`, `shield`, `mystery`) | `item`, `coins` |
+| `shop_buy` | Something bought with coins (`item` includes `unlimited_lives`, `head_start`, `shield`, `set:<theme>`) | `item`, `coins` |
 | `ad_offer` / `ad_reward` | A reward ad was offered / paid out | `placement` (`continue`, `double-coins`, `life`, `bonus-spin`) |
 | `ad_interstitial` | A between-games ad was shown | — |
 | `purchase_attempt` / `purchase_done` | A real-money purchase started / went through | `id` |
@@ -49,7 +49,7 @@ If you send events off the device, update `public/privacy.html` and the store pr
 Run the soft launch in one or two smaller English-speaking markets (for example Canada, Australia or New Zealand)
 for 2–4 weeks before a full release. The numbers that decide whether the game is ready:
 
-1. **Retention**, from `app_open` per player: day 1 ≥ 40%, day 7 ≥ 15%, day 30 ≥ 6% is a healthy puzzle game.
+1. **Proposed retention goals** from first open are day 1 ≥ 40%, day 7 ≥ 15% and day 30 ≥ 6%.
    Treat these as internal targets until the beta gives us a baseline. Compare first opens by installation, including players who leave early.
 2. **First session.** Follow `app_open` → first start → first finish → another start. Count `level_start` for City,
    then `level_clear` or `level_fail` as the finish. For a Daily use `game_start` and `game_end`. Record the chosen

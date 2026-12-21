@@ -8,6 +8,16 @@ to launch.
 
 A running backlog for whoever picks this up next — human or AI. Finished items are removed; see `git log` for history.
 
+## Playtest 3 on astra-work
+
+See [the research and release plan](docs/return-play.md). The private site and this branch share the same game source. Public Pages follows main.
+
+- The first coach offers an editable example. Try it and erase a letter. A turn starts counting only when GO accepts a guess.
+- Tower City saves one paid run, including its boost, stake, guesses and draft. Resume it at zero lives. Replacing a different saved climb requires confirmation.
+- For the two newest browser checks, run `node scripts/city-resume-check.cjs http://localhost:5199/` and `node scripts/play-input-check.cjs http://localhost:5199/` against a local Vite server. They use disposable saves.
+- Try recording a Daily Race and then open Profile → Races. Select a score. The month keeps both tied records and zeroes. The Tower calendar still opens past climbs.
+- Rescue a word and return to Profile → Word book the following day. Recall rounds preserve earlier marks. In Shop, inspect a paired style and the credit for either owned piece.
+
 ## Two-player and practice playtest on astra-work
 
 The owner-only playtest and this branch use the same game source. Public Pages still follows main. The two origins store progress separately. No billing, ads, player access, or production database schema changes are part of this pass.
@@ -255,7 +265,7 @@ Don't start those without the owner.
    spin ~50, missions ~265 with the all-done bonus, plus level and event prizes). That makes the $0.99 bag
    (800 coins) about one day of play: if coin packs don't sell in soft launch, make the packs bigger or missions
    smaller before touching anything else, and add coin sinks (item 4).
-4. **More coin sinks:** (mystery chest, shields and tower styles exist; the chest can drop themes and tower styles)
+4. **More coin sinks:** (the current Shop includes shields, tower designs and guaranteed cosmetic sets)
    keyboard skins, board backgrounds, confetti styles.
 5. **Word list curation:** `scripts/answers.txt` (5 letters) is hand-picked; other lengths come from SCOWL tiers.
    One pass done (comparatives/superlatives, tech jargon, crude, grim and political words now in
