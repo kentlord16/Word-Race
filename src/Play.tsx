@@ -528,9 +528,22 @@ export function Play(props: Props) {
     props.onPowerTipSeen?.();
   }
 
+  // Copy only text the player already submitted, never an answer. This needs
+  // an empty draft, and submitting the new word still takes a separate GO.
+  function reuse(guess: string, index?: number) {
+    if (!guess || !playable || draft || expired(elapsed())) return;
+    dismissTip();
+    setNudge(null);
+    sfx.tap();
+    setDraft(guess);
+    const firstMiss = scoreGuess(guess, answer).findIndex(m => m !== 'hit');
+    setEditing(index ?? Math.max(0, firstMiss));
+  }
+
   function press(key: string) {
     const at = elapsed();
     if (!running || expired(at)) return;
+    if (key === 'arrowup') return reuse(guesses[guesses.length - 1]);
     dismissTip();
     if (outcome) {
       if (key === 'arrowleft' || key === 'arrowright') return;
@@ -752,7 +765,7 @@ export function Play(props: Props) {
       // or select a newly focused button inside a confirmation dialog.
       if (key === 'enter' && e.repeat) return e.preventDefault();
       if (paused || (key === 'enter' && e.target instanceof HTMLButtonElement)) return;
-      if (key !== 'enter' && key !== 'backspace' && key !== 'arrowleft' && key !== 'arrowright' && !/^[a-z]$/.test(key)) return;
+      if (key !== 'enter' && key !== 'backspace' && key !== 'arrowleft' && key !== 'arrowright' && key !== 'arrowup' && !/^[a-z]$/.test(key)) return;
       e.preventDefault();
       if (e.repeat && key !== 'backspace') return;
       // Once typing resumes, Enter submits the word even after clicking a power-up.
@@ -989,6 +1002,8 @@ export function Play(props: Props) {
               <div className="toast bonus" key={bonusBanner}>
                 <Icon name="bolt" /> {bonusBanner}
               </div>
+            ) : playable && !draft && guesses.length > 0 && known.size === answer.length - 1 && !showingTip ? (
+              <div className="toast reuse-tip">One left! Tap a guess to edit.</div>
             ) : null}
           </div>
           {(!tower || (!outcome && !climbToast)) && chestPop}
@@ -1034,6 +1049,16 @@ export function Play(props: Props) {
                     </div>
                   );
                 })}
+                {guess && playable && !draft && (
+                  <button className="reuse-guess" aria-label={`Reuse ${guess.toUpperCase()} and edit a letter`}
+                    aria-keyshortcuts={r === guesses.length - 1 ? 'ArrowUp' : undefined}
+                    onClick={e => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const pos = Math.floor((e.clientX - rect.left) * guess.length / rect.width);
+                      e.currentTarget.blur();
+                      reuse(guess, e.detail && pos >= 0 && pos < guess.length ? pos : undefined);
+                    }} />
+                )}
               </div>
             );
           })}

@@ -130,3 +130,8 @@
   .play .advance-board .gem-catch { padding-block: .11rem; }
   .play .advance-board:has(.gem-catch) span { padding-block: .27rem; }
 }
+.play .board .row:has(.reuse-guess) { position: relative; }
+.play .reuse-guess { position: absolute; inset: 0; border-radius: calc(var(--tile) * .24); }
+.play .reuse-guess:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+.play .reuse-guess:active { background-color: #ffffff35; }
+.play .toast.reuse-tip { color: #b2ffef; background: #291359; }

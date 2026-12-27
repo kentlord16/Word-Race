@@ -442,7 +442,7 @@ export function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Guess a word in six tries, or seven for longer words of nine letters or more. Each tile gives you a clue. Tap a typed letter or use the arrow keys to replace it before you press GO.
+        Guess a word in six tries, or seven for longer words of nine letters or more. Each tile gives you a clue. Tap a typed letter or use the arrow keys to replace it before you press GO. With an empty row, tap a previous guess to edit it or press the up arrow to reuse your last guess.
       </p>
       <p className="muted">
         <b>Daily Tower</b> goes from 3 to 9 letters with no clock. One miss ends your climb. Reach the top each day to build a streak.
