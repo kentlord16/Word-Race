@@ -1,5 +1,5 @@
-// The icon set: rendered in Blender from art/icons.py (see art/README.md), one
-// consistent glossy style in place of emoji, which look different on every phone.
+// Glossy Blender icons and the illustrated Higgsfield scenery and characters.
+// Vite emits local, content-hashed URLs for offline play and canvas sharing.
 const files = import.meta.glob<string>('./*.webp', { eager: true, query: '?url', import: 'default' });
 
 export const ART: Record<string, string> = Object.fromEntries(
@@ -71,6 +71,10 @@ export type ArtName =
   | 'podium'
   | 'quill'
   | 'racecar'
+  | 'racer'
+  | 'circuit'
+  | 'sky'
+  | 'valley'
   | 'rocket'
   | 'rosette'
   | 'sailboat'

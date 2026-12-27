@@ -48,7 +48,10 @@ function art(name: string): Promise<HTMLImageElement | null> {
 }
 
 function drawArt(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, cx: number, cy: number, size: number) {
-  if (img) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+  if (!img) return;
+  const scale = size / Math.max(img.width, img.height);
+  const w = img.width * scale, h = img.height * scale;
+  ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h);
 }
 
 function shine(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
@@ -383,7 +386,7 @@ export async function shareCard(
     ? raceChart(pair.race, pair.opponent ?? opts.opponent, pair.field ?? opts.field)
     : tower ? null : raceChart(result, opts.opponent, opts.field);
   const [flag, tree, brix, flame, star, starEmpty] = tower || pair ? await Promise.all(['flag', 'tree', brixArt, 'flame', 'star', 'star-empty'].map(art)) : [];
-  const [car, checkered, bolt, watch] = !race ? [] : await Promise.all(['racecar', 'flag-checkered', 'bolt', 'stopwatch'].map(art));
+  const [car, checkered, bolt, watch] = !race ? [] : await Promise.all(['racer', 'flag-checkered', 'bolt', 'stopwatch'].map(art));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -392,15 +395,22 @@ export async function shareCard(
 
   const { solved } = scoreOf(result);
 
-  // Background: the game's violet, a little starfield.
+  // The same sky as the game, with a dark top and footer under the lettering.
+  const scene = await art(tower || pair ? 'sky' : 'circuit');
+  if (scene) {
+    const scale = Math.max(W / scene.width, H / scene.height);
+    const w = scene.width * scale, h = scene.height * scale;
+    ctx.drawImage(scene, (W - w) / 2, (H - h) / 2, w, h);
+  }
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#9363ff');
-  bg.addColorStop(0.45, '#6233ea');
-  bg.addColorStop(1, '#3b1aa3');
+  bg.addColorStop(0, scene ? '#29116876' : '#603edb');
+  bg.addColorStop(0.32, scene ? '#371786dc' : '#6233ea');
+  if (scene) bg.addColorStop(0.66, '#3511715c');
+  bg.addColorStop(1, '#210b6a');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  for (let i = 0; i < 76; i++) {
+  for (let i = 0; i < (scene ? 22 : 76); i++) {
     const x = (i * 263) % W;
     const y = (i * 151) % 980;
     ctx.beginPath();
@@ -454,7 +464,7 @@ export async function shareCard(
   }
 
   if (tower) {
-    skyline(ctx, 1130);
+    if (!scene) skyline(ctx, 1130);
     drawTower(ctx, result, palette, { flag, tree, brix });
   } else if (race) {
     drawRace(ctx, race, car, checkered, bolt, watch);

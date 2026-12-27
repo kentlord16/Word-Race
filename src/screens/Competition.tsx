@@ -82,8 +82,7 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
           {!race ? (
             <>
               <div className="race-road" aria-hidden="true">
-                <i className="race-dash" />
-                <Icon name="racecar" className="road-car" />
+                <Icon name="racer" className="road-car" />
                 <Icon name="flag-checkered" className="road-flag" />
               </div>
               <p>Solve five-letter words. Stuck? Skip.</p>

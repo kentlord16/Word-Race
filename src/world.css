@@ -1,0 +1,83 @@
+/* One illustrated horizon across portrait, landscape and offline play. */
+:root {
+  --horizon: url('./art/sky.webp');
+  --track: url('./art/circuit.webp');
+}
+@media (min-aspect-ratio: 6/5) {
+  :root { --horizon: url('./art/valley.webp'); }
+}
+.home .skyline {
+  background: linear-gradient(#210d6957, #5526b21f 46%, #35107657 74%, #190949b0),
+              var(--horizon) center / 100% 100%, #49209c;
+}
+.home.lobby .skyline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#30106945,#390e887a 48%,#160638ac);
+}
+.home .home-bg { opacity: .19; }
+.home .logo { filter: drop-shadow(0 4px 3px #24064f60); }
+.logo-tiles b { background-image: linear-gradient(#ffffff33, transparent 56%, #2803420a); }
+.first-climb .first-sky { background: radial-gradient(ellipse, #ffdda6b5, transparent 69%); }
+.first-sky .first-tower { bottom: -5%; height: 111%; filter: drop-shadow(0 .6rem .55rem #39115c7a); }
+.first-sky .first-builder { height: 39%; bottom: 1%; right: 5%; filter: drop-shadow(0 .3rem .4rem #31125391); }
+.first-sky .first-star { height: 13%; left: 11%; top: 18%; }
+.first-climb .first-invite {
+  background: linear-gradient(155deg, #6441d8f7, #331979fa 75%);
+  box-shadow: inset 0 .14rem .04rem #f3d8ff6b, inset 0 0 0 2px #be97ff99, 0 .4rem 0 #25115b99, 0 1rem 2rem #1b03485e;
+}
+.first-climb .first-options, .home .main-modes { background-color: #21105acc; box-shadow: inset 0 0 0 1px #dbb7ff54; }
+.first-invite .btn.primary, .daily-tower .btn.primary, .home .race-hub .btn.big {
+  background: linear-gradient(#fff7b0, #ffe467 52%, #ffd148);
+  box-shadow: inset 0 .13rem 0 #fff8b5, 0 .3rem 0 #e29926, 0 .52rem .7rem #11044445;
+}
+.home .daily-tower:not(.done) {
+  background: linear-gradient(#1f0959d9, #4a22b12b 7.2rem, #41209e 10.5rem, #2f187e),
+              url('./art/valley.webp') center top / 100% 11rem no-repeat, #36148f;
+}
+.home .daily-tower header, .home .race-hub header { text-shadow: 0 2px 4px #1d0438; }
+.home .race-hub:has(.race-road) {
+  background: linear-gradient(#1c0843d9, #1d04451f 7.3rem, #381782 12.6rem, #321475),
+              var(--track) center top / 100% 12.6rem no-repeat, #321475;
+}
+.race-hub .race-road .road-car { left: 6%; bottom: -4%; width: min(53%, 10.3rem); }
+.race-road .road-flag { width: min(21%,4.6rem); bottom: 10%; }
+.home .daily-tower .climb i { border: 1px solid #d8b9ff82; }
+.home .daily-tower .climb i:not(.star,.built,.now,.fell) { background: linear-gradient(#6043ba,#2b1577); color: #fff; }
+body:has(.badges-screen, .city-screen, .screen.done)::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(#250f6dbd,#421b9eac,#1c095bcb),var(--horizon) center / 100% 100%;
+}
+body:has(.screen.done.race)::before { background: linear-gradient(#1f0e69aa,#361878bc,#1b0b4dbf),var(--track) center / cover; }
+.play-horizon.valley {
+  background: linear-gradient(#271b8d4a,#641d8b22),var(--horizon) center / 100% 100%;
+}
+.play-horizon.night-circuit { background: linear-gradient(#00194d73,#37066033),var(--track) center / cover; }
+.play .board .row:not(.bonus) .tile:not(.open,.ghost,.filled,.hit,.near,.miss) {
+  background: linear-gradient(155deg,#ffffff1e,#ffffff0a);
+  box-shadow: inset 0 0 0 2px #ffffff27, inset 0 3px 4px #17084c20;
+}
+.play .board .tile.filled { background-image: linear-gradient(white, #f6f2ff); }
+@media (max-width: 719px), (max-height: 465px) {
+  .play .play-horizon {
+    opacity: .65;
+    mask-image: linear-gradient(to right,#000,#0004 21%,transparent 36%,transparent 64%,#0004 79%,#000);
+  }
+}
+@media (max-height: 700px) {
+  .home .race-hub:has(.race-road) { background-size: auto, 100% 10rem; }
+}
+/* Light catches the upper edge without changing feedback colors or glyphs. */
+:root:not([data-theme='contrast']) .play :is(.tile,.key):is(.hit,.near),
+.play .key.letter:not(.hit,.near,.miss) {
+  background-image: linear-gradient(165deg, #ffffff38, #ffffff05 42%, transparent 60%, #451a6c0d);
+}
+.home .daily-tower .climb .now .icon { filter: drop-shadow(0 2px 2px #11326170); }
+@media (max-height: 700px) and (orientation: portrait) {
+  .first-sky .first-builder { right: 14%; }
+}

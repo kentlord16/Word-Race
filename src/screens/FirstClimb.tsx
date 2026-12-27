@@ -19,8 +19,6 @@ export function FirstClimb({ game, held, onPlay, onMore, onRace }: WelcomeProps)
     <section className="first-climb" aria-label="First climb">
       <Logo />
       <div className="first-sky" aria-hidden="true">
-        <Icon name="cloud" className="drift-left" />
-        <Icon name="cloud" className="drift-right" />
         <Icon name="hero" className="first-tower" />
         <Icon name="buddy" className="first-builder" />
         <Icon name="star" className="first-star" />

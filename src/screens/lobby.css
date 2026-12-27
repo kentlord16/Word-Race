@@ -20,14 +20,6 @@
     radial-gradient(circle at 57% 10%, #fff7 .7px, transparent 1.6px) 0 0 / 180px 147px;
   mask-image: linear-gradient(#000, transparent 93%);
 }
-.skyline svg {
-  position: absolute;
-  width: max(100vw, 50rem);
-  bottom: -2px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: clamp(11rem, 30vh, 26vw);
-}
 .home-bg { opacity: .55; }
 .first-invite {
   background: linear-gradient(155deg, #673cda, #37188f);

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/fredoka';
 import './styles.css';
 import { App } from './App';
+import './world.css';
 import { CrashGuard } from './Crash';
 import { load } from './store';
 import { Capacitor } from '@capacitor/core';

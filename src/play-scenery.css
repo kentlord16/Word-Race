@@ -10,30 +10,6 @@
   --gutter: max(0px, 50vw - 15rem);
   mask-image: linear-gradient(to right, #000, #000 calc(var(--gutter) * .74), transparent var(--gutter), transparent calc(100% - var(--gutter)), #000 calc(100% - var(--gutter) * .74), #000);
 }
-.valley {
-  background: radial-gradient(ellipse at 48% 95%, #dcc6ff45, transparent 73%);
-}
-.foothills, .night-circuit svg {
-  position: absolute;
-  width: 100%;
-  height: 52%;
-  bottom: 0;
-  left: 0;
-  opacity: .75;
-}
-.night-circuit {
-  background: radial-gradient(ellipse at 50% 65%, #f485ff99, transparent 56%);
-}
-.night-circuit svg { height: min(74%, 54vw); opacity: .8; }
-.track-edge {
-  stroke: #4cf6ff;
-  stroke-width: 6;
-  fill: none;
-  filter: drop-shadow(0 0 7px #00f2ff);
-}
-.track-edge.inner { stroke: #ffbcf1; stroke-width: 9; filter: drop-shadow(0 0 10px #ff78db); }
-.circuit-lamps { filter: drop-shadow(0 0 12px #4df4ff); }
-.frenzy .track-edge { stroke: #ffda61; filter: drop-shadow(0 0 14px #ff8277); }
 .valley .icon { position: absolute; height: auto; aspect-ratio: 1; }
 .distant-peak, .builder-isle {
   position: absolute;
@@ -42,10 +18,7 @@
   transform: translateX(-50%);
 }
 .distant-peak { left: calc(100% - var(--gutter) * .47); top: 36%; }
-.distant-peak .hill-castle { width: 72%; right: -5%; top: 34%; opacity: .86; }
-.distant-peak .castle-cloud { width: 37%; left: 14%; top: 78%; opacity: .73; }
 .distant-peak .sky-ride { width: 39%; left: -8%; bottom: 74%; }
-.distant-peak .high-cloud { width: 32%; left: 33%; bottom: 78%; opacity: .45; }
 .builder-isle { left: calc(var(--gutter) * .46); top: 58%; }
 .builder-isle .isle-cloud { width: 57%; top: -135%; left: -11%; opacity: .48; }
 .isle-rock, .isle-grass { position: absolute; width: 98%; left: 1%; }
@@ -93,8 +66,6 @@
     mask-image: linear-gradient(to right, #000, transparent 24%, transparent 76%, #000);
     opacity: .48;
   }
-  .foothills { height: 48%; width: max(100%, 48rem); }
-  .night-circuit svg { width: max(100%, 48rem); height: 58%; }
 }
 
 /* Two lit faces give the floating island depth under the grass. */
