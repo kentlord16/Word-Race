@@ -91,7 +91,7 @@ function Start({ series, onStart }: { series: Extract<DuelState, { stage: 'setup
       <div className="duel-players">
         {['First', 'Second'].map((order, i) => (
           <label key={order}>
-            <Icon name="racecar" />
+            <Icon name="racer" />
             {order} turn
             <input type="text" autoComplete="off" spellCheck={false} dir="auto" maxLength={12}
               enterKeyHint="done" aria-label={order + ' player nickname'} value={drafts[i]}

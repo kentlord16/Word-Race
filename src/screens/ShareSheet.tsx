@@ -145,7 +145,7 @@ export function ShareSheet({
     </button>
   );
   return createPortal(
-    <div className={`pause-sheet share-sheet${expanded ? ' enlarged' : ''}${pair ? ' share-both' : ''}`} onClick={(e) => e.target === e.currentTarget && back()}>
+    <div className={`pause-sheet share-sheet${race && !pair ? ' race-card' : ''}${expanded ? ' enlarged' : ''}${pair ? ' share-both' : ''}`} onClick={(e) => e.target === e.currentTarget && back()}>
       <div className="pause-card" role="dialog" aria-modal="true" aria-labelledby="share-title" ref={dialog}
         onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}>
         <header>

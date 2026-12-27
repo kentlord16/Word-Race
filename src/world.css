@@ -81,3 +81,28 @@ body:has(.screen.done.race)::before { background: linear-gradient(#1f0e69aa,#361
 @media (max-height: 700px) and (orientation: portrait) {
   .first-sky .first-builder { right: 14%; }
 }
+
+/* Reuse the circuit's vanishing point behind the local two-player setup. */
+.screen.duel-screen::before {
+  background: linear-gradient(#170446a6,#38187299 48%,#1f0653df), var(--track) center / cover;
+}
+.duel-screen .duel-players .icon { margin: .2rem 0 .18rem; }
+.duel-screen .duel-players label:first-child .icon { filter: hue-rotate(182deg) drop-shadow(0 .3rem .2rem #18052b94); }
+.duel-screen .duel-players label:nth-child(2) .icon { filter: hue-rotate(52deg) drop-shadow(0 .3rem .2rem #18052b94); }
+.duel-screen .duel-players label { background-color: #221054ef; }
+.duel-screen .duel-rules {
+  position: relative; isolation: isolate; text-wrap: balance;
+}
+.duel-screen .duel-rules::before {
+  content: ''; position: absolute; z-index: -1; inset: -.24rem -.42rem;
+  background: #21114ec9; border-radius: .95rem;
+}
+.share-sheet .pause-card {
+  background: linear-gradient(#170549aa, #452296ab 38%, #331572 73%),
+              var(--horizon) center / cover, #35147e;
+}
+.share-sheet.race-card .pause-card {
+  background: linear-gradient(#170549bb,#3014829e 38%, #29145d 73%),
+              var(--track) center / cover, #29145d;
+}
+.share-sheet .share-zoom { box-shadow: 0 .6rem 1.4rem #14004183; }
