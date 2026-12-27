@@ -138,7 +138,7 @@ export function ShareSheet({
     }
   }
 
-  const hint = pair ? 'Both scores. No answers shown.' : post.challengeable ? 'Same words for friends. No spoilers.' : 'No answers shown.';
+  const hint = pair ? 'Both scores. No answers shown.' : post.challengeable && result.daily && !nickname ? 'Add a nickname for the friends board.' : post.challengeable ? 'Same words for friends. No spoilers.' : 'No answers shown.';
   const save = (
     <button className={canShare ? '' : 'btn share-main'} disabled={!picture} aria-disabled={busy || !picture} onClick={() => act('save')}>
       <ShareIcon kind="save" /> Save image

@@ -1,3 +1,4 @@
+import { saveFriend } from './friends';
 import { recordRescue } from './rescueReview';
 import type { DailyPair } from './sharing';
 import { removeRescue } from './rescue';
@@ -489,6 +490,7 @@ export function App() {
     if (kind === 'race' ? saved.dailyRace?.day === today : tower?.done) return;
     if (challenge) dropChallenge();
     if (saved.kind !== kind) update({ kind });
+    if (from) saveFriend(from, kind, today, saved.name);
     track('game_start', { kind, daily: true, resumed: !!(kind === 'tower' ? tower : heldRace) });
     setScreen({
       name: 'play',

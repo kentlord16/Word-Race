@@ -1,3 +1,4 @@
+import { Friends } from './Friends';
 import { type CSSProperties, type KeyboardEvent as KeyEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { highlight, showGoals } from '../journey';
 import { preloadMeanings, useMeaning } from '../meanings';
@@ -286,6 +287,7 @@ export function Done(props: DoneProps) {
           )}
         </div>
         <div className="result-extras">
+          {result.daily === props.today && <Friends result={result} name={name} onShare={() => setSharing(true)} />}
           {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
           {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
           {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}

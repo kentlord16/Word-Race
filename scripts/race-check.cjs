@@ -123,6 +123,25 @@ async function dailyRace(browser, worker) {
   assert.equal(done.games, 1);
   assert.equal(done.dailyRace.result.boards[0].word, dailyRace.result.boards[0].word);
   assert.equal(second.posts.length, 0);
+  // Accepting the link placed Sam on this device's separate friends board.
+  await b.locator('.friend-toggle').tap();
+  const board = b.getByRole('dialog', { name: 'Today’s friends' });
+  await board.getByText('Sam', { exact: true }).waitFor();
+  assert.equal(await board.locator('li').count(), 2);
+  const secondLink = new URL(link);
+  const args = new URLSearchParams(secondLink.hash.slice(1));
+  args.set('n', 'Dee');
+  secondLink.hash = args.toString();
+  for (const value of [secondLink.href, link]) {
+    await board.getByLabel('Friend’s daily link').fill(value);
+    await button(board, /^Add$/).tap();
+  }
+  assert.equal(await board.locator('li').count(), 3);
+  assert.equal(await board.locator('li.mine strong').textContent(), '#3');
+  await button(board, 'Challenge a friend').tap();
+  await b.locator('.share-preview').waitFor();
+  await button(b, 'Close sharing').tap();
+  assert.equal(second.posts.length, 0);
   if (worker) {
     await button(b, 'Post & compare').tap();
     await b.getByText('#2 of 2 posted scores').waitFor();
@@ -136,6 +155,7 @@ async function dailyRace(browser, worker) {
   assert.equal(await button(b, 'Accept the challenge').count(), 0);
   await b.keyboard.press('Enter');
   await b.locator('main.home .race-hub').waitFor();
+  await b.locator('.friend-toggle').filter({ hasText: '#3 of 3' }).waitFor();
   assert.equal((await read(b)).games, done.games);
   assert.equal((await read(b)).coins, done.coins);
   if (worker) await match(first, second);
@@ -198,6 +218,7 @@ async function dailyTower(browser) {
   const tower = (await read(friend)).dailyTower;
   assert.equal(tower.boards[0].word, (await read(page)).dailyTower.boards[0].word);
   assert.equal(tower.challenge.name, 'Sam');
+  assert.equal(await friend.evaluate(() => JSON.parse(localStorage.getItem('word-tower-daily-friends')).tower[0].name), 'Sam');
   await friend.close();
   await page.close();
 }

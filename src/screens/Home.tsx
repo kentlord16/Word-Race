@@ -1,3 +1,5 @@
+import { Friends } from './Friends';
+import { linkError, saveFriend } from '../friends';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { dailyGoal, firstClimb, showGoals } from '../journey';
 import { FirstClimb, Logo } from './FirstClimb';
@@ -91,6 +93,7 @@ export function Home(props: HomeProps) {
   const myScore = played && challenge.kind === 'tower' && tower ? scoreOf(tower)
     : played && race?.result ? scoreOf(race.result) : null;
   const comparison = myScore && challenge ? compareScores(myScore, challenge) : null;
+  const canCompare = challenge && !linkError(challenge, challenge.kind, today, saved.name);
   const review = () => {
     if (challenge) update({ kind: challenge.kind });
     onDecline();
@@ -308,6 +311,13 @@ export function Home(props: HomeProps) {
               </p>
             ) : null;
           })()}
+          {canCompare && played && myScore && (
+            <button className="btn secondary" onClick={() => {
+              saveFriend(challenge, challenge.kind, today, saved.name);
+              review();
+            }}>Add to today’s friends</button>
+          )}
+          {canCompare && !played && <p className="friend-note">Accept to include this score on your friends board today.</p>}
           {played || future ? (
             <button className="btn primary" onClick={review}>{future ? 'Play today’s game' : 'Back to my results'}</button>
           ) : (
@@ -367,7 +377,7 @@ export function Home(props: HomeProps) {
               history={saved.history}
               onPlay={() => onDaily('tower')}
               shields={saved.shields}
-              share={{ dailyPair: props.dailyPair, name: saved.name, towerStyle: saved.towerStyle, onShared: props.onShared }}
+              share={{ dailyPair: props.dailyPair, name: saved.name, onName, towerStyle: saved.towerStyle, onShared: props.onShared }}
               streakSave={props.streakSave}
               past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
             />
@@ -487,7 +497,7 @@ export interface DailyTowerCardProps {
   onPlay: () => void;
   shields: number;
   /** Lets a finished climb be shared from here, hours later. */
-  share?: { dailyPair?: RankingProps['dailyPair']; name: string; towerStyle: string; onShared: () => number };
+  share?: { dailyPair?: RankingProps['dailyPair']; name: string; onName: (name: string) => void; towerStyle: string; onShared: () => number };
   streakSave?: StreakSave | null;
   /** Past towers still to top (shown once today's climb is done), and a catch-up left part-way. */
   past?: { left: number; free: boolean; resume?: number; onOpen: () => void };
@@ -500,7 +510,7 @@ export interface StreakSave {
 }
 
 /** Brag about today's finished climb, any time before the next one. */
-function ShareDaily({ dailyPair, today, tower, streak, name, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
+function ShareDaily({ dailyPair, today, tower, streak, name, onName, towerStyle, onShared }: { today: number; tower: DailyTower; streak: number } & NonNullable<DailyTowerCardProps['share']>) {
   const [sharing, setSharing] = useState(false);
   const result: Result = useMemo(() => ({
     kind: 'tower', seed: dailySeed('tower', today), minutes: null, boards: tower.boards, powers: tower.powers, daily: today,
@@ -510,7 +520,8 @@ function ShareDaily({ dailyPair, today, tower, streak, name, towerStyle, onShare
       <button className="btn secondary share-daily" onClick={() => setSharing(true)}>
         <Icon name="envelope" /> Share today's tower
       </button>
-      {sharing && <ShareSheet dailyPair={dailyPair} result={result} name={name} streak={streak} towerStyle={styleOf(towerStyle)}
+      <Friends result={result} name={name} onShare={() => setSharing(true)} />
+      {sharing && <ShareSheet dailyPair={dailyPair} result={result} name={name} onName={onName} streak={streak} towerStyle={styleOf(towerStyle)}
         onShared={() => { if (onShared() > 0) sfx.badge(); }} onClose={() => setSharing(false)} />}
     </>
   );

@@ -1,3 +1,4 @@
+import { Friends } from './Friends';
 import { type ReactNode, useState } from 'react';
 import { type Challenge, type Result, type Minutes, MODES, dailySeed, scoreOf, unit, decodeChallenge } from '../game';
 import { type Saved, bestKey } from '../store';
@@ -96,6 +97,7 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
                   <RaceFinish result={result} opponent={opponent} field={standing?.field} />
                   <DailyBoard result={result} opponent={opponent} standing={standing} onRank={onRank} />
                   <button className="btn secondary" onClick={() => setShare(true)}>Share today’s race</button>
+                  <Friends result={result} name={saved.name} onShare={() => setShare(true)} />
                   {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={opponent}
                     field={standing?.field} onShared={onShared} onClose={() => setShare(false)} />}
                 </>
