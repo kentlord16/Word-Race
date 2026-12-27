@@ -16,9 +16,9 @@ Guess one word per floor. Climb from three letters to nine and beat yesterday.
 
 The first word has three letters. The last has nine. How high can you build before the tower falls?
 
-Guess the hidden word on each floor. A line under a letter means it belongs right there. A dot means it fits somewhere else. You have six guesses, with a seventh for the longest words. Take your time. Only races have a clock.
+Guess the hidden word on each floor. A line under a letter means it belongs right there. A dot means it fits somewhere else. You have six guesses, with a seventh for the longest words. Tap a letter to fix it before you guess. With an empty row, tap a previous guess to try a one-letter change. Only races have a clock.
 
-**Climb together.** Everyone gets the same Daily tower. Compare your climb with a friend or send them an Anytime challenge with the same words you played.
+**Climb together.** Everyone gets the same Daily tower. Swap named score links to compare on your daily friends board. Or send an Anytime challenge with the same words you played.
 
 **Go one floor higher.** Clear three floors today and see if you can clear four tomorrow. If you run out of guesses, see the word you missed and what it means. Unscramble missed words in Word Rescue, then try a fresh tower as often as you like.
 
@@ -28,7 +28,9 @@ Guess the hidden word on each floor. A line under a letter means it belongs righ
 - See how far you can go in Sky Climb, a tower with no top.
 - Sprint through five-letter words in three or five minutes. Chase the pace car or your best run and watch the finish again. Track daily race scores and monthly bests in your profile.
 - Pass the phone to race a friend. Take turns on the same words and watch the finish together.
+- Replay a friend’s race from a timed challenge link. See who was ahead at each solve.
 - Send a challenge or share both daily results in one picture without giving away the answers.
+- Earn 25 coins once a day by solving three different words in three guesses or fewer each. Finish your rounds and save the power-ups for other words.
 - Collect coins in the Daily Rally. Earn seven stamps to unlock a new tower style. Your progress carries over if you miss a day.
 - Revisit a Daily you missed on the calendar.
 
@@ -63,7 +65,7 @@ Complete each store’s questionnaire against the shipping build. Check ads, pur
 
 ## Privacy
 
-The static web and phone builds keep race data on the device by default. The optional online edition is enabled only with `VITE_COMPETITION=true` and the same-origin race service. Keep matchmaking out of store copy until that edition ships. Before enabling it in a phone build, review the Apple privacy manifest, App Privacy and Google Play Data safety forms. Include optional game activity (puzzle IDs, score, guess count and solve times) and an installation identifier for matching, deduplication and standings. Review linkage and sharing based on the final setup. The race service does not send those records to ad networks. The latest posted sprint is eligible for seven days and a Daily for up to three days. Cleanup runs in batches on requests.
+The daily friends board is a local collection of scores from named links. The player can accept a challenge or paste a score after finishing. The static web and phone builds keep race data on the device by default. The optional online edition is enabled only with `VITE_COMPETITION=true` and the same-origin race service. Keep matchmaking out of store copy until that edition ships. Before enabling it in a phone build, review the Apple privacy manifest, App Privacy and Google Play Data safety forms. Include optional game activity (puzzle IDs, score, guess count and solve times) and an installation identifier for matching, deduplication and standings. Review linkage and sharing based on the final setup. The race service does not send those records to ad networks. The latest posted sprint is eligible for seven days and a Daily for up to three days. Cleanup runs in batches on requests.
 
 The ad and store labels below are planning notes for configured phone builds. Verify them against the shipped SDKs and actual data flows.
 
@@ -99,7 +101,7 @@ Review the drafts in `docs/screenshots/` before uploading.
 Lead with the real board (2-climb), the live chase (7-race), then the finished tower (4-top).
 Test the combined daily share graphic in the third slot. It lives in `alternates/10-pair.jpg` on iPhone and iPad, and `alternates/8-pair.jpg` on Android. Use `ONLY=pair` to regenerate it. The sample profile plays against a clearly identified pace car. The Race board screenshot uses a staged best run.
 
-Follow with the first invitation, retry target, City map, word book, Rewards and Pass & play. Android alternates can each replace one of the eight main shots. The City, Race, climb, finish, near miss and book pictures were refreshed for this playtest.
+Follow with the first invitation, retry target, City map, word book, Rewards and Pass & play. Android alternates can each replace one of the eight main shots. The December gallery uses the illustrated skyline and circuit. Player names and scores are examples from test saves.
 Regenerate after UI changes with `npx vite --port 5199 --strictPort` running, then
 `node scripts/screenshots.cjs` (captions are in the script; add `http://localhost:5199/ ipad` to redo one slot,
 and `ONLY=sky,city` in front to redo just those shots). On iPad the game draws its column larger, so it fills the screen.
