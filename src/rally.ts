@@ -18,6 +18,8 @@ export interface RallyState {
   claimed: ('first' | 'both' | 'three')[];
   /** Unlike the daily coins, an unfinished collection tower never expires. */
   album?: Album;
+  /** At most three distinct quick solves in finished rounds today. */
+  gems?: string[];
 }
 
 type RallySave = RallyState | null | undefined;

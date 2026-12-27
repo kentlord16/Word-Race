@@ -269,3 +269,25 @@
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--mint-lip);
 }
+
+.daily-gems {
+  width: 100%; display: flex; gap: .65rem; text-align: left; align-items: center;
+  padding: .72rem; background: #210a58b8; border-radius: 1.05rem;
+}
+.rally .daily-gems { margin-top: .7rem; }
+.daily-gems strong { color: #fff3a2; font-size: 1rem; font-weight: 600; }
+.daily-gems small { display: block; font-size: .88rem; line-height: 1.24; margin-top: .1rem; color: #fff; }
+.gem-tray { display: flex; gap: .05rem; flex-shrink: 0; }
+.gem-tray .icon { height: 1.47rem; width: 1.47rem; filter: grayscale(1); opacity: .42; }
+.gem-tray .icon.found { opacity: 1; filter: drop-shadow(0 0 4px #61e9ff94); }
+.daily-gems.banked { box-shadow: inset 0 0 0 1px #9fffeeab; }
+.daily-gems.banked strong { color: #91ffdc; }
+@media (prefers-reduced-motion: no-preference) {
+  .result-extras .gem-tray .found { animation: gem-catch .34s ease-out both; }
+  .gem-tray .found:nth-child(2) { animation-delay: .11s; }
+  .gem-tray .found:nth-child(3) { animation-delay: .22s; }
+  @keyframes gem-catch {
+    from { transform: translateY(.4rem) scale(.7); opacity: .4; }
+    65% { transform: translateY(-.15rem) scale(1.25); }
+  }
+}

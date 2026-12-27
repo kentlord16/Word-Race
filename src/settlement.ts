@@ -1,4 +1,5 @@
 import { addMisses } from './rescue';
+import { gemProgress } from './gems';
 import { settleRally } from './rally';
 import { raceSplits } from './racePace';
 import { opponentFor, eligibleSprint } from './competition';
@@ -62,12 +63,15 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
   const gameCoins = coinsForGame(result, won);
   // A Sky Climb pays for every floor above your old best height.
   const recordPay = result.endless && newBest ? CLIMB_RECORD_COINS * (score.solved - (best?.solved ?? 0)) : 0;
+  const rally = settleRally(saved, result, today);
+  const gems = gemProgress(saved.rally, today, result.endedEarly || result.gaveUp ? [] : result.boards);
   const extraParts = [
+    { label: 'Daily gems', coins: gems.pay },
     { label: 'Word book', coins: bookPay },
     { label: 'New best height', coins: recordPay },
   ].filter((p) => p.coins > 0);
   const baseCoins = extraParts.length
-    ? { total: gameCoins.total + bookPay + recordPay, parts: [...gameCoins.parts, ...extraParts] }
+    ? { total: gameCoins.total + bookPay + recordPay + gems.pay, parts: [...gameCoins.parts, ...extraParts] }
     : gameCoins;
   // A cleared level: stars, a coin reward for new stars, and the life back.
   const levelN = result.level;
@@ -95,7 +99,8 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     book: added.book,
     missions: missionsAfter,
     rescue: addMisses(saved.rescue, result),
-    ...settleRally(saved, result, today),
+    ...rally,
+    rally: { ...rally.rally, gems: gems.words },
     ...(from && !from.random && { rivals: addRival(saved.rivals, from, score, today) }),
     event: { ...ev, points: ev.points + evGain.points },
     ...(result.kind === 'tower' && !result.daily && !result.past && !result.level && !result.endless && { anytimeTower: null }),

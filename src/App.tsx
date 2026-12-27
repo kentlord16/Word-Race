@@ -671,6 +671,8 @@ export function App() {
     const fresh = resume && resume.words !== WORDS_VERSION ? { ...resume, guesses: [], draft: '', boost: NO_BOOST } : resume;
     return (
       <Play
+        gemDay={today}
+        rally={saved.rally}
         towerStyle={saved.towerStyle}
         opponent={screen.minutes ? opponentFor(saved, screen.seed, screen.minutes, screen.challenge) : undefined}
         key={screen.seed}

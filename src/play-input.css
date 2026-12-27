@@ -102,3 +102,31 @@
 @media (max-width: 350px) {
   .example-word { font-size: .78rem; padding-inline: .38rem; }
 }
+
+/* One-tap correction. Leave all submitted clues and ghost letters inert. */
+.play .board button.tile.filled { padding: 0; border: 0; cursor: pointer; }
+.play .board button.tile.filled.editing {
+  outline: 3px solid #281154;
+  outline-offset: -4px;
+  background: linear-gradient(#fffa9e,#ffd639);
+  box-shadow: 0 0 0 2px white, 0 3px 0 #8b4a10;
+}
+.play .board button.tile.filled:focus-visible { outline: 3px solid #381ea2; outline-offset: -5px; }
+.play .advance-board .gem-catch {
+  display: flex; align-items: center; gap: .23rem; background: #21104cf7;
+  color: #acfff0; border-radius: 1rem; font-size: .91rem;
+  line-height: 1; padding: .38rem .55rem;
+}
+.play .advance-board:has(.gem-catch) {
+  flex-direction: column; gap: .3rem; align-items: center; justify-content: flex-end;
+}
+@media (max-height: 540px) {
+  .play .advance-board:has(.gem-catch) { padding-bottom: .24rem; gap: .16rem; }
+  .play .advance-board .gem-catch { padding-block: .15rem; }
+}
+.play .advance-board.above:has(.gem-catch) { justify-content: flex-start; }
+@media (max-height: 640px) {
+  .play .advance-board:has(.gem-catch) { padding-block: .32rem; gap: .14rem; }
+  .play .advance-board .gem-catch { padding-block: .11rem; }
+  .play .advance-board:has(.gem-catch) span { padding-block: .27rem; }
+}

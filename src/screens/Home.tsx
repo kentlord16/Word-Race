@@ -442,7 +442,7 @@ export function HowToPlay() {
         </li>
       </ul>
       <p className="muted">
-        Guess a word in six tries, or seven for longer words of nine letters or more. Each tile gives you a clue.
+        Guess a word in six tries, or seven for longer words of nine letters or more. Each tile gives you a clue. Tap a typed letter or use the arrow keys to replace it before you press GO.
       </p>
       <p className="muted">
         <b>Daily Tower</b> goes from 3 to 9 letters with no clock. One miss ends your climb. Reach the top each day to build a streak.
@@ -451,6 +451,7 @@ export function HowToPlay() {
       <p className="muted">
         <b>Race</b> through five-letter words in 3 or 5 minutes. Skip if you’re stuck. The daily race lasts 3 minutes.
         Use Share after both games for one daily picture.
+        Add named daily challenge links to Friends to compare scores on this device.
       </p>
       <p className="muted">
         <b>Pass &amp; play</b> gives you and a friend three minutes each on one device. Play the same words without power-ups.
@@ -478,6 +479,10 @@ export function HowToPlay() {
       <p className="muted">
         <b>Combos</b> pay extra coins for solving words back to back. A first-guess solve always drops a chest.
         Spin the wheel once a day for prizes.
+      </p>
+      <p className="muted">
+        <b>Daily gems</b> pay 25 coins for solving three different words in three guesses or fewer each.
+        Use no power-ups on those words and finish your rounds. Progress carries across modes until midnight.
       </p>
       <p className="muted">
         <b>Daily Rally</b> awards stamps for finishing a round, playing both modes and finishing three rounds.

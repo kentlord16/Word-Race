@@ -22,6 +22,7 @@ import { RaceFinish } from './RaceFinish';
 import { type RaceOpponent } from '../racePace';
 import { competitionEnabled, eligibleSprint } from '../competition';
 import { DailyBoard, QuickMatch, type RankingProps } from './Competition';
+import { Gems } from './Gems';
 import { RallyLine } from './Rally';
 import type { RallyState } from '../rally';
 import { type TowerStyle } from '../towerStyles';
@@ -331,6 +332,7 @@ export function Done(props: DoneProps) {
               <CoinRow gain={props.coins} />
             </div>
           )}
+          <Gems summary rally={props.rally} today={props.today} awarded={props.coins.parts.some(p => p.label === 'Daily gems')} />
           <RallyLine pair={props.pair} rally={props.rally} today={props.today} onClaimRally={props.onClaimRally} />
           <details className="earned-details" open={showGoals(props.games) && (badges.length > 0 || props.completed.length > 0)}>
             <summary>

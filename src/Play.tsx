@@ -1,3 +1,5 @@
+import { GEM_GOAL, gemProgress, gemSolve } from './gems';
+import type { RallyState } from './rally';
 import { PlayScenery } from './PlayScenery';
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -84,6 +86,8 @@ export interface Progress {
 }
 
 interface Props {
+  gemDay?: number;
+  rally?: RallyState | null;
   kind: Kind;
   seed: string;
   /** null = untimed (the daily tower). */
@@ -198,6 +202,8 @@ export function Play(props: Props) {
     if (outcome || typeof saved !== 'string' || !/^[a-z]+$/.test(saved)) return '';
     return saved.length <= nextWord(kind, seed, boards, props.lengths).length ? saved : '';
   });
+  // A selected letter is ephemeral. The draft itself is the only text saved.
+  const [editing, setEditing] = useState<number | null>(null);
   const [paused, setPaused] = useState(restored > 0 && restored < total);
   const pauseCard = useRef<HTMLDivElement>(null);
   useFocusTrap(pauseCard, paused);
@@ -527,6 +533,7 @@ export function Play(props: Props) {
     if (!running || expired(at)) return;
     dismissTip();
     if (outcome) {
+      if (key === 'arrowleft' || key === 'arrowright') return;
       if (adBusy || key === 'back') return;
       if (key === 'enter') return advance(at);
       // The same input both deals the word and fills its first tile. A top
@@ -534,7 +541,20 @@ export function Play(props: Props) {
       if (outcome === 'solved' || timed) return advance(at, key);
       return;
     }
+    if (key === 'arrowleft' || key === 'arrowright') {
+      if (!draft) return;
+      const index = (editing ?? draft.length) + (key === 'arrowleft' ? -1 : 1);
+      setNudge(null);
+      return setEditing(index >= draft.length ? null : Math.max(0, index));
+    }
     if (key === 'enter') return submit(at);
+    if (editing !== null) {
+      setEditing(null);
+      setNudge(null);
+      if (key === 'back') sfx.erase();
+      else sfx.tap(editing);
+      return setDraft(word => word.slice(0, editing) + (key === 'back' ? '' : key) + word.slice(editing + 1));
+    }
     if (key === 'back') {
       if (draft) sfx.erase();
       setNudge(null);
@@ -555,6 +575,7 @@ export function Play(props: Props) {
     if (boardHard) board.hard = true;
     if (timed) board.at = at;
     if (solved && !duel) {
+      if (gemSolve(used, boost)) board.gem = true;
       // Back-to-back solves build a combo; any solve might drop a lucky chest.
       const combo = comboFor(runOf(boards) + 1);
       if (combo > 1) board.combo = combo;
@@ -574,6 +595,7 @@ export function Play(props: Props) {
     }
     const next = [...boards, board];
     setBoards(next);
+    setEditing(null);
     setDraft('');
     const climbed = next.filter((b) => b.solved).length;
     if (solved && !duel && props.personalGoal === climbed) {
@@ -621,6 +643,7 @@ export function Play(props: Props) {
     setNudge(null);
     const next = [...guesses, draft];
     setGuesses(next);
+    setEditing(null);
     setDraft('');
     const solved = draft === answer;
     if (!solved && next.length < rows) return sfx.reveal(scoreGuess(draft, answer));
@@ -729,7 +752,7 @@ export function Play(props: Props) {
       // or select a newly focused button inside a confirmation dialog.
       if (key === 'enter' && e.repeat) return e.preventDefault();
       if (paused || (key === 'enter' && e.target instanceof HTMLButtonElement)) return;
-      if (key !== 'enter' && key !== 'backspace' && !/^[a-z]$/.test(key)) return;
+      if (key !== 'enter' && key !== 'backspace' && key !== 'arrowleft' && key !== 'arrowright' && !/^[a-z]$/.test(key)) return;
       e.preventDefault();
       if (e.repeat && key !== 'backspace') return;
       // Once typing resumes, Enter submits the word even after clicking a power-up.
@@ -797,6 +820,8 @@ export function Play(props: Props) {
   // so each wrong guess can knock one off.
   const onCourse = starsFor(outcome ? boards : [...boards, { word: answer, solved: true, guesses: guesses.length + 1 }], powers.length);
 
+  const gem = outcome === 'solved' && !duel && props.gemDay && lastBoard.gem
+    ? gemProgress(props.rally, props.gemDay, boards) : null;
   const chestPop = chest && !nudge && !revealing && outcome !== 'solved' && (
     <div className={`chest-pop ${chest.rarity}${outcome ? '' : ' compact'}`} key={chest.id} aria-live="polite">
         <Icon
@@ -993,8 +1018,18 @@ export function Play(props: Props) {
                 {Array.from({ length: answer.length }, (_, i) => {
                   const ghost = isDraft && !letters[i] && known.has(i) ? answer[i] : '';
                   const cls = marks ? marks[i] : letters[i] ? 'filled' : ghost ? 'ghost' : isDraft ? 'open' : '';
+                  if (isDraft && letters[i]) return (
+                    <button key={i} type="button" className={`tile filled${editing === i ? ' editing' : ''}`}
+                      aria-label={`Replace ${letters[i].toUpperCase()} at position ${i + 1}`}
+                      aria-pressed={editing === i} onClick={e => {
+                        if (!playable || expired(elapsed())) return;
+                        e.currentTarget.blur();
+                        setNudge(null);
+                        setEditing(editing === i ? null : i);
+                      }}>{letters[i]}</button>
+                  );
                   return (
-                    <div key={i} className={`tile ${cls}${isDraft && i === letters.length ? ' cursor' : ''}`} style={{ '--i': i } as CSSProperties}>
+                    <div key={i} className={`tile ${cls}${isDraft && editing === null && i === letters.length ? ' cursor' : ''}`} style={{ '--i': i } as CSSProperties}>
                       {letters[i] || ghost}
                     </div>
                   );
@@ -1008,6 +1043,7 @@ export function Play(props: Props) {
               type="button" className={`advance-board${guesses.length > rows / 2 ? ' above' : ''}`}
               onClick={dealNext} aria-keyshortcuts="Enter"
             >
+              {gem?.justFound && <b className="gem-catch"><Icon name="gem" /> Gem {gem.count}/{GEM_GOAL}</b>}
               <span>
                 {tower ? `Next · ${nextLength} letters` : 'Next word'}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6" /></svg>
@@ -1128,7 +1164,12 @@ export function Play(props: Props) {
         <div className="coach" role="note" aria-live="polite" aria-hidden={covered} inert={covered}>
           <Icon name={guesses.length >= 2 ? 'buddy-cheer' : 'buddy'} className="coach-buddy" key={Math.min(guesses.length, 2)} />
           <span className="coach-text">
-            {example ? (
+            {draft.length === answer.length && !guesses.length ? (
+              <span className="coach-opener">
+                <b>{editing !== null ? 'Choose a new letter.' : 'Ready? Press GO.'}</b>
+                <span>{editing !== null ? 'Or tap it again to cancel.' : 'Tap a tile to change a letter.'}</span>
+              </span>
+            ) : example ? (
               <span className="coach-opener">
                 <b>Find the hidden word.</b>
                 <span>Type {answer.length} letters, then <span className="coach-go">GO</span>.</span>

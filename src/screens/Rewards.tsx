@@ -10,6 +10,7 @@ import { Icon, PlayMark, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
 import { flyCoins } from '../fx';
+import { Gems } from './Gems';
 import { Rally, WeeklyStyle } from './Rally';
 
 /** Today's free spin, waiting on the home screen. */
@@ -275,6 +276,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
         />
       )}
       <Rally rally={saved.rally} today={today} onClaimRally={onClaimRally}>
+        <Gems rally={saved.rally} today={today} />
         <WeeklyStyle saved={saved} today={today} onEquip={onEquipRally} />
       </Rally>
       <Missions state={missions} onClaim={onClaim} />

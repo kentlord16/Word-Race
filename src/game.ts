@@ -136,6 +136,8 @@ export interface Board {
   ms?: number;
   /** When it ended, in ms since a timed game's clock started. */
   at?: number;
+  /** Qualified for today’s gems when solved without a power-up. */
+  gem?: boolean;
   /** Combo multiplier when it was solved. */
   combo?: number;
   /** Coins from a lucky chest this solve dropped. */

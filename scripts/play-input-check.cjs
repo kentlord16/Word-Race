@@ -49,6 +49,17 @@ async function tower(browser, width) {
   // spending a turn, even when it happens to be the answer.
   await button(page, 'Try CAT without submitting').tap();
   await draft(page, 'cat');
+  // Tapping a typo replaces just that tile. Arrows provide the same shortcut.
+  await button(page, 'Replace A at position 2').tap();
+  await page.locator('[data-k=o]').tap();
+  await draft(page, 'cot');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('a');
+  await draft(page, 'cat');
+  await button(page, 'Replace T at position 3').tap();
+  await button(page, 'Replace T at position 3').tap();
+  assert.equal(await page.locator('.tile.editing').count(), 0);
   assert.equal((await read(page)).cityHeld.guesses.length, 0);
   for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
   await draft(page, '');
@@ -61,6 +72,7 @@ async function tower(browser, width) {
   await guess(page, words[0]);
   const next = page.locator('.advance-board');
   assert.match(await next.innerText(), /4 letters/i);
+  assert.match(await next.innerText(), /Gem 1\/3/i);
   await next.tap();
   await draft(page, '');
   await guess(page, words[1]);
@@ -83,6 +95,8 @@ async function tower(browser, width) {
   const saved = await read(page);
   assert.equal(saved.games, 1);
   assert.equal(saved.city.lives, 5);
+  assert.equal(saved.rally.gems.length, 3);
+  await page.locator('.daily-gems.banked').waitFor();
   assert.equal(saved.cityHeld, null);
   await page.close();
 }
