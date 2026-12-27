@@ -12,10 +12,11 @@ interface RaceFinishProps {
   field?: RaceField;
   /** Pass & play shows both names and both sets of stats side by side. */
   playerLabel?: string;
+  chartLabel?: string;
 }
 
 /** The full race is visible immediately. Tap Watch or drag through the plot to revisit a lead change. */
-export function RaceFinish({ result, opponent, field, playerLabel }: RaceFinishProps) {
+export function RaceFinish({ result, opponent, field, playerLabel, chartLabel }: RaceFinishProps) {
   const chart = useMemo(() => raceChart(result, opponent, field), [result, opponent, field]);
   const { duration, rival, rank } = chart;
   const pace = !playerLabel && chart.pace;
@@ -53,7 +54,7 @@ export function RaceFinish({ result, opponent, field, playerLabel }: RaceFinishP
   }, [chart, frame]);
 
   return (
-    <section className="race-finish" aria-label={chart.splits ? 'Words solved over time' : 'Final words solved'}>
+    <section className="race-finish" aria-label={chartLabel ?? (chart.splits ? 'Words solved over time' : 'Final words solved')}>
       <div className="rf-key">
         <span><i /><bdi>{playerLabel || 'You'}</bdi> <b>{frame.you}</b></span>
         {canWatch && cursor < duration && !watching ? (

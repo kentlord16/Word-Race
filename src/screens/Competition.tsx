@@ -62,7 +62,7 @@ interface GridProps extends RankingProps {
 }
 
 export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onDaily, onStart, onMinutes, standing, onRank, onShared, onName }: GridProps) {
-  const [share, setShare] = useState(false);
+  const [share, setShare] = useState<boolean | RaceOpponent>(false);
   const race = saved.dailyRace?.day === today ? saved.dailyRace : null;
   const result = race?.result;
   const opponent = race?.opponent?.source === 'friend' ? race.opponent : standing?.opponent ?? race?.opponent;
@@ -97,8 +97,8 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
                   <RaceFinish result={result} opponent={opponent} field={standing?.field} />
                   <DailyBoard result={result} opponent={opponent} standing={standing} onRank={onRank} />
                   <button className="btn secondary" onClick={() => setShare(true)}>Share today’s race</button>
-                  <Friends result={result} name={saved.name} onShare={() => setShare(true)} />
-                  {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={opponent}
+                  <Friends result={result} name={saved.name} onShare={rival => setShare(rival ?? true)} />
+                  {share && <ShareSheet dailyPair={dailyPair} result={result} name={saved.name} onName={onName} opponent={typeof share === 'object' ? share : opponent}
                     field={standing?.field} onShared={onShared} onClose={() => setShare(false)} />}
                 </>
               )}

@@ -114,7 +114,7 @@ export function Done(props: DoneProps) {
   }, [props.badges.length]);
   const score = scoreOf(result);
   const shown = useCountUp(score.solved);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<boolean | RaceOpponent>(false);
   const opponent = challenge ? props.opponent : props.standing?.opponent ?? props.opponent;
   const [saving, setSaving] = useState<'saved' | null>(null);
   const tower = result.kind === 'tower';
@@ -288,7 +288,7 @@ export function Done(props: DoneProps) {
           )}
         </div>
         <div className="result-extras">
-          {result.daily === props.today && <Friends result={result} name={name} onShare={() => setSharing(true)} />}
+          {result.daily === props.today && <Friends result={result} name={name} onShare={rival => setSharing(rival ?? true)} />}
           {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
           {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
           {showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
@@ -367,7 +367,7 @@ export function Done(props: DoneProps) {
       </div>
       {sharing && <ShareSheet dailyPair={props.dailyPair} result={result} name={name} streak={dailyTower ? streak : 0}
         hot={top ? props.hot?.streak : 0} onName={onName} towerStyle={props.towerStyle}
-        opponent={opponent} field={props.standing?.field} onShared={creditShare} onClose={() => setSharing(false)} />}
+        opponent={typeof sharing === 'object' ? sharing : opponent} field={props.standing?.field} onShared={creditShare} onClose={() => setSharing(false)} />}
 
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">

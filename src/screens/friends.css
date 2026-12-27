@@ -6,7 +6,6 @@
 }
 .friend-toggle .icon { width: 1.8rem; height: 1.8rem; }
 .friend-toggle strong { margin-left: auto; font-size: .92rem; font-weight: 550; color: #fff09c; }
-.friend-toggle span { font-size: 1.6rem; line-height: 1; }
 .pause-sheet.friend-sheet { z-index: 51; padding: .7rem; background: #160549bd; }
 .friend-sheet .pause-card {
   width: min(100%,23rem); max-height: calc(100dvh - 2rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));
@@ -41,3 +40,15 @@
   color: #23104f; text-shadow: none; box-shadow: 0 .27rem 0 #e59717;
 }
 .friend-sheet .btn.primary:active { box-shadow: 0 .1rem 0 #e59717; }
+.friend-sheet li:has(.friend-replay) { position: relative; padding-right: 1.8rem; cursor: pointer; }
+.friend-replay {
+  position: absolute; inset: 0; width: 100%; border-radius: inherit; display: flex;
+  align-items: center; justify-content: flex-end; padding-right: .55rem; color: #ffe681; font-size: 1.6rem;
+}
+.friend-replay:active { background: #e9daff30; }
+.friend-sheet .rf-key { font-size: .88rem; }
+.friend-sheet .rf-gap { color: #fff29f; }
+.friend-sheet .pause-card { align-content: start; }
+.friend-sheet .pause-card > header { margin: 0; }
+.friend-replay .play-mark { width: .78rem; height: .78rem; fill: currentColor; }
+.friend-sheet .rf-track { touch-action: pan-y; }

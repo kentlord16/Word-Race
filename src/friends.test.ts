@@ -13,10 +13,19 @@ describe('Today’s friends', () => {
   it('keeps modes apart and starts fresh with the next daily', () => {
     expect(saveFriend(c, 'tower', 42, '')).toBe('');
     expect(saveFriend({ ...c, kind: 'race', minutes: 3, seed: 'day42', splits: [1,2,3,4,5] }, 'race', 42, '')).toBe('');
-    expect(readFriends(42).race).toEqual([{ name: 'Lee', solved: 5, guesses: 19 }]);
+    expect(readFriends(42).race).toEqual([{ name: 'Lee', solved: 5, guesses: 19, splits: [1,2,3,4,5] }]);
     expect(readFriends(42).tower).toHaveLength(1);
     expect(readFriends(43).tower).toEqual([]);
-    expect(raw).not.toContain('splits');
+    expect(raw).not.toContain('seed');
+  });
+  it('upgrades older final-score links with real timing only, and discards invalid local splits', () => {
+    const race = { ...c, kind: 'race', minutes: 3, seed: 'day42' } as const;
+    saveFriend(race, 'race', 42, '');
+    expect(readFriends(42).race[0].splits).toBeUndefined();
+    saveFriend({ ...race, splits: [1,2,3,4,50] }, 'race', 42, '');
+    expect(readFriends(42).race[0].splits).toEqual([1,2,3,4,50]);
+    raw = raw!.replace('50]', '2]');
+    expect(readFriends(42).race[0].splits).toBeUndefined();
   });
   it('excludes unnamed, self, random, different course, expired and invalid links', () => {
     for (const changes of [{ name: '' }, { name: ' me ' }, { random: true }, { endless: true }, { seed: 'abc' }, { daily: 41 }, { solved: 8 }])

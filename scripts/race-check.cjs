@@ -138,7 +138,14 @@ async function dailyRace(browser, worker) {
   }
   assert.equal(await board.locator('li').count(), 3);
   assert.equal(await board.locator('li.mine strong').textContent(), '#3');
-  await button(board, 'Challenge a friend').tap();
+  await button(board, 'Compare race with Dee').tap();
+  const slider = board.getByRole('slider');
+  await slider.press('Home');
+  assert.match(await slider.getAttribute('aria-valuetext'), /Dee, 0 words/);
+  await slider.press('End');
+  assert.match(await slider.getAttribute('aria-valuetext'), /Dee, 2 words/);
+  await button(board, 'Share this race').tap();
+  assert.doesNotMatch(await b.locator('.share-preview').getAttribute('alt'), /Dee/);
   await b.locator('.share-preview').waitFor();
   await button(b, 'Close sharing').tap();
   assert.equal(second.posts.length, 0);
