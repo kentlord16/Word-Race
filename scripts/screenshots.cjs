@@ -33,7 +33,7 @@ const CAPTIONS = {
   climb: ['Seven floors.', 'One word at a time.'],
   fall: ['Missed a word?', 'Go one floor higher.'],
   top: ['Reach the top.', 'Challenge a friend.'],
-  sky: ['Sky Climb:', 'a tower with no top'],
+  sky: ['How high', 'can you go?'],
   city: ['500 levels in', 'Tower City'],
   race: ['Race against', 'your best run.'],
   rewards: ['Play both modes.', 'Earn daily prizes.'],
@@ -83,7 +83,7 @@ function livedIn(today, { spun = true, book = false, returning = false, rally = 
     kind: 'tower',
     minutes: 3,
     ...(book && { book: bookFor(today) }),
-    ...(rally && { rally: { day: today, tower: 2, race: 1, claimed: [] } }),
+    ...(rally && { rally: { day: today, tower: 2, race: 1, claimed: [], gems: ['box', 'gate'] } }),
   };
 }
 
@@ -352,14 +352,14 @@ async function capture(platform) {
 const PROPS = {
   pair: [['envelope', -6, 24, 21, -14], ['flag-checkered', 85, 67, 20, 12]],
   duel: [['flag-checkered', 81, 23, 22, 12], ['bolt', -7, 61, 24, -15]],
-  home: [['coin', -6, 15, 24, -14], ['flame', 84, 42, 20, 10], ['rocket', -4, 70, 21, -12]],
+  home: [['coin', -6, 15, 24, -14], ['flame', 84, 42, 20, 10], ['star', -4, 66, 17, -12]],
   climb: [['bulb', -8, 39, 21, -12], ['star', 87, 24, 19, 14], ['plus', 84, 61, 19, 8]],
   fall: [['heart', -7, 29, 21, -10], ['flag', 84, 55, 20, 12]],
   top: [['trophy', -6, 28, 28, -10], ['crown', 84, 44, 21, 12], ['buddy-cheer', -7, 74, 29, -4]],
   sky: [['balloon', -6, 24, 25, -10], ['skyclimb', 77, 46, 27, 8], ['chest-star', -7, 74, 26, -6]],
   city: [['star', 79, 26, 23, 12], ['chest-star', -7, 58, 28, -8], ['heart', 80, 80, 21, 10]],
-  race: [['bolt', -6, 28, 24, -12], ['stopwatch', 79, 48, 24, 10], ['flag-checkered', -2, 61, 23, -8]],
-  rewards: [['coins-pile', 82, 31, 23, 10], ['chest-jackpot', -7, 62, 23, -10], ['star', 82, 80, 19, 12]],
+  race: [['bolt', -6, 28, 21, -12], ['stopwatch', 84, 48, 20, 10], ['racer', -4, 60, 26, -12]],
+  rewards: [['coins-pile', 82, 31, 23, 10], ['chest-star', -7, 62, 23, -10], ['star', 82, 80, 19, 12]],
   book: [['books', 77, 12, 24, 10], ['bulb', -6, 50, 24, -12], ['grad-cap', 79, 74, 24, 10]],
 };
 
@@ -386,6 +386,8 @@ async function frame(platform, shots) {
     if (!shots[name]) continue;
     const src = `data:image/png;base64,${shots[name].toString('base64')}`;
     const [a, b] = CAPTIONS[name];
+    const world = ['race', 'duel'].includes(name) ? 'circuit' : 'sky';
+    const backdrop = dataUrl(path.join(ART_DIR, world + '.webp'), 'image/webp');
     const props = (PROPS[name] || [])
       .map(([art, x, y, size, tilt]) => `<img class="prop" src="${dataUrl(path.join(ART_DIR, `${art}.webp`), 'image/webp')}" style="left:${x}%;top:${y}%;width:${size}%;transform:rotate(${tilt}deg)">`)
       .join('');
@@ -393,12 +395,12 @@ async function frame(platform, shots) {
       @font-face{font-family:Fredoka;src:url(${FONT_URL}) format('woff2');font-weight:300 700}
       html,body{margin:0;height:100%}
       body{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4%;padding-top:7%;box-sizing:border-box;
-        background:radial-gradient(120% 80% at 50% 0%,#8a4dff 0%,#5a2bd8 45%,#3a1d8f 100%);font-family:Fredoka,system-ui,sans-serif;color:#fff;overflow:hidden}
+        background:linear-gradient(#2513759c,#5c2bc475 58%,#270c6dad),url(${backdrop}) center / 100% 100%,#371589;font-family:Fredoka,system-ui,sans-serif;color:#fff;overflow:hidden}
       body::before{content:'';position:absolute;inset:-50%;z-index:0;
-        background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.1) 0deg 11.25deg,transparent 11.25deg 22.5deg);
+        background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.05) 0deg 11.25deg,transparent 11.25deg 22.5deg);
         -webkit-mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%);mask:radial-gradient(closest-side at 50% 38%,#000 30%,transparent 90%)}
       h1,.phone{position:relative;z-index:1}
-      h1{margin:0;font-size:${look.font}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+      h1{margin:0;font-size:${look.font}px;line-height:1.08;text-align:center;font-weight:700;letter-spacing:-0.5px;text-shadow:0 .063em 0 #1c075ea6,0 .08em .3em #18094958}
       h1 span{color:#ffd84d}
       .phone{width:${look.width};border-radius:${look.radius}px;padding:${look.pad}px;background:#1b0d4a;box-shadow:0 30px 60px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12)}
       .phone img{display:block;width:100%;border-radius:${look.inner}px}
