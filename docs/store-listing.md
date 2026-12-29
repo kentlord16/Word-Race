@@ -72,15 +72,10 @@ The ad and store labels below are planning notes for configured phone builds. Ve
 - Privacy policy URL: https://kentlord16.github.io/Word-Race/privacy.html (update after any repo rename or a move
   to your own domain).
 - Support URL (required by Apple): https://kentlord16.github.io/Word-Race/support.html — fill its contact email.
-- Terms of use (EULA) URL: https://kentlord16.github.io/Word-Race/terms.html — Apple asks for it with any
-  subscription: put it in the App Store description or the EULA field. The Shop shows the renewal terms and both links
-  under Tower Club.
-- App Store "nutrition label": Data used to track you: Device ID (AdMob, only with permission). Data linked to you: none. Data not linked to you: usage data (if analytics is connected), advertising data (AdMob).
-- Google Play Data safety: similar; declare AdMob's advertising ID use.
-- iOS privacy manifest: `ios/App/App/PrivacyInfo.xcprivacy` says the game's own code doesn't track or collect
-  anything. The Google Mobile Ads SDK brings its own manifest; Xcode merges both into the privacy report
-  (Product → Archive → Generate Privacy Report) — check that report against the label above before submitting.
-  If you connect analytics that sends data off the device, add those data types to the manifest.
+- Terms of use are at https://kentlord16.github.io/Word-Race/terms.html.
+- The app uses no advertising ID for its local sponsorship. Check the native dependency lists,
+  privacy manifests and store forms against the shipping build. Declare the actual data
+  processed by the configured purchase provider and any active sponsorship.
 
 ## Icon and graphics
 Rendered in Blender by `art/store.py` (see `art/README.md`); the finished files are in `art/store/`:
@@ -128,13 +123,12 @@ Dates: weeks start on Mondays and the cycle repeats every six weeks — Lantern 
 Candy 11 Jan, Skyline 18 Jan, Blaze 25 Jan, Summit 1 Feb, Lantern again 8 Feb, and so on (`themeFor` in
 `src/events.ts`).
 
-## In-app products (create in both stores; ids must match src/monetize.ts)
-| Product id | Type | Price |
+## Optional one-time products
+
+| Product id | Unlock | US price |
 |---|---|---|
-| starter_pack | Non-consumable (one-time) | $2.99 |
-| remove_ads | Non-consumable | $3.99 |
-| coins_small | Consumable | $0.99 |
-| coins_medium | Consumable | $2.99 |
-| coins_large | Consumable | $6.99 |
-| coin_jar | Consumable (pays out the coins saved in the player's coin jar, 1,000–3,000) | $1.99 |
-| tower_club | Auto-renewing subscription (1 month) | $2.99 |
+| remove_ads | Remove Ads Forever, Midnight Skyline and matching share frame | $4.99 |
+| firefly | Firefly tower and matching share frame | $1.99 |
+
+Use matching non-consumable products and entitlement IDs. See [the launch policy](launch-commerce.md).
+The app only displays the platform's local price. Do not submit ad removal for an ad-free build.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAILY_LENGTHS, type Result } from './game';
-import { bonusFloorFor, coinsForBoard, coinsForGame, withExtras, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, streakSaveOffer, STREAK_AD_GAP_DAYS, WHEEL } from './rewards';
+import { bonusFloorFor, coinsForBoard, coinsForGame, withExtras, comboFor, nearMiss, nextComboAt, rollChest, spinBonusFor, spinWheel, streakSaveOffer, WHEEL } from './rewards';
 
 const b = (word: string, solved: boolean, extra: object = {}) => ({ word, solved, guesses: 3, ...extra });
 const seq = (...xs: number[]) => {
@@ -74,17 +74,15 @@ describe('near miss', () => {
 });
 
 describe('saving a fallen streak', () => {
-  const base = { lost: 5, shields: 0, coins: 400, price: 300, today: 40, lastAdDay: 0 };
+  const base = { lost: 5, shields: 0, coins: 400, price: 300 };
   it('uses a shield bought since the fall, for free', () => {
     expect(streakSaveOffer({ ...base, shields: 1 })).toEqual({ via: 'shield' });
   });
   it('costs a shield in coins when you have them', () => {
     expect(streakSaveOffer(base)).toEqual({ via: 'coins', cost: 300 });
   });
-  it('offers an ad when coins are short, at most once a week', () => {
-    expect(streakSaveOffer({ ...base, coins: 100 })).toEqual({ via: 'ad' });
-    expect(streakSaveOffer({ ...base, coins: 100, lastAdDay: 40 - STREAK_AD_GAP_DAYS + 1 })).toBeNull();
-    expect(streakSaveOffer({ ...base, coins: 100, lastAdDay: 40 - STREAK_AD_GAP_DAYS })).toEqual({ via: 'ad' });
+  it('offers no ad when coins are short', () => {
+    expect(streakSaveOffer({ ...base, coins: 100 })).toBeNull();
   });
   it('is not offered for a streak of one day or none', () => {
     expect(streakSaveOffer({ ...base, lost: 1 })).toBeNull();

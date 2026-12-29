@@ -1,23 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUB_MONTH, INTERSTITIAL, JAR, PRODUCTS, REVIEW, clubMonthsOwed, interstitialDue, jarAfter, restorePurchases, restoredUnlocks, reviewDue } from './monetize';
-
-describe('between-games ads', () => {
-  const base = { games: 10, lastAt: 0, now: INTERSTITIAL.gapMs, noAds: false, quickPlay: true };
-  it('only after quick play, for players past their first games, with a gap, and never when ads are removed', () => {
-    expect(interstitialDue(base)).toBe(true);
-    expect(interstitialDue({ ...base, quickPlay: false })).toBe(false);
-    expect(interstitialDue({ ...base, games: INTERSTITIAL.minGames - 1 })).toBe(false);
-    expect(interstitialDue({ ...base, lastAt: 1 })).toBe(false);
-    expect(interstitialDue({ ...base, noAds: true })).toBe(false);
-  });
-});
-
-describe('products', () => {
-  it('have unique ids and say what they give', () => {
-    expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(PRODUCTS.length);
-    for (const p of PRODUCTS) expect(p.coins || p.removesAds || p.subscription || p.id === 'coin_jar').toBeTruthy();
-  });
-});
+import { CLUB_MONTH, REVIEW, clubMonthsOwed, restorePurchases, restoredUnlocks, reviewDue } from './monetize';
 
 describe('club renewals', () => {
   const now = 100 * CLUB_MONTH;
@@ -57,15 +39,5 @@ describe('store review prompt', () => {
     expect(reviewDue({ ...ok, asks: REVIEW.maxAsks })).toBe(false);
     expect(reviewDue({ ...ok, asks: 1, lastAt: now - 30 * 86_400_000 })).toBe(false);
     expect(reviewDue({ ...ok, asks: 1, lastAt: now - REVIEW.gapMs })).toBe(true);
-  });
-});
-
-describe('coin jar', () => {
-  it('fills five coins a word, up to the cap', () => {
-    expect(jarAfter(0, 7)).toBe(35);
-    expect(jarAfter(990, 2)).toBe(1000);
-    expect(jarAfter(2990, 9)).toBe(JAR.max);
-    expect(jarAfter(JAR.max, 3)).toBe(JAR.max);
-    expect(jarAfter(40, 0)).toBe(40);
   });
 });

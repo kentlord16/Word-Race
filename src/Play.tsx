@@ -41,7 +41,7 @@ import { starsFor } from './campaign';
 import { type Chest, CONTINUE_PRICE, FRENZY_SECONDS, POWER_PRICE, coinsForBoard, comboFor, nearMiss, rollChest } from './rewards';
 import { sfx } from './sound';
 import { useFocusTrap } from './useFocusTrap';
-import { Check, Icon, PlayMark } from './Icon';
+import { Check, Icon } from './Icon';
 import { styleOf } from './towerStyles';
 import { guessAnnouncement, guessGuide } from './guessGuide';
 import { preloadMeanings } from './meanings';
@@ -129,8 +129,9 @@ interface Props {
   hotStreak?: number;
   /** A head start was bought for this level: part of headStart's sweep is its. */
   boosted?: boolean;
-  /** Offer to carry on after the tower falls (watch an ad); once per climb. Resolves true if earned. */
-  onContinue?: () => Promise<boolean>;
+  /** One earned-coin continuation on eligible solo climbs. */
+  allowContinue?: boolean;
+  onAttempt?: () => void;
   /** Brand-new player: coach them through the first word. */
   coach?: boolean;
   onCoachDone?: () => void;
@@ -469,13 +470,11 @@ export function Play(props: Props) {
   const dealRef = useRef(dealNext);
   dealRef.current = dealNext;
 
-  // After a fall, a climb can carry on once (an ad, or coins): the missed word
+  // After a fall, a climb can carry on once with coins: the missed word
   // is forgiven and a fresh word of the same length comes up.
   // Worked out from the boards, so a saved and resumed climb can't continue twice.
   const revived = boards.some((b) => b.forgiven);
-  // While the ad plays, the fallen board can't be tapped away or the ad started twice.
-  const [adBusy, setAdBusy] = useState(false);
-  const canContinue = outcome === 'fell' && !!props.onContinue && !revived && !gaveUp;
+  const canContinue = outcome === 'fell' && !!props.allowContinue && props.coins >= CONTINUE_PRICE && !revived && !gaveUp;
   // A saved terminal board normally goes straight to results. Keep the choice
   // open if a first fall was interrupted before the player decided to continue.
   useLayoutEffect(() => {
@@ -484,15 +483,8 @@ export function Play(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function keepClimbing(how: 'ad' | 'coins') {
-    if (!props.onContinue || revived || adBusy) return;
-    if (how === 'coins') {
-      if (!props.onSpend(CONTINUE_PRICE)) return;
-    } else {
-      setAdBusy(true);
-      const ok = await props.onContinue().finally(() => setAdBusy(false));
-      if (!ok) return;
-    }
+  function keepClimbing() {
+    if (!canContinue || !props.onSpend(CONTINUE_PRICE)) return;
     setBoards((bs) => bs.map((b, i) => (i === bs.length - 1 ? { ...b, forgiven: true } : b)));
     setDraft('');
     setNudge(null);
@@ -507,7 +499,7 @@ export function Play(props: Props) {
   useEffect(() => {
     if (!outcome || paused) return;
     // With a continue on offer, the climb waits for the player's choice.
-    if (outcome === 'fell' && props.onContinue && !revived && !gaveUp) return;
+    if (canContinue) return;
     const collapse = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLLAPSE_MS;
     const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: collapse + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     // Resume the celebration where it was paused, using active game time.
@@ -547,7 +539,7 @@ export function Play(props: Props) {
     dismissTip();
     if (outcome) {
       if (key === 'arrowleft' || key === 'arrowright') return;
-      if (adBusy || key === 'back') return;
+      if (key === 'back') return;
       if (key === 'enter') return advance(at);
       // The same input both deals the word and fills its first tile. A top
       // floor, fall or handoff never takes type-ahead.
@@ -654,6 +646,7 @@ export function Play(props: Props) {
       return setNudge({ text: problem, id: Date.now() });
     }
     setNudge(null);
+    props.onAttempt?.();
     const next = [...guesses, draft];
     setGuesses(next);
     setEditing(null);
@@ -1081,29 +1074,15 @@ export function Play(props: Props) {
 
         {canContinue && (
           <div className="continue-offer">
-            <button className="btn primary" onClick={() => keepClimbing('ad')} disabled={adBusy}>
-              <PlayMark /> Keep climbing
+            <button className="btn primary" onClick={keepClimbing}>
+              Keep climbing · <Icon name="coin" /> {CONTINUE_PRICE}
             </button>
-            <small>
-              {props.hotStreak ? (
-                <>
-                  <Icon name="flame" /> Keeps your hot streak · short ad
-                </>
-              ) : (
-                'Watch a short ad · once per climb'
-              )}
-            </small>
-            {props.coins >= CONTINUE_PRICE && (
-              <button className="coin-continue" onClick={() => keepClimbing('coins')} disabled={adBusy}>
-                or keep climbing for <Icon name="coin" />
-                {CONTINUE_PRICE}
-              </button>
-            )}
+            <small>{props.hotStreak ? 'Keeps your hot streak · ' : ''}Once per climb</small>
           </div>
         )}
 
         {revealing && (
-          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}${outcome === 'fell' && canContinue ? ' has-offer' : ''}`} onClick={dealNext} disabled={adBusy} aria-live="assertive">
+          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}${outcome === 'fell' && canContinue ? ' has-offer' : ''}`} onClick={dealNext} aria-live="assertive">
             {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
             {/* A fall just short of the top says so: the closest calls are the ones worth another go. */}
             {outcome === 'fell' && !gaveUp && goal && goal - solvedCount <= 2 && (

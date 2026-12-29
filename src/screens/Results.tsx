@@ -26,7 +26,6 @@ import { Gems } from './Gems';
 import { RallyLine } from './Rally';
 import type { RallyState } from '../rally';
 import { type TowerStyle } from '../towerStyles';
-import { JAR, storeAvailable } from '../monetize';
 import { bookPrize, lastBookPage, nextBookPage } from '../book';
 import { dayDate } from '../past';
 import { type CoinGain, type StreakPrize, type StreakSaveOffer, nextStreakPrize } from '../rewards';
@@ -34,7 +33,7 @@ import { sfx } from '../sound';
 import { Avatar, EventTrack, HotFlames, Missions, NextTowerIn, StreakSaveCard, hotStreakText, useCountUp, Confetti, MeaningLine } from './shared';
 import { type EventState } from '../events';
 import { LEVELS_PER_DISTRICT, LEVEL_COUNT, STAR_CHEST, districtOf, hotTier, starChest } from '../campaign';
-import { Icon, PlayMark } from '../Icon';
+import { Icon } from '../Icon';
 import './results.css';
 
 export interface DoneProps extends RankingProps, RescueProps {
@@ -47,8 +46,6 @@ export interface DoneProps extends RankingProps, RescueProps {
   aim?: number;
   personalGoal?: number;
   result: Result;
-  /** The coin jar before and after this game. */
-  jar?: { before: number; after: number };
   /** Words this game added to the word book, and how many it holds now. */
   fresh?: string[];
   bookSize?: number;
@@ -87,8 +84,6 @@ export interface DoneProps extends RankingProps, RescueProps {
   /** Offer reminders (the game's own card, before the system prompt); called with the answer. */
   reminderAsk?: (yes: boolean) => void;
   onShared: () => Badge[];
-  /** Watch an ad to double this game's coins; resolves true when granted. */
-  onDouble?: () => Promise<boolean>;
   streak: number;
   bestStreak: number;
   /** A shield saved the streak when this daily tower fell. */
@@ -352,9 +347,7 @@ export function Done(props: DoneProps) {
               {props.coins.total > 0 && <p className="gain-parts"><b>Coins</b> {props.coins.parts.map(p => `${p.label} +${p.coins}`).join(' · ')}</p>}
               {!showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
               {!showGoals(props.games) && props.chest && props.chest.after > props.chest.before && <ChestLine {...props.chest} />}
-              {storeAvailable() && props.jar && <JarLine {...props.jar} />}
               {props.fresh && props.fresh.length > 0 && <BookLine fresh={props.fresh} size={props.bookSize ?? props.fresh.length} pages={props.bookPages} />}
-              {props.onDouble && props.coins.total >= 10 && <DoubleCoins amount={props.coins.total} onDouble={props.onDouble} />}
               {props.event.points > 0 && <EventTrack state={props.eventState} day={props.today} onClaim={props.onClaimEvent} gain={props.event} />}
               {props.completed.length > 0 && <Missions state={props.missions} onClaim={props.onClaim} highlight={props.completed} />}
               {badges.length > 0 && <NewBadges badges={badges} />}
@@ -414,22 +407,6 @@ export function NextMission({ state }: { state: MissionState }) {
           {open.m.reward}
         </b>
       </span>
-    </p>
-  );
-}
-
-/** What this game dropped in the coin jar, and a nudge when it's ready to open. */
-export function JarLine({ before, after }: { before: number; after: number }) {
-  if (after <= before) return null;
-  const nowReady = before < JAR.min && after >= JAR.min;
-  return (
-    <p className={`jar-line${nowReady ? ' ready' : ''}`}>
-      <Icon name="coin-jar" />
-      <span>
-        +{after - before} in your coin jar
-        {nowReady ? ' — ready to open in the Shop!' : after >= JAR.max ? ' — it’s full' : ''}
-      </span>
-      <b>{after.toLocaleString()}</b>
     </p>
   );
 }
@@ -801,31 +778,6 @@ export function Recap({ boards }: { boards: Board[] }) {
         </span>
       ))}
     </section>
-  );
-}
-
-/** The optional reward ad on results: double this game's coins, once. */
-function DoubleCoins({ amount, onDouble }: { amount: number; onDouble: () => Promise<boolean> }) {
-  const [state, setState] = useState<'offer' | 'busy' | 'done'>('offer');
-  if (state === 'done')
-    return (
-      <p className="doubled">
-        <Icon name="coin" /> Doubled! +{amount} more
-      </p>
-    );
-  return (
-    <button
-      className="double-coins"
-      disabled={state === 'busy'}
-      onClick={async () => {
-        setState('busy');
-        const ok = await onDouble();
-        setState(ok ? 'done' : 'offer');
-        if (ok) sfx.chest('epic');
-      }}
-    >
-      <PlayMark /> <b>Double your coins</b> · +{amount} <Icon name="coin" /> <small>watch a short ad</small>
-    </button>
   );
 }
 

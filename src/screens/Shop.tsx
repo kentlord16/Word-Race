@@ -5,53 +5,17 @@ import { ALL_STYLES, RALLY_STYLES, TOWER_STYLES, type TowerStyle, ownsStyle, sty
 import { ALBUM_GOAL, rallyAlbum } from '../rally';
 import { type Saved } from '../store';
 import { styleSets, type StyleSet } from '../styleSets';
-import { JAR, PRODUCTS, type Product, type ProductId, storeAvailable } from '../monetize';
+import { PRODUCTS, type Product, priceOf, storeAvailable } from '../monetize';
+import { currentSponsor } from '../nativeStore';
+import { drawFrame } from '../frames';
 import { useFocusTrap } from '../useFocusTrap';
 import { createPortal } from 'react-dom';
 import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
-import { type ArtName } from '../art';
 import { UNLIMITED_PRICE, unlimitedLives } from '../campaign';
 import { mmss, useNow } from './City';
 import './shop.css';
 import './styleSets.css';
-
-const PRODUCT_ART: Record<ProductId, ArtName> = {
-  starter_pack: 'chest-jackpot',
-  remove_ads: 'no-ads',
-  coins_small: 'coins-stack',
-  coins_medium: 'coins-pile',
-  coins_large: 'coins-chest',
-  tower_club: 'crown',
-  coin_jar: 'coin-jar',
-};
-
-const product = (id: ProductId) => PRODUCTS.find((p) => p.id === id)!;
-
-/** The one-time starter pack, up top where it can't be missed. */
-function StarterOffer({ p, buy }: { p: Product; buy: (p: Product, className?: string) => ReactNode }) {
-  return (
-    <section className="offer-card" aria-labelledby="offer-title">
-      <span className="offer-ribbon">One-time offer</span>
-      <Icon name={PRODUCT_ART[p.id]} className="offer-art" />
-      <div className="offer-body">
-        <strong id="offer-title">{p.name}</strong>
-        <ul>
-          <li>
-            <Icon name="coin" /> {p.coins!.toLocaleString()} coins
-          </li>
-          <li>
-            <Icon name="shield" /> Fills your shields (max {MAX_SHIELDS})
-          </li>
-          <li>
-            <Icon name="no-ads" /> No ads between games
-          </li>
-        </ul>
-      </div>
-      {buy(p, 'big offer-buy')}
-    </section>
-  );
-}
 
 /** A coin price: the coin icon, then the amount. */
 const Price = ({ n }: { n: number }) => (
@@ -61,11 +25,12 @@ const Price = ({ n }: { n: number }) => (
   </>
 );
 
-const categories = ['Towers', 'Tiles', 'Extras', 'Premium'] as const;
+const categories = ['Towers', 'Tiles', 'Extras', 'Special'] as const;
 
 /** Spend coins on permanent looks and gameplay extras. */
 export interface ShopProps {
   saved: Saved;
+  showStyles?: boolean;
   onBuy: (t: Theme) => void;
   onEquip: (t: Theme) => void;
   onBuyStyle: (t: TowerStyle) => void;
@@ -91,36 +56,24 @@ export function Shop({
   onShield,
   onBuyUnlimited,
   onBuySet,
+  showStyles,
   onPurchase,
   onRestore,
   tabs,
 }: ShopProps) {
-  const [category, selectCategory] = useState<(typeof categories)[number]>('Towers');
-  const premium = storeAvailable();
+  const [category, selectCategory] = useState<(typeof categories)[number]>(showStyles ? 'Special' : 'Towers');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   async function purchase(p: Product) {
-    if (!storeAvailable()) {
-      setNote('Purchases open in the App Store and Google Play versions of Word Tower.');
-      return;
-    }
+    if (busy || !priceOf(p.id)) return;
     setBusy(p.id);
-    const ok = await onPurchase(p);
-    setBusy(null);
-    setNote(ok ? (p.id === 'coin_jar' ? 'Smashed open! Every coin is yours.' : `Thanks! ${p.name} is yours.`) : 'Purchase was not completed.');
+    setNote(null);
+    try {
+      setNote(await onPurchase(p) ? 'Yours to keep. Choose Use style whenever you’re ready.' : 'Purchase not completed.');
+    } finally {
+      setBusy(null);
+    }
   }
-  const ownedProduct = (p: Product) =>
-    (p.id === 'remove_ads' && saved.noAds) || (p.id === 'starter_pack' && saved.starterPack) || (!!p.subscription && saved.clubUntil > Date.now());
-  const buyButton = (p: Product, className = '') => (
-    <button
-      className={`btn primary theme-btn ${className}`}
-      disabled={ownedProduct(p) || busy !== null}
-      onClick={() => purchase(p)}
-      aria-label={ownedProduct(p) ? `${p.name}: owned` : `Buy ${p.name} for ${p.price}`}
-    >
-      {ownedProduct(p) ? <Check /> : busy === p.id ? '…' : p.price}
-    </button>
-  );
   return (
     <main className="screen badges-screen shop-screen">
       <header className="badges-head">
@@ -130,7 +83,7 @@ export function Shop({
         </span>
       </header>
       <div className="shop-categories" role="group" aria-label="Shop sections">
-        {categories.map((name) => name === 'Premium' && !premium ? null : (
+        {categories.map((name) => (
           <button key={name} aria-pressed={name === category} onClick={() => selectCategory(name)}>
             {name}
           </button>
@@ -203,96 +156,41 @@ export function Shop({
           <UnlimitedCard saved={saved} onBuy={onBuyUnlimited} />
         </>
       )}
-      {premium && category === 'Premium' && (
-        <>
-          <h2 className="section-title">Premium</h2>
-          {!saved.starterPack && <StarterOffer p={product('starter_pack')} buy={buyButton} />}
-          <section className="shield-card jar-card">
-            <span className="shield-icon" aria-hidden="true">
-              <Icon name="coin-jar" />
-            </span>
-            <div>
-              <strong>Coin jar</strong>
-              <small>
-                {saved.jar >= JAR.max
-                  ? 'Full! Open it to keep filling.'
-                  : saved.jar >= JAR.min
-                    ? 'Open it to collect these coins.'
-                    : `Every word you solve drops ${JAR.perWord} coins in. Opens at ${JAR.min.toLocaleString()}.`}
-              </small>
-              <span className="jar-bar" role="img" aria-label={`${saved.jar.toLocaleString()} of ${JAR.max.toLocaleString()} coins in the jar`}>
-                <i style={{ transform: `scaleX(${saved.jar / JAR.max})` }} />
-                <u style={{ left: `${(JAR.min / JAR.max) * 100}%` }} />
-                <b>
-                  <Icon name="coin" /> {saved.jar.toLocaleString()}
-                </b>
-              </span>
-            </div>
-            {saved.jar >= JAR.min ? buyButton(product('coin_jar')) : <span className="jar-wait">{(JAR.min - saved.jar).toLocaleString()} to go</span>}
-          </section>
-          <ul className="coin-packs">
-            {(['coins_small', 'coins_medium', 'coins_large'] as const).map((id) => {
-              const p = product(id);
-              return (
-                <li key={id} className="coin-pack">
-                  <Icon name={PRODUCT_ART[id]} className="pack-art" />
-                  <strong>
-                    <Icon name="coin" /> {p.coins!.toLocaleString()}
-                  </strong>
-                  <small>{p.name}</small>
-                  {buyButton(p)}
-                </li>
-              );
-            })}
-          </ul>
-          <ul className="premium">
-            {PRODUCTS.filter((p) => p.id === 'remove_ads' || p.subscription).map((p) => (
-              <li key={p.id} className={`premium-item${p.subscription ? ' club' : ''}`}>
-                <span className="premium-icon" aria-hidden="true">
-                  <Icon name={PRODUCT_ART[p.id]} />
-                </span>
-                <span className="daily-text">
-                  <strong>{p.name}</strong>
-                  <small>
-                    {p.subscription
-                      ? `No ads between games. A daily bonus spin, plus 500 coins and a shield each month (max ${MAX_SHIELDS} shields).`
-                      : p.blurb}
-                  </small>
-                </span>
-                {buyButton(p)}
-                {p.subscription && (
-                  <p className="sub-terms">
-                    Renews monthly at {p.price.replace('/mo', '')} until you cancel. Cancel any time in your App Store or Google Play settings, at least
-                    24 hours before it renews.{' '}
-                    <a href="./terms.html" target="_blank" rel="noreferrer">
-                      Terms of use
-                    </a>{' '}
-                    ·{' '}
-                    <a href="./privacy.html" target="_blank" rel="noreferrer">
-                      Privacy policy
-                    </a>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-          {note && (
-            <p className="muted shop-note" aria-live="polite">
-              {note}
-            </p>
-          )}
-          <button
-            className="btn link restore-link"
-            disabled={busy !== null}
-            onClick={async () => {
+      {category === 'Special' && (
+        <section className="special-styles" aria-label="Special tower styles">
+          <p>Each tower comes with a matching share frame.</p>
+          {PRODUCTS.map(p => {
+            const style = styleOf(p.style);
+            const owned = ownsStyle(saved.owned, style);
+            const equipped = saved.towerStyle === p.style;
+            const removal = p.id === 'remove_ads';
+            const price = removal && (!currentSponsor() || saved.clubUntil > Date.now()) ? undefined : priceOf(p.id);
+            return (
+              <article key={p.id} className={'edition ' + p.style}>
+                <FramePreview style={style} />
+                <div className="edition-info">
+                  <h2>{removal && !owned && price ? p.name : style.name}</h2>
+                  <p>{removal && !owned && price ? p.blurb : style.blurb}</p>
+                  {owned ? equipped ? <strong><Check /> In use</strong> :
+                    <button className="btn secondary" onClick={() => onEquipStyle(style)}>Use style</button>
+                    : price ? (
+                      <button className="btn primary" disabled={busy !== null} onClick={() => purchase(p)}
+                        aria-label={`Buy ${p.name} for ${price}, one time`}>
+                        {busy === p.id ? 'Opening…' : `Buy once · ${price}`}
+                      </button>
+                    ) : <small>Preview only</small>}
+                </div>
+              </article>
+            );
+          })}
+          {note && <p role="status">{note}</p>}
+          {storeAvailable() && (
+            <button className="btn secondary" disabled={busy !== null} onClick={async () => {
               setBusy('restore');
-              setNote(await onRestore());
-              setBusy(null);
-            }}
-          >
-            {busy === 'restore' ? 'Checking…' : 'Restore purchases'}
-          </button>
-        </>
+              try { setNote(await onRestore()); } finally { setBusy(null); }
+            }}>{busy === 'restore' ? 'Checking…' : 'Restore purchases'}</button>
+          )}
+        </section>
       )}
       {tabs}
     </main>
@@ -315,6 +213,22 @@ function TowerSample({ style }: { style: TowerStyle }) {
         </div>
       ))}
       <Icon name="flag" />
+    </div>
+  );
+}
+
+function FramePreview({ style }: { style: TowerStyle }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 480, 600);
+    drawFrame(ctx, 480, 600, style.id);
+  }, [style]);
+  return (
+    <div className="edition-preview" aria-hidden="true">
+      <TowerSample style={style} />
+      <canvas ref={canvas} width="480" height="600" />
     </div>
   );
 }

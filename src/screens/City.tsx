@@ -24,7 +24,7 @@ import { dailyNumber } from '../game';
 import { GIFT_SEND_COINS } from '../gifts';
 import { type Saved } from '../store';
 import { useFocusTrap } from '../useFocusTrap';
-import { Check, Icon, PlayMark } from '../Icon';
+import { Check, Icon } from '../Icon';
 import { styleOf } from '../towerStyles';
 import { type ArtName } from '../art';
 import { Avatar, HotFlames, hotStreakText } from './shared';
@@ -109,7 +109,7 @@ interface CityProps {
   /** The map has shown this level unlocking. */
   onShown: (n: number) => void;
   onBuyLives: () => void;
-  onAdLife?: () => void;
+  onRemoveAds?: () => void;
   /** Out of lives: Sky Climb needs none. */
   onClimb?: () => void;
   /** Share a gift-a-life link; resolves to how it went. */
@@ -124,7 +124,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onAdLife, onClimb, onGift, tabs }: CityProps) {
+export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onRemoveAds, onClimb, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const totalStars = starTotal(saved.city.stars);
@@ -200,6 +200,7 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
         onDetails={() => setOpen(primary)}
         onPlay={() => onPlay(primary, false)}
       />
+      {onRemoveAds && <button className="city-no-ads" onClick={onRemoveAds}>Remove Ads Forever</button>}
       <CityPath scores={saved.city.stars} name={saved.name} unlocked={unlocked} fresh={fresh} onSelect={setOpen} />
       {open !== null && (
         <LevelSheet
@@ -213,7 +214,6 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
           }}
           onBuyLives={onBuyLives}
           onBuyUnlimited={onBuyUnlimited}
-          onAdLife={onAdLife}
           onClimb={onClimb}
           onClose={() => setOpen(null)}
         />
@@ -411,13 +411,12 @@ interface LevelSheetProps {
   onPlay: (boost: boolean) => void;
   onBuyLives: () => void;
   onBuyUnlimited: () => void;
-  onAdLife?: () => void;
   onClimb?: () => void;
   onClose: () => void;
 }
 
 /** A level's details, and the Play button (or how to get a life). */
-export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, onBuyUnlimited, onAdLife, onClimb, onClose }: LevelSheetProps) {
+export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, onBuyUnlimited, onClimb, onClose }: LevelSheetProps) {
   const card = useRef<HTMLDivElement>(null);
   useFocusTrap(card, true, onClose);
   const level = levelFor(n);
@@ -574,11 +573,6 @@ export function LevelSheet({ n, resume = false, saved, now, onPlay, onBuyLives, 
                   <b>Keep playing for free</b>
                   <small>Sky Climb needs no lives</small>
                 </span>
-              </button>
-            )}
-            {onAdLife && (
-              <button className="btn primary" onClick={onAdLife} autoFocus={!onClimb}>
-                <PlayMark /> Watch an ad for a life
               </button>
             )}
             <button className="btn secondary" onClick={onBuyLives} disabled={saved.coins < LIFE_PRICE}>

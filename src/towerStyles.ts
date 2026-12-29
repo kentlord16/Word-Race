@@ -131,6 +131,20 @@ export const RALLY_STYLES: TowerStyle[] = [
   },
 ];
 
+// Keep paid looks outside the earnable collection and its completion count.
+export const SPECIAL_STYLES: TowerStyle[] = [
+  {
+    id: 'tower-midnight', name: 'Midnight Skyline', price: 0, blurb: 'Moonlight over the city',
+    bricks: ['#8da7ff', '#77dafa', '#8d91fb', '#c0a3ff', '#ffd57a', '#9eeaff'],
+    lips: ['#3449af', '#2379b0', '#4636a8', '#7342b6', '#cc7629', '#399dcb'],
+  },
+  {
+    id: 'tower-firefly', name: 'Firefly', price: 0, blurb: 'Little lights at dusk',
+    bricks: ['#59d5b8', '#98ecae', '#eeff89', '#ffbd68', '#ffc94a', '#bdff9a'],
+    lips: ['#166f70', '#299763', '#91af35', '#d86e31', '#d99718', '#59a65b'],
+  },
+];
+
 export const ALL_STYLES = [...TOWER_STYLES, ...RALLY_STYLES];
-export const styleOf = (id: string | undefined) => ALL_STYLES.find((s) => s.id === id) ?? TOWER_STYLES[0];
+export const styleOf = (id: string | undefined) => SPECIAL_STYLES.find((s) => s.id === id) ?? ALL_STYLES.find((s) => s.id === id) ?? TOWER_STYLES[0];
 export const ownsStyle = (owned: string[], style: TowerStyle) => style.id === TOWER_STYLES[0].id || owned.includes(style.id);

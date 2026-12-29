@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { type Kind } from '../game';
 import { ALL_DONE_BONUS, type MissionState, allClaimed, defOf, isDone, missionsFor } from '../missions';
-import { Icon, Check, PlayMark } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { flyCoins } from '../fx';
 import { type StreakSaveOffer } from '../rewards';
 import { sfx } from '../sound';
@@ -300,7 +300,7 @@ export function EventTrack({ state, day, onClaim, gain }: { state: EventState; d
   );
 }
 
-/** Save a fallen streak: a shield bought since, a shield's worth of coins, or an ad. */
+/** Save a fallen streak: a shield bought since, a shield's worth of coins. */
 export function StreakSaveCard({ offer, lost, note, onSave }: { offer: StreakSaveOffer; lost: number; note: string; onSave: () => Promise<boolean> }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -320,19 +320,15 @@ export function StreakSaveCard({ offer, lost, note, onSave }: { offer: StreakSav
           if (await onSave()) sfx.badge();
           setBusy(false);
         }}
-        aria-label={offer.via === 'shield' ? 'Use a shield to save it' : offer.via === 'coins' ? `Save it for ${offer.cost} coins` : 'Save it by watching an ad'}
+        aria-label={offer.via === 'shield' ? 'Use a shield to save it' : `Save it for ${offer.cost} coins`}
       >
         {offer.via === 'shield' ? (
           <>
             Use <Icon name="shield" />
           </>
-        ) : offer.via === 'coins' ? (
-          <>
-            {offer.cost} <Icon name="coin" />
-          </>
         ) : (
           <>
-            <PlayMark /> Watch ad
+            {offer.cost} <Icon name="coin" />
           </>
         )}
       </button>

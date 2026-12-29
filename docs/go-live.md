@@ -23,7 +23,7 @@ Rough time: 4–6 weeks to a soft launch, mostly waiting on reviews and test per
    `capacitor.config.ts` (`appId`), the Xcode project's bundle identifier, and `android/app/build.gradle`
    (`applicationId`).
 5. **A domain** (recommended), for example `wordtower.app`: it hosts the web game (where challenge links land), the
-   privacy policy, terms, support page, `app-ads.txt` (AdMob needs it at the domain's root), and later the files
+   privacy policy, terms, support page, and later the files
    that make challenge links open the installed app (`docs/app-links.md`: the app side is done). Point it at
    GitHub Pages, then set `SITE_URL` in `src/config.ts`.
 6. **Banking and tax:** App Store Connect → Agreements, Tax, and Banking (paid apps agreement), and a Google
@@ -44,7 +44,7 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
   Turn on Play App Signing.
 - Test on real phones: haptics, the share sheet, notifications (the "Remind me?" card), the Android back button,
   sound and music (the iPhone silent switch mutes them, as it should), the rating prompt, playing offline,
-  test ads (they say "Test Ad"), Game Center (after the first game: a sign-in sheet or "Welcome back"; Profile →
+  sponsor-free play when offline or unconfigured, Game Center (after the first game, check Profile →
   Leaderboards), and an iPad if you keep iPad support.
 - The iOS app has three small plugins of its own, `ios/App/App/GameCenter.swift`, `CloudSave.swift` and
   `HomeWidget.swift` (registered in `GameBridgeViewController`, used by `CapacitorView.swift`). If the first build
@@ -55,24 +55,11 @@ npx cap open android    # Android Studio: run on a phone; Build → Generate Sig
   play a few games, delete the app, reinstall (same Apple Account): Home offers "Welcome back! … Bring it back".
 - iPhone-only at first? Set Targeted Device Families to iPhone in Xcode and skip `docs/screenshots/ipad/`.
 
-## Step 3 — Ads, purchases, analytics
+## Step 3 — Optional purchases and sponsorship
 
-1. **AdMob** (admob.google.com): add the iOS and Android apps, and a rewarded and an interstitial unit for each.
-   - Put the unit ids in `src/config.ts` and set `testing: false`; put the app ids in `ios/App/App/Info.plist`
-     (`GADApplicationIdentifier`) and `android/app/src/main/AndroidManifest.xml`.
-   - Privacy & messaging: create the **GDPR consent message** and the **iOS tracking (IDFA) explainer**. The app
-     already shows them (after the first game, see `askAdConsent` in `src/native.ts`).
-   - The app already asks AdMob for ads rated **PG** at most (`src/native.ts`); set the same under Blocking
-     controls → Maximum ad content rating, to match the actual content and audience.
-   - Publish `app-ads.txt` (AdMob gives you the line) at your domain's root, and list that domain as the
-     developer website in both stores.
-2. **In-app purchases:** create the products in both stores with the ids in `docs/store-listing.md` (they must
-   match `src/monetize.ts`). Tower Club is a subscription: it needs a subscription group and a review screenshot.
-   Then wire a store: RevenueCat (`@revenuecat/purchases-capacitor`) is recommended — implement `setStore(...)` in
-   `src/native.ts`, including `restore()` and `clubExpiry()`; rewards are already granted in one place
-   (`grantProduct` in `src/App.tsx`).
-3. **Analytics and crash reports:** Firebase Analytics and Crashlytics. Plug analytics in with `addAnalyticsSink`
-   (`src/monetize.ts`); every event already carries the A/B test arm. Read `docs/analytics.md` for what to watch.
+1. Follow [the launch policy](launch-commerce.md). The web game has no checkout or ads.
+2. Only offer Firefly and Remove Ads Forever through the native storefront with localized prices.
+3. Keep the same experience for everyone. No experiments or third-party ad network are required.
 4. **Privacy policy, terms, support:** fill the [brackets] in `public/privacy.html`, `public/terms.html` and
    `public/support.html` (a support email at least). The stores require a privacy policy URL and Apple a support
    URL.
@@ -107,11 +94,9 @@ Everything to paste is in `docs/store-listing.md`; the art is in `art/store/`, s
 
 ## Step 6 — Soft launch (2–4 weeks)
 
-Release in one or two smaller English-speaking countries only (Canada, Australia, New Zealand). In
-`docs/analytics.md`: day-1 retention ≥ 40%, day-7 ≥ 15% is healthy for a word game; read the first-game A/B
-test (`first_game` in `src/experiments.ts`: daily tower vs. an easy Tower City level first) and keep the winner;
-check ad and purchase numbers and the coin economy (`NEXT_STEPS.md`, backlog item 3). Fix what the data says,
-ship an update or two.
+Use one set of rules for everyone. Review feedback on interruptions, replay, daily returns,
+store errors and missing purchases. Leave sponsor inventory empty whenever the quality
+or availability requirements in the launch policy cannot be met.
 
 ## Step 7 — Worldwide launch
 

@@ -12,7 +12,7 @@ import { CLIMB_RECORD_COINS, withExtras, coinsForGame, streakPrizeFor } from './
 import { LEVELS_PER_DISTRICT, addLife, levelCoins, settleStreak, starTotal } from './campaign';
 import { addRival } from './rivals';
 import { currentEvent, pointsFor, themeFor } from './events';
-import { jarAfter } from './monetize';
+
 import { addToBook, bookPrize, pagesCrossed } from './book';
 import { fullMonths, keepBest, pastTops } from './past';
 
@@ -95,7 +95,7 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
     }),
     xp: saved.xp + xp.total,
     coins: saved.coins + coins.total,
-    jar: jarAfter(saved.jar, score.solved),
+
     book: added.book,
     missions: missionsAfter,
     rescue: addMisses(saved.rescue, result),
@@ -153,7 +153,7 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
   };
   const summary = {
     result, challenge: from, newBest, best, badges, xp, xpBefore: saved.xp, coins: allCoins, completed,
-    event: { before: ev.points, ...evGain }, jar: { before: saved.jar, after: next.jar },
+    event: { before: ev.points, ...evGain },
     fresh: added.fresh, bookSize: Object.keys(added.book).length, bookPages, fullMonth,
     ...(prize && { streakPrize: { days: prize.days, coins: prizeCoins, shields: shieldsIn } }),
     ...(levelN && {

@@ -8,7 +8,8 @@ const daily: Result = {kind:'tower', seed:'tower12', minutes:null, boards:boards
 
 it('never blocks an incoming link, existing game, or return visit', () => {
   const fresh = load();
-  expect(firstClimb(fresh,false)).toBeTruthy();
+  expect(firstClimb(fresh,false)).toBe('daily');
+  expect(firstClimb({ ...fresh, installId: 'different' }, false)).toBe('daily');
   expect(firstClimb(fresh,true)).toBeNull();
   expect(firstClimb({...fresh, games:1},false)).toBeNull();
   expect(firstClimb({...fresh, anytimeTower:{seed:'abc123',boards, guesses:[], powers:[],boost:NO_BOOST, challenge:null}},false)).toBeNull();

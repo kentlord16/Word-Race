@@ -1,5 +1,10 @@
 # Next steps (handoff notes)
 
+## Launch commerce update
+
+[Current launch rules](docs/launch-commerce.md) replace older notes about ad networks, reward ads, paid coins, subscriptions and first-game experiments. Prior build notes below are historical. Keep public release and live commerce disabled until the owner authorizes them.
+
+
 The game is called **Word Tower** (renamed from Word Race; the repo, URL and saved-data key `word-race` keep the old
 name so links and saves keep working).
 

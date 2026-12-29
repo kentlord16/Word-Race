@@ -60,29 +60,25 @@ import {
   unlimitedLives,
 } from './campaign';
 import { City } from './screens/City';
-import { styleOf } from './towerStyles';
+import { ownsStyle, styleOf, TOWER_STYLES } from './towerStyles';
 import { GIFT_SEND_COINS, checkGift, decodeGift, encodeGift } from './gifts';
 import { MILESTONES, claimable, currentEvent, prizeText } from './events';
-import { type NotifPermission, askAdConsent, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
+import { type NotifPermission, askNotificationPermission, isNative, notificationPermission, requestReview, scheduleReminders, shareBase, shareLink } from './native';
 import { planReminders, reminderAskDue } from './reminders';
 import {
-  type Product,
-  CLUB_MONTH,
+  priceOf,
   buy,
   clubExpiry,
   clubMonthsOwed,
-  interstitialDue,
-  JAR,
   restorePurchases,
-  restoredUnlocks,
   reviewDue,
-  showInterstitial,
-  showRewarded,
   storeAvailable,
-  setTrackContext,
   track,
 } from './monetize';
-import { armsOf } from './experiments';
+import { grant } from './editions';
+import { cityWin, playDay } from './cityBreaks';
+import { connectStore, currentSponsor, type Sponsor } from './nativeStore';
+import { CityBreak } from './screens/CityBreak';
 import { syncGameCenter } from './gameCenter';
 import { updateWidget } from './widget';
 import { withTransition } from './fx';
@@ -111,25 +107,10 @@ type Screen =
   | { name: 'home' }
   | { name: 'play'; personalGoal?: number; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; opponent?: ReturnType<typeof opponentFor>; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; jar: { before: number; after: number }; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; opponent?: ReturnType<typeof opponentFor>; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; sponsor?: Sponsor; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
-  | { name: 'shop' };
-
-/** What a real-money purchase gives. The Tower Club lasts a month at a time; the store renews it. */
-function grantProduct(s: Saved, p: Product): Saved {
-  if (p.subscription) return grantClub(s, 1, Math.max(Date.now(), s.clubUntil) + CLUB_MONTH);
-  // The jar pays what it holds, and never less than the minimum it opens at (a
-  // purchase delivered late, after the jar changed, still gets its money's worth).
-  if (p.id === 'coin_jar') return { ...s, coins: s.coins + Math.max(s.jar, JAR.min), jar: 0 };
-  return {
-    ...s,
-    coins: s.coins + (p.coins ?? 0),
-    shields: Math.min(MAX_SHIELDS, s.shields + (p.shields ?? 0)),
-    noAds: s.noAds || !!p.removesAds,
-    starterPack: s.starterPack || p.id === 'starter_pack',
-  };
-}
+  | { name: 'shop'; styles?: boolean };
 
 /** Tower Club months: 500 coins and a shield each, and membership until `until`. */
 function grantClub(s: Saved, months: number, until: number): Saved {
@@ -143,13 +124,12 @@ function grantClub(s: Saved, months: number, until: number): Saved {
 
 /** Restore purchases: give back one-off unlocks and any club months the store has charged for. Returns a line for the player. */
 async function restoreInto(setSaved: (f: (s: Saved) => Saved) => void): Promise<string> {
-  if (!storeAvailable()) return 'Purchases are restored in the App Store and Google Play versions of Word Tower.';
+  if (!storeAvailable()) return 'The store is unavailable. Your saved items are still yours.';
   const ids = await restorePurchases();
   if (!ids) return "Couldn't reach the store. Try again in a moment.";
   const expiry = await clubExpiry();
-  const unlocks = restoredUnlocks(ids);
   setSaved((s) => {
-    const next = { ...s, noAds: s.noAds || unlocks.noAds, starterPack: s.starterPack || unlocks.starterPack };
+    const next = grant(s, ids);
     const months = expiry ? clubMonthsOwed(next.clubUntil, expiry, Date.now()) : 0;
     return months && expiry ? grantClub(next, months, expiry) : next;
   });
@@ -170,18 +150,16 @@ export function App() {
   // Badges already earned before they existed (or on another version) are recorded quietly.
   const [saved, setSaved] = useState(() => {
     const day = dailyNumber();
-    const s = award(load(), day)[0];
+    const s = award(grant(load(), []), day)[0];
     return arrive({ ...s, installId: s.installId || newSeed() + newSeed() }, day);
   });
   const currentSave = useRef(saved);
   currentSave.current = saved;
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
-  // The ad privacy questions wait for a calm moment: back home after a first game.
   const playedOnce = saved.games >= 1;
-  // Game Center (iPhone and iPad) signs in after those, then hears about new bests and badges back home.
   const badgeCount = Object.keys(saved.badges).length;
   useEffect(() => {
-    if (screen.name === 'home' && playedOnce) void askAdConsent().then(() => syncGameCenter(progressOf(saved)));
+    if (screen.name === 'home' && playedOnce) void syncGameCenter(progressOf(saved));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen.name, playedOnce, saved.games, badgeCount]);
   // Every screen opens at its top (Tower City then centres your level itself).
@@ -191,15 +169,17 @@ export function App() {
 
   // Pick up Tower Club renewals the store has charged for since the last visit.
   useEffect(() => {
-    setTrackContext(armsOf(saved.installId));
-    track('app_open', { games: saved.games, streak: streakOf(saved.history, dailyNumber()), native: isNative() });
-    void clubExpiry().then((expiry) => {
+    void connectStore().then((ids) => {
+      if (ids) setSaved(s => ({ ...grant(s, ids) }));
+      return clubExpiry();
+    }).then((expiry) => {
       if (!expiry) return;
       setSaved((s) => {
         const months = clubMonthsOwed(s.clubUntil, expiry, Date.now());
         return months ? grantClub(s, months, expiry) : s;
       });
     });
+    track('app_open', { games: saved.games, streak: streakOf(saved.history, dailyNumber()), native: isNative() });
   }, []);
   const [ranking, setRanking] = useState<{ day: number; standing: Standing }>();
   const onRank = (day: number, standing: Standing) => setRanking({ day, standing });
@@ -536,18 +516,30 @@ export function App() {
       stars: result.stars,
       powers: result.powers.length,
     });
-    const { updated: next, summary, cleared, won, dailyTower } = settleGame(saved, result, from, today, Date.now(), freeLevel);
+    const settledAt = Date.now();
+    const { updated: next, summary, cleared, won, dailyTower } = settleGame(saved, result, from, today, settledAt, freeLevel);
+    let sponsor: Sponsor | undefined;
+    if (cleared && result.level && !from && !result.daily && !result.past && !result.endless) {
+      const ready = document.visibilityState === 'visible' && priceOf('remove_ads') ? currentSponsor() : undefined;
+      const decision = cityWin(saved.cityPace, dailyNumber(), settledAt, saved.lastInterstitial,
+        hasNoAds(saved) || freeLevel || unlimitedLives(saved.city, settledAt), !!ready);
+      next.cityPace = decision.pace;
+      if (decision.due) {
+        sponsor = ready;
+        next.lastInterstitial = settledAt;
+      }
+    }
     const { bookPages, streakPrize, newBest } = summary;
     if (bookPages.length) track('book_page', { words: bookPages[bookPages.length - 1] });
     if (streakPrize) track('streak_prize', { days: streakPrize.days });
     setSaved(next);
     if (!(result.kind === 'tower' && score.solved < goalOf(result)) || newBest) sfx.finish();
-    setScreen({ name: 'done', ...summary, opponent: result.minutes ? opponentFor(saved, result.seed, result.minutes, from) : undefined, personalGoal: screen.name === 'play' ? screen.personalGoal : undefined });
+    setScreen({ name: 'done', ...summary, sponsor, opponent: result.minutes ? opponentFor(saved, result.seed, result.minutes, from) : undefined, personalGoal: screen.name === 'play' ? screen.personalGoal : undefined });
 
     // A big win is the moment to ask for a rating — once the celebration has played.
     // (Not when the results are about to ask about reminders: one question at a time.)
     const askingReminders = dailyTower && reminderAskDue({ permission: notif, enabled: saved.reminders, asks: saved.reminderAsks, lastDay: saved.reminderAskDay, today });
-    const happy = !askingReminders && ((dailyTower && score.solved >= DAILY_FLOORS) || (cleared && (result.stars ?? 0) >= 3) || won || newBest);
+    const happy = !sponsor && !askingReminders && ((dailyTower && score.solved >= DAILY_FLOORS) || (cleared && (result.stars ?? 0) >= 3) || won || newBest);
     const now = Date.now();
     const daysPlayed = new Set([...Object.keys(saved.history), ...Object.keys(saved.raceHistory)]).size;
     if (isNative() && reviewDue({ games: next.games, daysPlayed, asks: saved.reviewAsks, lastAt: saved.reviewAskedAt, now, happy })) {
@@ -559,30 +551,14 @@ export function App() {
     }
   }
 
-  /**
-   * Leaving a quick-play result: now and then (never for new players, the
-   * dailies, levels or ad-free players) a between-games ad comes first.
-   */
-  function betweenGames(result: Result, go: () => void) {
-    // No compulsory demo ads on the web, and no interruptions between duels.
-    if (!isNative() || (screen.name === 'done' && screen.challenge)) return go();
-    const quickPlay = !result.daily && !result.level;
-    const now = Date.now();
-    if (!interstitialDue({ games: saved.games, lastAt: saved.lastInterstitial, now, noAds: hasNoAds(saved), quickPlay })) return go();
-    setSaved((s) => ({ ...s, lastInterstitial: now }));
-    void showInterstitial().then(go);
-  }
-
-  /** Cover a fallen daily tower with a shield bought on the spot (coins, or an ad now and then). */
+  /** A shield or earned coins can protect the streak after a fall. */
   async function saveStreak(day: number, via: StreakSaveOffer['via'], lost: number): Promise<boolean> {
-    if (via === 'ad' && !(await showRewarded('streak'))) return false;
     setSaved((s) => {
       if (s.history[day]?.shielded || (via === 'coins' && s.coins < SHIELD_PRICE) || (via === 'shield' && s.shields < 1)) return s;
       return {
         ...s,
         coins: s.coins - (via === 'coins' ? SHIELD_PRICE : 0),
         shields: s.shields - (via === 'shield' ? 1 : 0),
-        ...(via === 'ad' && { streakAdDay: day }),
         history: { ...s.history, [day]: { ...s.history[day], shielded: true } },
       };
     });
@@ -617,7 +593,7 @@ export function App() {
   const todayLost = todayResult && !todayResult.top ? streakOf(withoutDay(saved.history, today), today) : 0;
   const todaySave =
     todayResult && !todayResult.top && !todayResult.shielded
-      ? streakSaveOffer({ lost: todayLost, shields: saved.shields, coins: saved.coins, price: SHIELD_PRICE, today, lastAdDay: saved.streakAdDay })
+      ? streakSaveOffer({ lost: todayLost, shields: saved.shields, coins: saved.coins, price: SHIELD_PRICE })
       : null;
 
   const { dailyTower, dailyRace, towerStyle, history: towerHistory } = saved;
@@ -692,7 +668,11 @@ export function App() {
         headStart={lv ? sweepFor(saved.city.stake ?? 0, !!screen.boosted) : 0}
         hotStreak={lv ? (saved.city.stake ?? 0) : 0}
         boosted={lv ? !!screen.boosted : false}
-        onContinue={climb && !dailyTower && !pastDay && !screen.challenge ? () => showRewarded('continue') : undefined}
+        allowContinue={climb && !dailyTower && !pastDay && !screen.challenge}
+        onAttempt={saved.cityPace.first === null ? () => {
+          const day = dailyNumber();
+          setSaved(s => ({ ...s, cityPace: playDay(s.cityPace, day) }));
+        } : undefined}
         bonusFloor={dailyTower ? bonusFloorFor(screen.daily!) : pastDay ? bonusFloorFor(pastDay) : undefined}
         oneShot={climb}
         resume={fresh ?? undefined}
@@ -752,6 +732,17 @@ export function App() {
 
   if (screen.name === 'done') {
     const { result } = screen;
+    if (screen.sponsor && result.level) {
+      return <CityBreak sponsor={screen.sponsor} level={result.level} stars={result.stars ?? 0}
+        coins={screen.coins.total} started={saved.lastInterstitial} onClose={(shown) => {
+          if (shown) {
+            const at = Date.now();
+            setSaved(s => ({ ...s, lastInterstitial: at, cityPace: { ...s.cityPace, seen: true } }));
+            track('ad_interstitial', { level: result.level });
+          }
+          setScreen(s => s === screen ? { ...screen, sponsor: undefined } : s);
+        }} />;
+    }
     const aim = nextGoal(result, !!saved.anytimeTower || !!screen.challenge);
     // After collecting a stamp, the other mode is one tap away. Never
     // spend a City life or replace a held game to finish the pair.
@@ -814,7 +805,6 @@ export function App() {
           againLives={result.level && scoreOf(result).solved < goalOf(result) ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
           againLabel={aim ? `Clear floor ${aim}` : replayLabel(result, saved.anytimeTower, morePast, againMinutes)}
           onAgain={() =>
-            betweenGames(result, () =>
               finalLevel ? startClimb() : result.level
                 ? scoreOf(result).solved >= goalOf(result)
                   ? // Cleared: back to the map, where the next level unlocks and its sheet opens.
@@ -824,15 +814,9 @@ export function App() {
                   ? startClimb()
                   : morePast
                     ? setPastSheet({})
-                    : result.kind === 'tower' ? playAnytime(aim) : start(result.kind, againMinutes),
-            )
+                    : result.kind === 'tower' ? playAnytime(aim) : start(result.kind, againMinutes)
           }
-          onHome={() => betweenGames(result, () => setScreen(result.level ? { name: 'city' } : { name: 'home' }))}
-          onDouble={async () => {
-            if (!(await showRewarded('double-coins'))) return false;
-            setSaved((s) => ({ ...s, coins: s.coins + screen.coins.total }));
-            return true;
-          }}
+          onHome={() => setScreen(result.level ? { name: 'city' } : { name: 'home' })}
         />
       </>
     );
@@ -847,7 +831,7 @@ export function App() {
   );
   const onSpin = (coins: number, xp: number, bonus = false) =>
     setSaved((s) => {
-      // The free spin once a day; a bonus spin (ad or club) once more.
+      // The free spin once a day; a legacy Club spin once more.
       if (bonus ? s.bonusSpinDay === today : s.lastSpin === today) return s;
       track('spin', { coins, xp, bonus });
       // XP from the wheel can level you up, which pays like any other level-up.
@@ -874,11 +858,8 @@ export function App() {
         onPlay={startLevel}
         onShown={(n) => setSaved((s) => ({ ...s, city: { ...s.city, shown: Math.max(n, s.city.shown ?? 0) } }))}
         onGift={sendGift}
-        onAdLife={async () => {
-          if (!(await showRewarded('life'))) return;
-          sfx.power();
-          setSaved((s) => ({ ...s, city: { ...s.city, ...addLife(s.city, Date.now()) } }));
-        }}
+        onRemoveAds={saved.cityPace.seen && !hasNoAds(saved) && currentSponsor() && priceOf('remove_ads')
+          ? () => setScreen({ name: 'shop', styles: true }) : undefined}
         onBuyLives={() => {
           if (saved.coins < LIFE_PRICE) return;
           sfx.power();
@@ -905,7 +886,7 @@ export function App() {
         onClaimEvent={claimEvent}
         onSpin={onSpin}
         club={saved.clubUntil > Date.now()}
-        onEarnBonusSpin={() => (saved.clubUntil > Date.now() ? Promise.resolve(true) : showRewarded('bonus-spin'))}
+        onEarnBonusSpin={() => Promise.resolve(saved.clubUntil > Date.now())}
         tabs={tabs}
       />
     );
@@ -914,6 +895,7 @@ export function App() {
   if (screen.name === 'shop') {
     return (
       <Shop
+        showStyles={screen.styles}
         saved={saved}
         onBuyUnlimited={buyUnlimited}
         onBuy={(t) => {
@@ -924,18 +906,19 @@ export function App() {
         }}
         onEquip={(t) => update({ theme: t.id })}
         onBuyStyle={(t) => {
+          if (!TOWER_STYLES.includes(t)) return;
           if (saved.coins < t.price || saved.owned.includes(t.id)) return;
           track('shop_buy', { item: t.id, coins: t.price });
           sfx.chest('epic');
           setSaved((s) => ({ ...s, coins: s.coins - t.price, owned: [...s.owned, t.id], towerStyle: t.id }));
         }}
-        onEquipStyle={(t) => update({ towerStyle: t.id })}
+        onEquipStyle={(t) => { if (ownsStyle(saved.owned, t)) update({ towerStyle: t.id }); }}
         onRestore={() => restoreInto(setSaved)}
         onPurchase={async (p) => {
-          if (p.id === 'coin_jar' && saved.jar < JAR.min) return false;
+          if (saved.owned.includes(p.style) || (p.id === 'remove_ads' && (hasNoAds(saved) || !currentSponsor()))) return false;
           if (!(await buy(p.id))) return false;
           sfx.chest('jackpot');
-          setSaved((s) => grantProduct(s, p));
+          setSaved((s) => grant(s, [p.id]));
           return true;
         }}
         onBuySet={(offer) => {

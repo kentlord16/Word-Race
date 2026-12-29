@@ -7,7 +7,10 @@ import { CHART_WIDTH, GOLD, MINT, paintRaceChart } from './paintRaceChart';
 import { clockText, raceChart, raceFrame, splitGap, type RaceChart, type RaceField } from './raceChart';
 import type { RaceOpponent } from './racePace';
 
+import { drawFrame } from './frames';
+
 interface Palette {
+  id?: string;
   bricks: string[];
   lips: string[];
 }
@@ -370,7 +373,7 @@ export async function shareCard(
   } = {},
 ): Promise<Blob | null> {
   const pair = matchingDailies(result, opts.dailyPair) ? opts.dailyPair : undefined;
-  const palette = pair?.towerStyle ?? opts.palette ?? { bricks: DEFAULT_BRICKS, lips: DEFAULT_LIPS };
+  const palette: Palette = pair?.towerStyle ?? opts.palette ?? { bricks: DEFAULT_BRICKS, lips: DEFAULT_LIPS };
   try {
     await document.fonts?.load(`700 64px ${FONT}`);
   } catch {
@@ -420,6 +423,7 @@ export async function shareCard(
 
   if (pair && race) {
     drawRecap(ctx, pair, palette, { flag, tree, brix }, race, { car, checkered, bolt, watch, flame }, opts.name?.trim(), pair.streak ?? opts.streak);
+    drawFrame(ctx, W, H, palette.id);
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   }
 
@@ -487,5 +491,6 @@ export async function shareCard(
     : 'Same words. Can you climb higher?';
   text(ctx, ask, W / 2, 1285, 38, 'rgba(255,255,255,0.75)', 500);
 
+  drawFrame(ctx, W, H, palette.id);
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
 }

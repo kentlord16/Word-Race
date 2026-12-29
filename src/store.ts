@@ -1,3 +1,4 @@
+import { readPace, type CityPace } from './cityBreaks';
 import { type CitySave, readCitySave } from './citySave';
 import { type RescueReviews, loadReviews } from './rescueReview';
 import { rescueQueue } from './rescue';
@@ -107,10 +108,11 @@ export interface Saved {
   noAds: boolean;
   /** Tower Club subscription: active until this time (ms); 0 = not a member. */
   clubUntil: number;
-  /** Day a bonus spin (from watching an ad, or the club) was last used. */
+  /** Day the legacy Club bonus spin was last used. */
   bonusSpinDay: number;
   /** When the last between-game ad was shown (ms). */
   lastInterstitial: number;
+  cityPace: CityPace;
   /** Reminder notifications in the native app. */
   reminders: boolean;
   /** Store-review prompts: how many have been asked, and when the last was (ms). */
@@ -121,7 +123,7 @@ export interface Saved {
   /** The game's own "remind me?" card: times shown, and the day it last was. */
   reminderAsks: number;
   reminderAskDay: number;
-  /** Coins in the coin jar (not spendable until it's broken open; see JAR in monetize.ts). */
+  /** Legacy jar retained for old saves. No new deposits. */
   jar: number;
   /** The word book: every word solved, with the day it was first solved (see book.ts). */
   book: Book;
@@ -227,6 +229,7 @@ const DEFAULTS: Saved = {
   clubUntil: 0,
   bonusSpinDay: 0,
   lastInterstitial: 0,
+  cityPace: readPace(),
   reminders: true,
   reviewAsks: 0,
   reviewAskedAt: 0,
@@ -253,6 +256,10 @@ export function load(): Saved {
     return {
       ...DEFAULTS,
       ...raw,
+      cityPace: readPace(raw.cityPace),
+      owned: Array.isArray(raw.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string') : DEFAULTS.owned,
+      noAds: raw.noAds === true,
+      starterPack: raw.starterPack === true,
       best,
       games: raw.games ?? raw.races ?? 0,
       solved: raw.solved ?? raw.words ?? 0,
@@ -305,7 +312,7 @@ export function save(saved: Saved) {
     const data = {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, music: saved.music, city: saved.city },
-      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
+      ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, cityPace: saved.cityPace, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
       rescue: saved.rescue,
       cityHeld: saved.cityHeld,
       rescueReviews: saved.rescueReviews,

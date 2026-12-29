@@ -6,7 +6,7 @@ import { useFocusTrap } from '../useFocusTrap';
 import { type Saved } from '../store';
 import { EventTrack, NextTowerIn, Missions } from './shared';
 import { type EventState } from '../events';
-import { Icon, PlayMark, Check } from '../Icon';
+import { Icon, Check } from '../Icon';
 import { CoinCount } from '../CoinCount';
 import { ART } from '../art';
 import { flyCoins } from '../fx';
@@ -214,9 +214,7 @@ export interface RewardsProps {
   onClaimRally: () => void;
   onEquipRally?: (id: string) => void;
   onSpin: (coins: number, xp: number, bonus?: boolean) => void;
-  /** Tower Club members get the bonus spin without an ad. */
   club: boolean;
-  /** Earn the bonus spin (watch an ad, or free for the club); resolves true when earned. */
   onEarnBonusSpin: () => Promise<boolean>;
   tabs: ReactNode;
 }
@@ -228,7 +226,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
   const [wheelOpen, setWheelOpen] = useState(false);
   const [bonusWheel, setBonusWheel] = useState(false);
   const spun = saved.lastSpin === today;
-  const bonusLeft = spun && saved.bonusSpinDay !== today;
+  const bonusLeft = club && spun && saved.bonusSpinDay !== today;
   return (
     <main className="screen badges-screen rewards-screen">
       <header className="badges-head">
@@ -263,7 +261,7 @@ export function Rewards({ saved, today, missions, onClaim, event, onClaimEvent, 
                 if (await onEarnBonusSpin()) setBonusWheel(true);
               }}
             >
-              <PlayMark /> <b>Bonus spin</b> <small>{club ? 'Tower Club perk · once a day' : 'Watch a short ad · once a day'}</small>
+              <b>Bonus spin</b> <small>Tower Club perk · once a day</small>
             </button>
           )}
         </>

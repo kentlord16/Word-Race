@@ -1,11 +1,10 @@
 import type { CitySave } from '../citySave';
 import { Icon } from '../Icon';
-import type { Arm } from '../experiments';
 import type { CSSProperties } from 'react';
 import './firstClimb.css';
 
 interface WelcomeProps {
-  game: Arm<'first_game'>;
+  game: 'daily' | 'city';
   held?: CitySave | null;
   onPlay: () => void;
   onMore: () => void;

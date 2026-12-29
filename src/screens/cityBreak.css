@@ -1,0 +1,30 @@
+.city-no-ads {
+  align-self: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: .95rem;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.city-celebration {
+  text-align: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 90svh;
+  overflow-wrap: anywhere;
+}
+.city-celebration section p { font-size: 2.6rem; margin: .25rem 0; }
+.city-celebration aside {
+  display: grid;
+  justify-items: center;
+  gap: .7rem;
+  padding: 1rem;
+  background: #201945;
+  color: white;
+  border-radius: 1.5rem;
+  width: min(100%, 24rem);
+  margin: 0 auto;
+}
+.city-celebration aside small { text-transform: uppercase; letter-spacing: .12em; }
+.city-celebration a { color: #d9dcff; padding: .75rem; }
+.city-celebration button { min-height: 48px; min-width: 10rem; }
