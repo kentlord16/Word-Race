@@ -33,6 +33,36 @@ describe('reminders', () => {
     expect(hot.body).toContain('Level 3 is ready, and your 2-level hot streak');
   });
 
+  it('warns only when skipping tonight really would lose the streak', () => {
+    const now = new Date(2026, 11, 12, 12).getTime();
+    const day = dailyNumber(new Date(now));
+    const win = { floors: 7, top: true, powers: 0 };
+    const s = { ...base(), history: { [day - 1]: win } };
+    const ids = (shields: number) => planReminders({ ...s, shields }, now).map(r => r.id);
+    expect(ids(2)).toEqual([1]);
+    expect(ids(1)).toEqual([1]);
+    expect(ids(0)).toEqual([1, 2]);
+    const done = { ...s, history: { ...s.history, [day]: win }, dailyTower: {
+      day, boards: [], guesses: [], powers: [], boost: { revealed: [], swept: [], extra: false }, done: true,
+    } };
+    expect(planReminders(done, now).map(r => r.id)).toEqual([1]);
+    expect(planReminders(done, now)[0].title).toContain('3-day streak prize');
+    expect(planReminders(s, new Date(2026, 11, 12, 21).getTime()).map(r => r.id)).toEqual([1]);
+  });
+
+  it('does not promise a prize tomorrow that depends on playing tonight', () => {
+    const now = new Date(2026, 11, 12, 20).getTime();
+    const day = dailyNumber(new Date(now));
+    const history = Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [day - i, { floors: 7, top: true, powers: 0 }]));
+    const [daily, risk] = planReminders({ ...base(), history, shields: 0 }, now);
+    expect(new Date(daily.at).getDate()).toBe(13);
+    expect(daily.title + daily.body).not.toContain('streak');
+    expect(risk.body).toContain('7-day prize');
+    const protectedPlan = planReminders({ ...base(), history, shields: 1 }, now);
+    expect(protectedPlan).toHaveLength(1);
+    expect(protectedPlan[0].title).toContain('7-day streak prize');
+  });
+
   it('mention a streak prize one climb away', () => {
     const noon = new Date(2026, 11, 12, 12, 0).getTime();
     const day = dailyNumber(new Date(noon));

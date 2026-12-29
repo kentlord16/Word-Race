@@ -1,7 +1,7 @@
 import { GEM_GOAL, gemProgress, gemSolve } from './gems';
 import type { RallyState } from './rally';
 import { PlayScenery } from './PlayScenery';
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { guessProblem, loadLength } from './dictionary';
 import './play-polish.css';
@@ -1205,7 +1205,8 @@ export function Play(props: Props) {
                 <span>Type a {answer.length}-letter word and press <span className="coach-go">GO</span>.</span>
               </>
             ) : (
-              <ClueExamples guess={guesses[guesses.length - 1]} answer={answer} />
+              <ClueExamples guess={guesses[guesses.length - 1]} answer={answer}
+                opening={guesses.length === 1 && !props.headStart && !powers.length} />
             )}
           </span>
           {example && !draft && (
@@ -1379,8 +1380,8 @@ export function Play(props: Props) {
   );
 }
 
-function ClueExamples({ guess, answer }: { guess: string; answer: string }) {
-  const clues = guessGuide(guess, scoreGuess(guess, answer));
+function ClueExamples({ guess, answer, opening }: { guess: string; answer: string; opening: boolean }) {
+  const clues = useMemo(() => guessGuide(guess, scoreGuess(guess, answer), opening), [guess, answer, opening]);
   return (
     <>
       {clues.map(({ letters, mark, hint }) => (

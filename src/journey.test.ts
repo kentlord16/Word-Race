@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dailyGoal, firstClimb, showGoals, nextGoal, highlight } from './journey';
+import { dailyGoal, firstClimb, goalHeadline, showGoals, nextGoal, highlight } from './journey';
 import { load } from './store';
 import { NO_BOOST, type Result } from './game';
 
@@ -22,6 +22,14 @@ it('offers one achievable extra floor only on fresh replays', () => {
   expect(nextGoal(daily,true)).toBeUndefined();
   for(const extra of [{boards:[]},{boards},{endless:true},{level:4},{past:12},{gaveUp:true},{kind:'race' as const}])
     expect(nextGoal({...daily,...extra},false)).toBeUndefined();
+});
+it('leads with a personal win only on a partial climb that earned it', () => {
+  expect(goalHeadline(daily, 4)).toBe('You reached your goal!');
+  expect(goalHeadline({ ...daily, daily: undefined }, 3)).toBe('You beat your goal!');
+  expect(goalHeadline(daily, 5)).toBeNull();
+  expect(goalHeadline(daily)).toBeNull();
+  for (const extra of [{ boards }, { gaveUp: true }, { endless: true }, { level: 2 }, { past: 2 }, { kind: 'race' as const }])
+    expect(goalHeadline({ ...daily, ...extra }, 4)).toBeNull();
 });
 it('celebrates an actual achievement rather than a failed word', () => {
   expect(highlight(daily,4)).toContain('Goal reached');

@@ -21,6 +21,14 @@ export function nextGoal(result: Result, held: boolean) {
   return solved > 0 && solved < goalOf(result) && solved < DAILY_FLOORS ? solved + 1 : undefined;
 }
 
+/** A genuine personal win can end below the top. Keep full wins and quits distinct. */
+export function goalHeadline(result: Result, target?: number) {
+  if (!target || !nextGoal(result, false)) return null;
+  const { solved } = scoreOf(result);
+  if (solved < target) return null;
+  return solved === target ? 'You reached your goal!' : 'You beat your goal!';
+}
+
 /** A small step up from yesterday, calculated locally. A skipped or protected day adds no target. */
 export function dailyGoal(previous?: DayResult) {
   if (!previous || previous.top || previous.shielded) return undefined;

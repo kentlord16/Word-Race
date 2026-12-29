@@ -70,6 +70,23 @@
 .rescue-answer.retry span { background: #953275; }
 .rescue-answer.rescued span { background: var(--mint); color: var(--ink); box-shadow: 0 3px 0 var(--mint-lip); }
 .rescue-status { font-size: .87rem; margin: .62rem 0; font-weight: 500; color: #fff1ba; }
+.rescue-return { display: block; margin-top: .16rem; color: white; text-wrap: balance; }
+.review-shortcut, .review-caught-up {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 2.8rem;
+  padding: .35rem .95rem;
+  font-size: .96rem;
+  font-weight: 550;
+  color: white;
+  border-radius: 2rem;
+  background: #27176e99;
+}
+.review-shortcut { box-shadow: inset 0 0 0 1px #b7e8ff77; }
+.review-shortcut:active { background: #281570; }
+.review-shortcut .play-mark { width: .78rem; height: .78rem; fill: var(--sun); }
 
 .rescue-rack {
   display: flex;

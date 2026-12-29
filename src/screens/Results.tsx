@@ -1,6 +1,6 @@
 import { Friends } from './Friends';
 import { type CSSProperties, type KeyboardEvent as KeyEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { highlight, showGoals } from '../journey';
+import { goalHeadline, highlight, showGoals } from '../journey';
 import { preloadMeanings, useMeaning } from '../meanings';
 import {
   type Board,
@@ -129,7 +129,8 @@ export function Done(props: DoneProps) {
   const versus = challenge ? compareScores(score, challenge) : 0;
   const rival = challenge?.name || 'your friend';
   const celebrate = versus >= 0 && (top || (endless && newBest));
-  const moment = highlight(result, props.personalGoal);
+  const achievement = !challenge && goalHeadline(result, props.personalGoal);
+  const moment = highlight(result, achievement ? undefined : props.personalGoal);
   const newDay = !!result.daily && result.daily < props.today;
   const headline = challenge
     ? versus > 0
@@ -156,9 +157,7 @@ export function Done(props: DoneProps) {
           : 'You reached the top!'
         : result.gaveUp
           ? `You stopped at floor ${score.solved + 1}`
-          : soClose
-            ? 'So close! Fell on the top floor'
-            : 'The tower fell'
+          : achievement || (soClose ? 'So close! Fell on the top floor' : 'The tower fell')
       : score.solved === 0
         ? 'Tough one'
         : newBest
@@ -307,7 +306,7 @@ export function Done(props: DoneProps) {
                   : props.lostStreak > 0
                     ? `Your ${props.lostStreak}-day streak ends here. A new tower goes up tomorrow.`
                     : score.solved > 0
-                      ? `Tomorrow’s goal · clear floor ${score.solved + 1}`
+                      ? props.aim ? 'Your Daily score is saved.' : `Tomorrow’s goal · clear floor ${score.solved + 1}`
                       : 'Tomorrow brings a fresh set of words.'}
             </p>
           )}
@@ -372,7 +371,10 @@ export function Done(props: DoneProps) {
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
         {props.aim ? (
-          <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
+          <p className="next-attempt">
+            <Icon name="flag" /> Start at floor 1 · Aim for {props.aim}
+            {dailyTower && !newDay && (props.lostStreak > 0 || props.shielded) ? ' · Daily score stays' : ''}
+          </p>
         ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
         <button className="btn primary play-next" onClick={onAgain}>
           {againLabel}

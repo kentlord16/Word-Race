@@ -812,7 +812,7 @@ export function App() {
           shielded={!!result.daily && result.kind === 'tower' && !!saved.history[result.daily]?.shielded}
           // A retry spends a life right away; Next level goes to the map first, so its sheet shows the cost.
           againLives={result.level && scoreOf(result).solved < goalOf(result) ? (unlimitedLives(saved.city, Date.now()) ? '∞' : 1) : undefined}
-          againLabel={aim ? `Clear floor ${aim}` : replayLabel(result, saved.anytimeTower, morePast, againMinutes)}
+          againLabel={aim ? 'Try a fresh tower' : replayLabel(result, saved.anytimeTower, morePast, againMinutes)}
           onAgain={() =>
             betweenGames(result, () =>
               finalLevel ? startClimb() : result.level

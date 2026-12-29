@@ -2,7 +2,7 @@ import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent 
 import { Icon, PlayMark } from '../Icon';
 import { preloadMeanings, useMeaning } from '../meanings';
 import { RESCUE_ROUND, rescueMove, scramble, spelling, type RescueMove, type RescuePlay } from '../rescue';
-import { RECALL_GOAL, type RescueReviews } from '../rescueReview';
+import { RECALL_GOAL, reviewProgress, type RescueReviews } from '../rescueReview';
 import { sfx } from '../sound';
 import './rescue.css';
 
@@ -37,7 +37,7 @@ export function Rescue({ rescue, onRescued, onPlaying }: RescueProps & { onPlayi
     <button className="rescue rescue-launch" ref={launcher} onFocus={preloadMeanings} onPointerEnter={preloadMeanings}
       onClick={() => { setIndex(0); setRound(rescue.slice(0, count)); onPlaying?.(true); }}>
       <Icon name="quill" size="2.35rem" />
-      <span><b>Word Rescue</b><small>{count} {count === 1 ? 'word' : 'words'} to unscramble</small></span>
+      <span><b>Word Rescue</b><small>Unscramble {count} {count === 1 ? 'word' : 'words'} for free</small></span>
       <span className="rescue-go"><PlayMark /></span>
     </button>
   );
@@ -114,7 +114,10 @@ function Puzzle({ word, position, total, onRescued, onNext, onClose }: PuzzlePro
       </div>
       <p className="rescue-status" role="status" aria-atomic="true">
         {guess && <span className="sr-only">{solved ? word : guess.toUpperCase().split('').join(' ')}. </span>}
-        {solved ? 'Word rescued!' : full ? 'Try a different order' : 'Tap or type the letters'}
+        {solved ? <>
+          <strong>Word rescued!</strong>
+          <span className="rescue-return">Review tomorrow in Profile → Word Book.</span>
+        </> : full ? 'Try a different order' : 'Tap or type the letters'}
       </p>
       {solved ? (
         <button className="rescue-next" ref={next} onClick={last ? onClose : onNext}>
@@ -171,6 +174,35 @@ function Clue({ word, id, revealed }: { word: string; id: string; revealed: bool
 export interface ReviewProps {
   reviews: RescueReviews;
   onReview: (word: string, remembered: boolean) => void;
+}
+
+/** After the Daily, let returning players recall due words without leaving Home.
+ * Snapshot the round so recording the last answer doesn't hide its feedback. */
+export function HomeReview({ rescue, reviews, onReview, today }: ReviewProps & {
+  rescue: string[]; today: number;
+}) {
+  const [round, setRound] = useState<string[] | null>(null);
+  const [returned, setReturned] = useState(false);
+  const launch = useRef<HTMLButtonElement>(null);
+  const done = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!round && returned) (launch.current ?? done.current)?.focus({ preventScroll: true });
+  }, [round, returned]);
+
+  if (round) return (
+    <ReviewRound round={round} today={today} reviews={reviews} onReview={onReview}
+      onClose={() => { setReturned(true); setRound(null); }} />
+  );
+  const words = reviewProgress(reviews, rescue, today).ready.slice(0, RESCUE_ROUND);
+  if (!words.length) return returned
+    ? <p className="review-caught-up" tabIndex={-1} ref={done}><Icon name="books" /> All caught up for today!</p>
+    : null;
+  return (
+    <button className="review-shortcut" ref={launch} onFocus={preloadMeanings} onPointerEnter={preloadMeanings}
+      onClick={() => setRound(words)}>
+      <Icon name="books" /> Review {words.length} rescued {words.length === 1 ? 'word' : 'words'} <PlayMark />
+    </button>
+  );
 }
 
 /** The caller freezes up to three due words, so the queue may advance on

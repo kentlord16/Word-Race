@@ -1,4 +1,6 @@
 import { Friends } from './Friends';
+import { HomeReview } from './Rescue';
+import { reviewWord } from '../rescueReview';
 import { linkError, saveFriend } from '../friends';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { dailyGoal, firstClimb, showGoals } from '../journey';
@@ -381,6 +383,12 @@ export function Home(props: HomeProps) {
               streakSave={props.streakSave}
               past={{ left: pastToClimb(today, saved.history, saved.past).length, free: pastCost(saved.pastFree, today) === 0, resume: saved.pastTower?.day, onOpen: props.onPast }}
             />
+            {tower?.done && (
+              <HomeReview key={today} today={today} rescue={saved.rescue} reviews={saved.rescueReviews}
+                onReview={(word, remembered) => update({
+                  rescueReviews: reviewWord(saved.rescueReviews, word, remembered, today),
+                })} />
+            )}
           </div>
           <div className="more-lane">
             {!cityFirst && cityCard}
