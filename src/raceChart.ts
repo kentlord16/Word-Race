@@ -12,6 +12,11 @@ export function clockText(ms: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
+/** A countdown should still read 0:01 with a fraction of a second to play. */
+export function countdownText(ms: number) {
+  return clockText(Math.ceil(Math.max(0, ms) / 1000) * 1000);
+}
+
 /** Keep shared cards anonymous by default. A challenge can contain another player's nickname. */
 const PUBLIC_NAMES = { friend: 'Friend', player: 'Rival', best: 'Prior best', pace: 'Pace car' };
 
@@ -71,12 +76,13 @@ export function raceSummary(result: Result, opponent?: RaceOpponent, field?: Rac
   ].filter(Boolean).join(' · ');
 }
 
-/** Compare the same milestone on both clocks, even in a race with different totals. */
+/** Show the current lead. Compare split times only when both scores match. */
 export function splitGap(chart: RaceChart, elapsed = chart.duration) {
   const { splits, other } = chart;
-  if (!splits?.length || !other?.length) return '';
+  if (!splits || !other) return '';
   const { you, rival } = raceFrame(chart, elapsed);
-  const n = Math.min(you, rival);
+  if (you !== rival) return unit('race', Math.abs(you - rival)) + (you > rival ? ' ahead' : ' behind');
+  const n = you;
   if (!n) return '';
   const delta = splits[n - 1] - other[n - 1];
   const amount = Math.abs(delta) < 100 ? '<0.1' : (Math.abs(delta) / 1000).toFixed(1);

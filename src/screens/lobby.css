@@ -258,3 +258,47 @@
 }
 
 .first-sky .first-tower { filter: drop-shadow(0 .58rem .4rem #14064461); }
+
+/* Leave the sound button its own space even on a short phone. */
+.home .home-top { max-width: 100%; flex-wrap: nowrap; min-height: 2.75rem; }
+.home-top .coin-pill, .home-top .level-pill i { flex: none; }
+.home-top .level-pill { min-width: 0; min-height: 2.45rem; }
+.home-top .level-pill span:not(.sr-only) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .home .home-top { gap: .31rem; }
+  .home-top .level-pill { gap: .25rem; padding-right: .44rem; }
+}
+
+/* Keep both race lengths and the corresponding start action together. */
+.lobby .quick-race {
+  grid-template-columns: minmax(0, 1.6fr) minmax(6.35rem, 1fr);
+  gap: .48rem .62rem;
+}
+.lobby .quick-race h2 { grid-column: 1 / -1; }
+.lobby .quick-race .modes { gap: .42rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lobby .quick-race .mode { justify-content: center; padding: .38rem .1rem; min-height: 54px; }
+.lobby .quick-race .mode strong { font-size: 1.09rem; line-height: 1.12; }
+.lobby .quick-race .mode small { font-size: .79rem; line-height: 1.15; }
+.lobby .quick-race .btn.big { padding: .44rem .12rem; gap: .3em; font-size: clamp(.99rem, 4.35vw, 1.18rem); }
+.lobby .quick-race .btn.big span { white-space: nowrap; }
+.home.lobby .quick-race .mode.on {
+  background: #bcfbeb;
+  color: #102652;
+  box-shadow: inset 0 0 0 2px #4bf1bf, 0 .18rem 0 #359c93;
+}
+
+@media (max-width: 52rem) and (max-height: 900px) {
+  .home.lobby:has(.quick-race), .home.lobby:has(.quick-race) :is(.game-lanes,.daily-lane) { gap: .64rem; }
+  .home.lobby .race-hub:has(.race-road) { gap: .5rem; padding: .84rem .94rem; }
+  .home.lobby .race-hub .race-road { height: clamp(4.15rem, 10.6dvh, 5.6rem); }
+  .home.lobby .race-road .road-car { width: min(51%, 19.5dvh, 10rem); left: 8%; }
+  .home.lobby .race-road .road-flag { width: min(21%, 8.4dvh, 4.2rem); }
+  .home.lobby .race-hub:has(.race-road) > p { font-size: .95rem; }
+  .home.lobby .launch-duel { padding-block: .53rem; min-height: 56px; }
+  .home.lobby .quick-race { margin-top: 0; }
+  .home.lobby .launch-duel small { text-wrap: balance; }
+}

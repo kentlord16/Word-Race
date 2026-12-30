@@ -190,11 +190,15 @@ export function App() {
 
   useEffect(() => {
     save(saved);
+  }, [saved]);
+
+  // Drafts save on each keystroke. Reconfigure audio only when settings change.
+  useEffect(() => {
     document.documentElement.dataset.theme = saved.theme;
     setSoundEnabled(saved.sound);
     setMusicEnabled(saved.sound && saved.music);
     setHapticsEnabled(saved.haptics);
-  }, [saved]);
+  }, [saved.theme, saved.sound, saved.music, saved.haptics]);
 
   // A new day while the app is open: re-render at midnight (and on coming back
   // to the app) so the dailies, missions and spin roll over.
@@ -965,7 +969,7 @@ export function App() {
         onRank={onRank}
         saved={saved}
         onBadges={() => setScreen({ name: 'badges' })}
-        onCity={() => setScreen({ name: 'city' })}
+        onCity={() => saved.cityHeld ? startLevel(saved.cityHeld.level) : setScreen({ name: 'city' })}
         onFirstLevel={() => startLevel(1)}
         onRewards={() => setScreen({ name: 'rewards' })}
         onShop={() => setScreen({ name: 'shop' })}

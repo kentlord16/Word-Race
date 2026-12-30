@@ -121,6 +121,14 @@ async function dailyStarts(browser) {
   await page.reload();
   await button(page, 'Resume daily race').tap();
   await page.getByRole('dialog').waitFor();
+  await button(page, 'End race & see results').tap();
+  await button(page, 'End daily race').waitFor();
+  assert.equal((await read(page)).dailyRace, null);
+  await button(page, 'Keep playing').tap();
+  await page.getByLabel('Typing: CH', { exact: true }).waitFor();
+  await button(page, 'Pause').tap();
+  await button(page, 'Save & leave').tap();
+  await button(page, 'Resume daily race').waitFor();
   const starts = await events(page, 'game_start');
   assert.deepEqual(starts.map(e => [e.kind, e.daily, !!e.resumed]), [
     ['tower', true, false], ['tower', true, true],

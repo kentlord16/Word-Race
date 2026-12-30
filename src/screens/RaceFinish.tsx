@@ -27,6 +27,11 @@ export function RaceFinish({ result, opponent, field, playerLabel, chartLabel }:
   const frame = useMemo(() => raceFrame(chart, cursor), [chart, cursor]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const gap = splitGap(chart, cursor);
+  // The graph spans the full event even when the player left before the finish.
+  const stopped = result.endedEarly && cursor === duration
+    ? chart.stop ? 'Stopped at ' + clockText(chart.stop) : 'Ended early'
+    : '';
+  const caption = stopped || (chart.splits && chart.other && canWatch ? gap || 'Waiting for the first solve' : '');
   const label = rival.label || chart.publicName;
   const goal = chart.other === undefined;
   const watching = start !== null;
@@ -86,13 +91,18 @@ export function RaceFinish({ result, opponent, field, playerLabel, chartLabel }:
           {fastest && <span><Icon name="stopwatch" />Fastest {fastest}</span>}
           {canWatch && (
             <button type="button" aria-label={watching ? 'Pause race replay' : 'Watch race replay'}
-              onClick={() => play(watching ? null : cursor === duration ? 0 : cursor)}>
+              onClick={() => {
+                if (watching) return play(null);
+                const from = cursor === duration ? 0 : cursor;
+                seek(from);
+                play(from);
+              }}>
               {watching ? <i /> : <PlayMark />}{watching ? 'Pause' : 'Watch'}
             </button>
           )}
         </div>
       )}
-      {!playerLabel && chart.splits?.length && chart.other?.length ? <p className="rf-gap">{gap || 'Waiting for both first solves'}</p> : null}
+      {!playerLabel && caption && <p className="rf-gap">{caption}</p>}
       {rank && <p className="rf-rank"><Icon name="flag-checkered" />{rank}</p>}
     </section>
   );

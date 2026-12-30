@@ -1,12 +1,13 @@
 import { Friends } from './Friends';
 import { type ReactNode, useState } from 'react';
-import { type Challenge, type Result, type Minutes, MODES, dailySeed, scoreOf, unit, decodeChallenge } from '../game';
+import { type Challenge, type Result, type Minutes, DAILY_RACE_MINUTES, MODES, dailySeed, scoreOf, unit, decodeChallenge } from '../game';
 import { type Saved, bestKey } from '../store';
 import { type RaceOpponent, racePace } from '../racePace';
 import { type Standing, AlreadyPosted, competitionEnabled, matchRace, postDaily, eligibleSprint } from '../competition';
 import { Icon } from '../Icon';
 import type { DailyPair } from '../sharing';
 import { ShareSheet } from './ShareSheet';
+import { countdownText } from '../raceChart';
 import { RaceFinish } from './RaceFinish';
 import { NextTowerIn } from './shared';
 import './competition.css';
@@ -67,7 +68,7 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
   const result = race?.result;
   const opponent = race?.opponent?.source === 'friend' ? race.opponent : standing?.opponent ?? race?.opponent;
   const held = saved.dailyRaceHeld?.day === today ? saved.dailyRaceHeld : null;
-  const pace = racePace(3, dailySeed('race', today));
+  const pace = racePace(DAILY_RACE_MINUTES, dailySeed('race', today));
   const { minutes } = saved;
   return (
     <div className="game-lanes">
@@ -88,7 +89,7 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
               </div>
               <p>Solve five-letter words. Stuck? Skip.</p>
               <button className="btn primary big" onClick={onDaily}>{held ? 'Resume daily race' : 'Start daily race'}</button>
-              <small>{held ? unit('race', scoreOf(held).solved) + ' solved · ' + Math.ceil((180000 - (held.elapsedMs ?? 0)) / 1000) + 's left' : 'One run · Pace car aims for ' + unit('race', pace.solved)}</small>
+              <small>{held ? unit('race', scoreOf(held).solved) + ' solved · ' + countdownText(DAILY_RACE_MINUTES * 60_000 - (held.elapsedMs ?? 0)) + ' left' : 'One run · Pace car aims for ' + unit('race', pace.solved)}</small>
             </>
           ) : (
             <>
@@ -127,7 +128,9 @@ export function RaceHub({ invite, children, dailyPair, onDuel, saved, today, onD
               );
             })}
           </div>
-          <button className="btn secondary big" onClick={() => onStart(minutes)}>Start {minutes}-min race</button>
+          <button className="btn secondary big" onClick={() => onStart(minutes)} aria-label={'Start ' + minutes + '-min race'}>
+            Start <span>{minutes} min</span>
+          </button>
         </section>
         {invite}
         {competitionEnabled && <QuickMatch result={saved.lastSprint} onStart={c => onStart(3, c)} />}

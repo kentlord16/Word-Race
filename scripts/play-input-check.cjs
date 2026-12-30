@@ -23,7 +23,7 @@ async function fresh(browser, width) {
   await page.addInitScript(() => {
     if (localStorage.getItem('word-race')) return;
     localStorage.setItem('word-tower-arm:first_game', 'city');
-    localStorage.setItem('word-race', JSON.stringify({ sound: false }));
+    localStorage.setItem('word-race', JSON.stringify({ sound: false, coins: 200 }));
   });
   await page.goto(url.href);
   await page.locator('.first-invite').waitFor();
@@ -176,6 +176,11 @@ async function fall(browser, width, giveUp) {
       await guess(page, word);
     }
   }
+  if (!giveUp && width !== 320) {
+    // During a real collapse the decision is neither visible nor tappable.
+    assert.equal(await page.locator('.continue-offer').count(), 0);
+    await page.clock.runFor(1600);
+  }
   await page.locator('.reveal.fell').waitFor();
   assert.equal(await page.locator('.advance-board').count(), 0);
   await page.reload();
@@ -185,6 +190,9 @@ async function fall(browser, width, giveUp) {
     await page.keyboard.type('xyz');
     assert.equal(await page.locator('[aria-label^="Typing:"]').count(), 0);
     await page.keyboard.press('Enter');
+    // A stray GO after the last guess must never finish or buy a continue.
+    assert.equal(await page.locator('.continue-offer').count(), 1);
+    await button(page, 'See results').tap();
   }
   await page.locator('main.done').waitFor();
   const saved = await read(page);
@@ -200,7 +208,8 @@ async function main() {
     for (const width of [320, 390]) {
       await tower(browser, width);
       await race(browser, width);
-      await fall(browser, width, width === 390);
+      await fall(browser, width, false);
+      if (width === 390) await fall(browser, width, true);
       console.log(width, 'touch seams, fast advance, interrupted win, fall and race cutoff passed.');
     }
   } finally {

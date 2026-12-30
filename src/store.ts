@@ -14,6 +14,7 @@ import type { Result, Challenge } from './game';
 import type { Board, Boost, DayResult, Kind, Minutes, PowerUp, Score } from './game';
 
 export interface DailyTower {
+  draft?: string;
   challenge?: Challenge;
   /** Answer lists the climb was saved with (see WORDS_VERSION). */
   words?: string;
@@ -47,7 +48,7 @@ export interface Saved {
   rally: RallyState | null;
   /** The unfinished daily sprint resumes on its original board and clock. */
   dailyRaceHeld: (Omit<DailyTower, 'done'> & {
-    elapsedMs?: number; boardStartedMs?: number; draft?: string; bought?: PowerUp[]; hardBoard?: boolean;
+    elapsedMs?: number; boardStartedMs?: number; bought?: PowerUp[]; hardBoard?: boolean;
   }) | null;
   /** Today's daily tower, saved after every move. */
   dailyTower: DailyTower | null;

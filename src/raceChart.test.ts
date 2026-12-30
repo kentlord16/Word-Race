@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Result } from './game';
-import { raceChart, raceFrame, raceSummary, splitGap } from './raceChart';
+import { countdownText, raceChart, raceFrame, raceSummary, splitGap } from './raceChart';
 import { type RaceOpponent, racePace } from './racePace';
 
 const race: Result = {
@@ -67,13 +67,27 @@ describe('Race chart and share picture', () => {
 });
 
 describe('split comparison', () => {
-  it('compares only solves reached on both clocks, including a change of leader', () => {
+  it('shows the same remaining time before and after resuming', () => {
+    expect(countdownText(60001)).toBe('1:01');
+    expect(countdownText(12000)).toBe('0:12');
+    expect(countdownText(1)).toBe('0:01');
+    expect(countdownText(-1)).toBe('0:00');
+  });
+
+  it('keeps a zero score distinct from missing time data', () => {
+    expect(splitGap(raceChart({ ...race, boards: [] }, friend))).toBe('3 words behind');
+    expect(splitGap(raceChart(race, { ...friend, solved: 0 }))).toBe('2 words ahead');
+    expect(splitGap(raceChart({ ...race, boards: [] }, { ...friend, solved: 0 }))).toBe('');
+  });
+
+  it('updates the lead immediately and compares times only at equal word counts', () => {
     const chart = raceChart(race, friend);
-    expect(splitGap(chart, 11000)).toBe('');
+    expect(splitGap(chart, 9000)).toBe('');
+    expect(splitGap(chart, 11000)).toBe('1 word behind');
     expect(splitGap(chart, 17000)).toBe('Solve 1 · 5.2s later');
-    expect(splitGap(chart, 41999)).toBe('Solve 1 · 5.2s later');
+    expect(splitGap(chart, 41999)).toBe('1 word ahead');
     expect(splitGap(chart, 42000)).toBe('Solve 2 · 10.0s earlier');
-    expect(splitGap(chart)).toBe('Solve 2 · 10.0s earlier');
+    expect(splitGap(chart)).toBe('1 word behind');
     expect(splitGap(raceChart(race, { ...friend, splits: undefined }))).toBe('');
   });
 });

@@ -350,7 +350,10 @@ button {
   box-shadow: 0 5px 0 var(--white-lip);
 }
 
-.challenge {
+.home .challenge {
+  background: linear-gradient(155deg, #482793f5, #24135bf5);
+  box-shadow: inset 0 0 0 1px #d7cfff59, 0 .32rem 0 #17064655;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -432,6 +435,34 @@ button {
 
 .challenge .btn.primary {
   margin-top: 0.5rem;
+}
+.home .challenge .btn.link, .home:has(.challenge) .how-toggle {
+  color: #fff;
+  background: #201051c9;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border-radius: 1.2rem;
+  text-decoration: none;
+}
+.home .challenge .vs-side { min-width: 0; }
+.home .challenge .vs-side small { white-space: normal; }
+@media (max-width: 360px) {
+  .home .challenge { padding: 1rem .72rem .72rem; }
+  .home .challenge .vs-side small { padding-inline: .42rem; }
+}
+.home .challenge .btn.primary, .wheel-card .btn.primary, .past-day .btn.primary,
+.play .pause-card .btn.primary,
+.play .continue-offer .btn.primary {
+  color: var(--ink);
+  background: var(--gold-face, linear-gradient(#fff5a1, #ffcf3e));
+  text-shadow: 0 1px 0 #fff6b8;
+  box-shadow: var(--gold-rim, 0 .25rem 0 #e29926);
+}
+.home .challenge .btn.primary:active, .wheel-card .btn.primary:active, .past-day .btn.primary:active,
+.play .pause-card .btn.primary:active,
+.play .continue-offer .btn.primary:active {
+  transform: translateY(.16rem);
+  box-shadow: 0 .08rem 0 #c37316;
 }
 
 .how {
@@ -795,21 +826,29 @@ button {
   text-align: center;
 }
 
-/* Keep the reveal clear of the keep-climbing offer at the bottom. */
-.reveal.has-offer {
-  padding-bottom: 8.8rem;
-  gap: 0.7rem;
+/* Let the answer and both choices share the space above the keyboard. */
+.play .reveal.has-offer {
+  padding: .7rem;
+  gap: .55rem;
+  overflow-y: auto;
+  justify-content: safe center;
+  text-align: center;
+  border-radius: 1.3rem;
+  background: linear-gradient(155deg, #532069ed, #28155efa);
+}
+.reveal.has-offer > * { flex-shrink: 0; }
+.play .reveal.has-offer .reveal-title { font-size: clamp(1.35rem, 4.2dvh, 2rem); }
+.play .reveal.has-offer .answer-tiles { --t: min(5.9dvh, 3.15rem, (min(100vw, 30rem) - 3rem) / (var(--len) * 1.12)); }
+@container (max-height: 22rem) {
+  .play .reveal.has-offer { padding: .32rem; gap: .22rem; }
+  .play .reveal.has-offer .reveal-label { font-size: .9rem; }
+  .play .reveal.has-offer .meaning { font-size: .83rem; }
+  .play .reveal.has-offer .continue-offer { gap: .26rem; }
+  .play .reveal.has-offer .btn { min-height: 44px; padding: .55rem .6rem; font-size: 1rem; }
 }
 
-@media (max-height: 700px) {
-  .reveal.has-offer {
-    gap: 0.45rem;
-  }
-
-  /* No room for the meaning above the offer: results show it anyway. */
-  .reveal.has-offer .meaning {
-    display: none;
-  }
+@container (max-height: 17rem) {
+  .play .reveal.has-offer .meaning { display: none; }
 }
 
 @keyframes toast-in {
@@ -2925,7 +2964,7 @@ button {
   background: linear-gradient(100deg, rgba(255, 216, 77, 0.3), rgba(255, 95, 162, 0.3));
   box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.6);
   text-align: left;
-  animation: spin-card-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s backwards;
+  animation: spin-card-in .24s cubic-bezier(.2, .9, .4, 1);
 }
 
 .spin-icon {
@@ -2958,8 +2997,8 @@ button {
 
 @keyframes spin-card-in {
   from {
-    opacity: 0;
-    transform: translateY(-0.8rem) scale(0.95);
+    opacity: .6;
+    transform: translateY(-.3rem) scale(.99);
   }
 }
 
@@ -4718,7 +4757,7 @@ button.coin-pill {
   text-align: left;
   background: linear-gradient(110deg, rgba(255, 216, 77, 0.3), rgba(255, 95, 162, 0.28));
   box-shadow: inset 0 0 0 2px rgba(255, 216, 77, 0.6);
-  animation: spin-card-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s backwards;
+  animation: spin-card-in .24s cubic-bezier(.2, .9, .4, 1);
 }
 
 .welcome > div {
@@ -4871,7 +4910,7 @@ button.coin-pill {
   -webkit-backdrop-filter: blur(5px);
   animation:
     fade-in 0.2s ease-out,
-    collapse-out 0.4s 2s ease-in forwards;
+    collapse-out .24s 1.26s ease-in forwards;
 }
 
 .collapse-stack {
@@ -4882,8 +4921,8 @@ button.coin-pill {
   transform-origin: 50% 100%;
   /* Rises into view, then gets knocked: a hard shove and a sway. */
   animation:
-    stack-in 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both,
-    knock 0.55s 0.25s ease-in-out both;
+    stack-in .23s cubic-bezier(0.2, 1.3, 0.4, 1) both,
+    knock .35s .15s ease-in-out both;
 }
 
 .cfloor {
@@ -4896,7 +4935,7 @@ button.coin-pill {
   border-radius: 0.55rem;
   background: var(--c);
   box-shadow: 0 3px 0 var(--lip);
-  animation: tumble 0.75s var(--delay) cubic-bezier(0.55, 0, 0.8, 0.45) forwards;
+  animation: tumble .5s var(--delay) cubic-bezier(0.55, 0, 0.8, 0.45) forwards;
 }
 
 .cfloor i {
@@ -4912,7 +4951,7 @@ button.coin-pill {
   font-weight: 700;
   text-transform: uppercase;
   /* Letters shake loose as the floor falls. */
-  animation: letter-loose 0.9s calc(var(--delay) + 0.15s + var(--j) * 0.03s) ease-in forwards;
+  animation: letter-loose .57s calc(var(--delay) + .1s + var(--j) * .02s) ease-in forwards;
 }
 
 .cfloor.sun {
@@ -4966,7 +5005,7 @@ button.coin-pill {
   border-radius: 0.5rem;
   background: linear-gradient(180deg, #3ddc84, #1f9d5a);
   box-shadow: 0 3px 0 #146b3d;
-  animation: ground-shake 0.4s 1.05s ease-out;
+  animation: ground-shake .28s .7s ease-out;
 }
 
 .collapse-dust {
@@ -4979,7 +5018,7 @@ button.coin-pill {
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
   opacity: 0;
   transform: translateX(-50%) scale(0.4);
-  animation: dust 1s 1.05s ease-out forwards;
+  animation: dust .68s .7s ease-out forwards;
 }
 
 @keyframes stack-in {
@@ -5062,7 +5101,7 @@ button.coin-pill {
 
 /* After the fall, the reveal card arrives. */
 .reveal.fell {
-  animation: fade-in 0.35s 2.2s ease-out backwards;
+  animation: fade-in .16s ease-out;
 }
 
 /* Results: the word that beat you, cracked and tipping off the top. */
@@ -5688,29 +5727,25 @@ button.coin-pill {
 }
 
 .continue-offer {
-  position: absolute;
-  bottom: 0.5rem;
-  left: 50%;
-  z-index: 6;
   display: grid;
+  width: min(100%, 20rem);
   justify-items: center;
-  gap: 0.3rem;
-  width: min(90%, 20rem);
-  transform: translateX(-50%);
-  animation: fade-in 0.35s 2.3s ease-out backwards;
+  gap: .5rem;
+  margin-top: .25rem;
 }
-
-.continue-offer .btn {
-  font-size: 1.15rem;
-  animation: pulse 1.4s 2.6s ease-in-out infinite;
+.continue-offer .btn { font-size: 1.12rem; }
+.continue-offer small { color: #efeaff; font-size: .86rem; }
+.continue-offer .finish-climb {
+  color: white;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 1.1rem;
+  font-weight: 600;
+  background: #ffffff1a;
+  box-shadow: inset 0 0 0 1px #ffffff4a;
 }
+.continue-offer .finish-climb:active { background: #ffffff35; }
 
-.continue-offer small {
-  color: var(--soft);
-  font-size: 0.8rem;
-}
-
-/* The coin way to carry on: quieter than the ad button. */
 .continue-offer .coin-continue {
   display: flex;
   align-items: center;
@@ -8248,6 +8283,7 @@ button.coin-pill {
 
 /* Play: Sky Climb moments (a new tier, a best passed). */
 .toast.climb {
+  height: auto;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -8257,9 +8293,21 @@ button.coin-pill {
   box-shadow: 0 4px 0 #2f86b8, 0 10px 24px rgba(20, 0, 80, 0.35);
 }
 
+.play .toast.good.big, .top-prize {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  font-size: clamp(.84rem, 4vw, 1rem);
+}
+.play .top-prize {
+  padding-inline-start: .42rem;
+  border-left: 1px solid #17335455;
+  white-space: nowrap;
+}
+.play .top-prize .icon { width: 1.24em; height: 1.24em; }
 .toast.climb .icon {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.25em;
+  height: 1.25em;
 }
 
 .word-book-prize {
@@ -8565,9 +8613,15 @@ button.coin-pill {
     height: 1.85rem;
   }
 
-  .past-day .climb {
-    height: 2.3rem;
+  .past-card.settings-card {
+    max-height: min(96dvh, 100dvh - env(safe-area-inset-top));
+    padding: .45rem .75rem calc(.65rem + env(safe-area-inset-bottom));
+    gap: .55rem;
   }
+  .past-card .month { padding: .4rem .52rem .5rem; }
+  .past-card .month header { margin-bottom: .23rem; }
+  .past-card .past-day { padding: .48rem .5rem .66rem; gap: .28rem; }
+  .past-card .past-day .climb { height: 2.3rem; margin-top: .65rem; }
 
   .past-note {
     display: none;
@@ -8635,6 +8689,13 @@ button.mday.shielded {
   border-radius: 1.2rem;
   background: rgba(255, 255, 255, 0.08);
   text-align: center;
+}
+
+@media (max-height: 600px) {
+  /* Give priority to the selected day, its state, and the price. */
+  .past-card .past-day .climb { display: none; }
+  .past-card .past-day .btn { min-height: 44px; padding-block: .48rem; }
+  .past-card .past-day h3 { font-size: 1rem; margin-top: 0; }
 }
 
 .past-day .eyebrow {

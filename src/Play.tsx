@@ -3,6 +3,7 @@ import type { RallyState } from './rally';
 import { PlayScenery } from './PlayScenery';
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { countdownText as clock } from './raceChart';
 import { guessProblem, loadLength } from './dictionary';
 import './play-polish.css';
 import './race-play.css';
@@ -59,14 +60,9 @@ const GO_FLASH = 650;
 // Examples depend only on word length. They neither inspect nor change the puzzle.
 const OPENERS: Record<number, string> = { 3: 'cat', 4: 'star', 5: 'train' };
 /** How long the falling tower plays before the missed word is revealed. */
-const COLLAPSE_MS = 2300;
+const COLLAPSE_MS = 1500;
 /** When a bonus row lands, measured from when it starts rising. */
 const BONUS_LAND_MS = 870;
-
-const clock = (ms: number) => {
-  const s = Math.ceil(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 export interface Progress {
   boards: Board[];
@@ -183,6 +179,13 @@ export function Play(props: Props) {
   // spent, or earned on a phantom floor while the game is reopening.
   const [outcome, setOutcome] = useState<Outcome | null>(() => tower ? climbReveal(boards, goal, oneShot) : null);
   const outcomeAt = useRef(0);
+  // Only live falls animate. Never put invisible buttons over the falling tower.
+  const [falling, setFalling] = useState(false);
+  useEffect(() => {
+    if (!falling) return;
+    const timer = setTimeout(() => setFalling(false), COLLAPSE_MS);
+    return () => clearTimeout(timer);
+  }, [falling]);
   const [guesses, setGuesses] = useState<string[]>(resume?.guesses ?? []);
   const [powers, setPowers] = useState<PowerUp[]>(resume?.powers ?? []);
   const [boost, setBoost] = useState<Boost>(resume?.boost ?? NO_BOOST);
@@ -208,7 +211,7 @@ export function Play(props: Props) {
   const [paused, setPaused] = useState(restored > 0 && restored < total);
   const pauseCard = useRef<HTMLDivElement>(null);
   useFocusTrap(pauseCard, paused);
-  const [duelExit, setDuelExit] = useState<'finish' | 'quit' | null>(null);
+  const [raceExit, setRaceExit] = useState<'finish' | 'quit' | 'daily' | null>(null);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(outcome === 'fell' && !!resume?.gaveUp);
   const [nudge, setNudge] = useState<{ text: string; id: number } | null>(null);
@@ -311,11 +314,11 @@ export function Play(props: Props) {
   // Changes when a new board is dealt (not when the last one ends).
   const dealt = boards.length + (outcome ? 0 : 1);
   useEffect(() => {
-    if (!freshLongWord || count > 0) return;
+    if (!freshLongWord || count > 0 || paused || draft || boost.extra) return;
     return landBonusRow(BONUS_LAND_MS, `Long word: 7th guess unlocked!`);
     // Only when a new board is dealt (or the countdown ends), not on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dealt, count === 0]);
+  }, [dealt, count === 0, freshLongWord, boost.extra]);
 
   useEffect(() => {
     if (!bonusBanner) return;
@@ -352,7 +355,7 @@ export function Play(props: Props) {
     setPaused(true);
   }
   function unpause() {
-    setDuelExit(null);
+    setRaceExit(null);
     setConfirmGiveUp(false);
     setPaused(false);
   }
@@ -453,6 +456,7 @@ export function Play(props: Props) {
     // The automatic transition and a manual action can arrive on the same frame.
     // A stale callback must never reset a live board, its draft, or its start time.
     if (!outcome || !running || expired(at)) return;
+    if (outcome === 'fell' && (falling || canContinue)) return;
     if (outcome === 'top' || outcome === 'fell') return finish();
     if (initial) {
       sfx.tap();
@@ -500,13 +504,16 @@ export function Play(props: Props) {
     if (!outcome || paused) return;
     // With a continue on offer, the climb waits for the player's choice.
     if (canContinue) return;
-    const collapse = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLLAPSE_MS;
-    const hold = { solved: SOLVED_PAUSE, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: collapse + MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
+    if (falling) return;
+    // Keep the last tile of a longer word visible through its flip. Tapping or
+    // typing still advances immediately, and the race clock never waits.
+    const solvedHold = tower ? Math.max(SOLVED_PAUSE, 320 + 90 * (answer.length - 1)) : SOLVED_PAUSE;
+    const hold = { solved: solvedHold, top: TOP_PAUSE, missed: MISSED_PAUSE, fell: MISSED_PAUSE, skipped: SKIPPED_PAUSE }[outcome];
     // Resume the celebration where it was paused, using active game time.
     const spent = timed || outcome === 'solved' ? elapsed() - outcomeAt.current : 0;
     const t = setTimeout(() => dealRef.current(), Math.max(0, hold - spent));
     return () => clearTimeout(t);
-  }, [outcome, paused]);
+  }, [outcome, paused, falling, answer.length, tower, canContinue]);
 
   useEffect(() => {
     if (!nudge) return;
@@ -576,6 +583,12 @@ export function Play(props: Props) {
     if (expired(at)) return;
     outcomeAt.current = at;
     const now = Date.now();
+    // A previous reward must not be mistaken for this word's prize.
+    clearTimeout(chestTimer.current);
+    setChest(null);
+    setClimbToast(null);
+    setBonusBanner(null);
+    setHotToast(false);
     const board: Board = { word: answer, solved, guesses: used, ms: at - boardStart.current };
     if (boardHard) board.hard = true;
     if (timed) board.at = at;
@@ -591,7 +604,6 @@ export function Play(props: Props) {
       const found = rollChest(Math.random, used === 1 || onBonus || tierTop);
       if (found) {
         board.chest = found.coins;
-        clearTimeout(chestTimer.current);
         chestTimer.current = window.setTimeout(() => {
           setChest({ ...found, id: now });
           sfx.chest(found.rarity);
@@ -627,6 +639,7 @@ export function Play(props: Props) {
     }
     if (oneShot) {
       sfx.fell();
+      setFalling(!confirmGiveUp && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       return setOutcome('fell');
     }
     sfx.missed();
@@ -748,7 +761,7 @@ export function Play(props: Props) {
 
   // Physical keyboard. The refs keep the listener pointed at the latest state.
   const pauseKeyRef = useRef(() => {});
-  pauseKeyRef.current = () => duelExit ? setDuelExit(null) : paused ? unpause() : pause();
+  pauseKeyRef.current = () => raceExit ? setRaceExit(null) : paused ? unpause() : pause();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
@@ -828,8 +841,8 @@ export function Play(props: Props) {
 
   const gem = outcome === 'solved' && !duel && props.gemDay && lastBoard.gem
     ? gemProgress(props.rally, props.gemDay, boards) : null;
-  const chestPop = chest && !nudge && !revealing && outcome !== 'solved' && (
-    <div className={`chest-pop ${chest.rarity}${outcome ? '' : ' compact'}`} key={chest.id} aria-live="polite">
+  const chestPop = chest && !nudge && !outcome && !lastCall && !climbToast && !bonusBanner && !hotToast && (
+    <div className={`chest-pop ${chest.rarity} compact`} key={chest.id} aria-live="polite">
         <Icon
           name={chest.rarity === 'jackpot' ? 'chest-jackpot' : chest.rarity === 'epic' ? 'chest-epic' : chest.rarity === 'rare' ? 'chest-rare' : 'chest'}
           className="chest-box"
@@ -839,6 +852,30 @@ export function Play(props: Props) {
           +{chest.coins} <Icon name="coin" />
         </span>
       </div>
+  );
+  const missedWord = revealing && !falling && (
+    <>
+      {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
+      {/* A fall just short of the top says so: the closest calls are the ones worth another go. */}
+      {outcome === 'fell' && !gaveUp && goal && goal - solvedCount <= 2 && (
+        <span className="so-close">{goal - solvedCount === 1 ? 'That was the final floor!' : 'One floor from the top!'}</span>
+      )}
+      <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
+      <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>
+        {[...answer].map((letter, i) => (
+          <i key={i} style={{ '--i': i } as CSSProperties}>
+            {letter}
+          </i>
+        ))}
+      </span>
+      <MeaningLine word={answer} />
+      {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">One letter away!</span>}
+      {lostCombo && (
+        <span className="combo-lost">
+          <Icon name="flame" /> Combo lost
+        </span>
+      )}
+    </>
   );
   const covered = paused || (duel && timeUp);
   const example = coaching && !guesses.length && !props.headStart && !powers.length ? OPENERS[answer.length] : undefined;
@@ -924,14 +961,14 @@ export function Play(props: Props) {
                 {props.endless && floorNow % TIER_FLOORS === 0 && !outcome && (
                   <em className="bonus-floor">
                     {' '}
-                    · <Icon name="chest-star" /> chest floor
+                    · <Icon name="chest-star" label="Chest floor" />
                   </em>
                 )}
                 {props.bonusFloor === floorNow - 1 && !outcome && <em className="bonus-floor">
                     {' '}
-                    · <Icon name="star" /> {props.personalGoal === floorNow ? 'bonus + goal' : 'bonus floor'}
+                    · <Icon name="star" /> {props.personalGoal === floorNow ? 'bonus + goal' : 'bonus'}
                   </em>}
-                {(rows > 6 || rows < 6) && <em> · {rows} guesses</em>}
+                {(rows !== 6) && <em> · {rows} guesses</em>}
               </>
             ) : (
               <>
@@ -963,7 +1000,8 @@ export function Play(props: Props) {
               <div className="toast" key={nudge.id}>{nudge.text}</div>
             ) : outcome === 'top' ? (
               <div className="toast good big">
-                <Icon name="trophy" /> {props.personalGoal === solvedCount ? 'Goal reached! Top of the tower!' : 'Top of the tower!'}
+                <Icon name="trophy" /> {props.personalGoal === solvedCount ? 'Goal reached!' : 'Top of the tower!'}
+                {chest && <span className="top-prize"><Icon name="chest" /> +{chest.coins} <Icon name="coin" /></span>}
               </div>
             ) : climbToast ? (
               <div className="toast climb" key={climbToast.id}>
@@ -999,7 +1037,7 @@ export function Play(props: Props) {
               <div className="toast reuse-tip">One left! Tap a guess to edit.</div>
             ) : null}
           </div>
-          {(!tower || (!outcome && !climbToast)) && chestPop}
+          {chestPop}
         </div>
 
         <div
@@ -1070,46 +1108,25 @@ export function Play(props: Props) {
           )}
         </div>
 
-        {outcome === 'fell' && <Collapse floors={boards.filter((b) => b.solved).map((b) => b.word)} missed={answer} />}
+        {falling && <Collapse floors={boards.filter(b => b.solved).slice(-6).map(b => b.word)} missed={answer} />}
 
-        {canContinue && (
-          <div className="continue-offer">
-            <button className="btn primary" onClick={keepClimbing}>
-              Keep climbing · <Icon name="coin" /> {CONTINUE_PRICE}
-            </button>
-            <small>{props.hotStreak ? 'Keeps your hot streak · ' : ''}Once per climb</small>
+        {missedWord && (canContinue ? (
+          <div className="reveal fell has-offer" role="group" aria-label="Climb options" aria-live="polite">
+            {missedWord}
+            <div className="continue-offer">
+              <button className="btn primary" onClick={keepClimbing}>
+                Keep climbing · <Icon name="coin" /> {CONTINUE_PRICE}
+              </button>
+              <small>{props.lengths && !props.endless ? 'Once per climb · −1 star (min 1)' : 'Once per climb'}</small>
+              <button className="finish-climb" onClick={() => finish()}>See results</button>
+            </div>
           </div>
-        )}
-
-        {revealing && (
-          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}${outcome === 'fell' && canContinue ? ' has-offer' : ''}`} onClick={dealNext} aria-live="assertive">
-            {outcome === 'fell' && <span className="reveal-title">{gaveUp ? 'You gave up' : 'The tower fell!'}</span>}
-            {/* A fall just short of the top says so: the closest calls are the ones worth another go. */}
-            {outcome === 'fell' && !gaveUp && goal && goal - solvedCount <= 2 && (
-              <span className="so-close">{goal - solvedCount === 1 ? 'So close: that was the top floor!' : 'So close: one floor from the top!'}</span>
-            )}
-            <span className="reveal-label">{outcome === 'skipped' ? 'Skipped — the word was' : 'The word was'}</span>
-            <span className="answer-tiles" style={{ '--len': answer.length } as CSSProperties} aria-label={answer}>
-              {[...answer].map((letter, i) => (
-                <i key={i} style={{ '--i': i } as CSSProperties}>
-                  {letter}
-                </i>
-              ))}
-            </span>
-            <MeaningLine word={answer} />
-            {nearMiss(answer, guesses[guesses.length - 1]) && <span className="near-miss">So close! One letter off</span>}
-            {lostCombo && (
-              <span className="combo-lost">
-                <Icon name="flame" /> Combo lost
-              </span>
-            )}
-            <span className="reveal-hint">
-              {outcome === 'fell' ? (canContinue ? 'Or tap to end the climb' : 'Tap to see your tower') : 'Tap or type to keep going'}
-            </span>
+        ) : (
+          <button className={`reveal${outcome === 'fell' ? ' fell' : ''}`} onClick={dealNext} aria-live="assertive">
+            {missedWord}
+            <span className="reveal-hint">{outcome === 'fell' ? 'Tap to see your tower' : 'Tap or type to keep going'}</span>
           </button>
-        )}
-
-        {tower && outcome && chestPop}
+        ))}
 
         {(count > 0 || showGo) && (
           <div className="countdown" aria-live="assertive">
@@ -1202,7 +1219,7 @@ export function Play(props: Props) {
         </div>
       )}
 
-      <div className="keyboard" inert={covered}>
+      <div className="keyboard" inert={covered || outcome === 'fell'}>
         {KEY_ROWS.map((row) => (
           <div className="key-row" key={row}>
             {[...row].map((k) => {
@@ -1242,17 +1259,19 @@ export function Play(props: Props) {
       {paused && (
         <div className="pause-sheet" role="dialog" aria-modal="true" aria-labelledby="pause-title">
           <div className="pause-card" ref={pauseCard}>
-            {duelExit ? (
+            {raceExit ? (
               <>
-                <h2 id="pause-title">{duelExit === 'finish' ? 'End this turn?' : 'Exit the duel?'}</h2>
+                <h2 id="pause-title">{raceExit === 'daily' ? 'End today’s race?' : raceExit === 'finish' ? 'End this turn?' : 'Exit the duel?'}</h2>
                 <p className="muted">
-                  {duelExit === 'finish'
+                  {raceExit === 'daily'
+                    ? `You have ${clock(left)} left. Ending now locks in your score of ${solvedCount} and uses today’s only race.`
+                    : raceExit === 'finish'
                     ? `You'll finish with ${solvedCount} ${solvedCount === 1 ? 'word' : 'words'} solved and give up the remaining ${clock(left)}.`
                     : 'Both turns will be lost. You can start a fresh duel from Race.'}
                 </p>
                 <button key="cancel" className="btn primary" onClick={unpause} autoFocus>Keep playing</button>
-                <button className="btn secondary" onClick={duelExit === 'finish' ? endNow : onQuit}>
-                  {duelExit === 'finish' ? 'End turn' : 'Exit duel'}
+                <button className="btn secondary" onClick={raceExit === 'quit' ? onQuit : endNow}>
+                  {raceExit === 'daily' ? 'End daily race' : raceExit === 'finish' ? 'End turn' : 'Exit duel'}
                 </button>
               </>
             ) : confirmGiveUp ? (
@@ -1269,12 +1288,8 @@ export function Play(props: Props) {
                       ? ` Your hot streak of ${props.hotStreak} ends.`
                       : ''}
                 </p>
-                <button className="btn danger" onClick={giveUp}>
-                  Give up
-                </button>
-                <button className="btn secondary" onClick={() => setConfirmGiveUp(false)}>
-                  Keep climbing
-                </button>
+                <button key="resume-climb" className="btn primary" onClick={unpause} autoFocus>Keep climbing</button>
+                <button className="btn secondary" onClick={giveUp}>Give up</button>
               </>
             ) : (
               <>
@@ -1282,7 +1297,7 @@ export function Play(props: Props) {
                 <p className="muted">
                   {timed
                     ? daily
-                      ? `Saved at ${clock(left)}. Ending now locks in your score and uses today’s only race. Finish the full race to compare times.`
+                      ? `Clock stopped at ${clock(left)}. Save your race and finish it any time today.`
                       : `Clock stopped at ${clock(left)}. The board stays hidden until you're back.`
                     : daily
                       ? 'Your climb is saved after every guess. Come back any time today.'
@@ -1304,23 +1319,18 @@ export function Play(props: Props) {
                 </button>
                 {duel ? (
                   <>
-                    <button className="btn secondary" onClick={() => setDuelExit('finish')}>End turn</button>
-                    <button className="btn link" onClick={() => setDuelExit('quit')}>Exit duel</button>
+                    <button className="btn secondary" onClick={() => setRaceExit('finish')}>End turn</button>
+                    <button className="btn link" onClick={() => setRaceExit('quit')}>Exit duel</button>
+                  </>
+                ) : timed && daily && onSave ? (
+                  <>
+                    <button className="btn secondary" onClick={onQuit}>Save &amp; leave</button>
+                    <button className="btn link danger-link" onClick={() => setRaceExit('daily')}>End race &amp; see results</button>
                   </>
                 ) : timed ? (
                   <>
-                    <button className="btn secondary" onClick={endNow}>
-                      End game &amp; see results
-                    </button>
-                    {daily && onSave ? (
-                      <button className="btn link" onClick={onQuit}>
-                        Save &amp; leave
-                      </button>
-                    ) : !daily && (
-                      <button className="btn link" onClick={onQuit}>
-                        Quit without saving
-                      </button>
-                    )}
+                    <button className="btn secondary" onClick={endNow}>End game &amp; see results</button>
+                    <button className="btn link" onClick={onQuit}>Quit without saving</button>
                   </>
                 ) : (
                   <>
@@ -1333,7 +1343,7 @@ export function Play(props: Props) {
                         End climb &amp; see results
                       </button>
                     )}
-                    {onSave && oneShot && (
+                    {onSave && oneShot && !outcome && (
                       <button className="btn link danger-link" onClick={() => setConfirmGiveUp(true)}>
                         {daily ? "Give up today's tower" : 'End climb & see results'}
                       </button>
@@ -1449,7 +1459,7 @@ function Collapse({ floors, missed }: { floors: string[]; missed: string }) {
   const stack = [...floors, missed];
   useEffect(() => {
     // The crash lands as the floors hit the ground.
-    const t = setTimeout(() => sfx.crash(), 1100);
+    const t = setTimeout(() => sfx.crash(), 720);
     return () => clearTimeout(t);
   }, []);
   return (
@@ -1472,7 +1482,7 @@ function Collapse({ floors, missed }: { floors: string[]; missed: string }) {
                     '--dx': `${side * (12 + height * 16)}px`,
                     '--fall': `calc(${height - 1} * (var(--cf-h) + 0.2rem) - ${Math.min(height - 1, 3) * 0.35}rem)`,
                     '--rot': `${side * Math.min(80, 8 + height * 11)}deg`,
-                    '--delay': `${0.75 + (stack.length - 1 - i) * 0.07}s`,
+                    '--delay': `${0.47 + (stack.length - 1 - i) * 0.05}s`,
                   } as CSSProperties
                 }
               >

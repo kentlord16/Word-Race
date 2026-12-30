@@ -353,7 +353,7 @@ export function Home(props: HomeProps) {
           standing={props.standing} onRank={props.onRank} invite={invite}>
           {saved.anytimeTower && (
             <button className="btn secondary" onClick={props.onResumeAnytime}>
-              <Icon name="flag" /> Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+              <Icon name="flag" /> {saved.anytimeTower.challenge ? 'Resume challenge' : 'Resume Anytime'} · floor {scoreOf(saved.anytimeTower).solved + 1}
             </button>
           )}
           {event}
@@ -365,7 +365,7 @@ export function Home(props: HomeProps) {
               <button className="btn secondary resume-held" onClick={props.onResumeAnytime}>
                 <Icon name="flag" />
                 <span>
-                  Continue tower · floor {scoreOf(saved.anytimeTower).solved + 1}
+                  {saved.anytimeTower.challenge ? 'Resume challenge' : 'Resume Anytime'} · floor {scoreOf(saved.anytimeTower).solved + 1}
                   {saved.anytimeTower.challenge && <small> vs {saved.anytimeTower.challenge.name || 'a friend'}</small>}
                 </span>
               </button>
@@ -387,7 +387,7 @@ export function Home(props: HomeProps) {
 
             <ClimbCard saved={saved} onClimb={props.onClimb} />
             <button className={'btn ' + (saved.anytimeTower ? 'link' : 'secondary big')} onClick={() => onStart('tower', null)}>
-              {saved.anytimeTower ? 'Start a new tower instead' : 'Start an anytime tower'}
+              {saved.anytimeTower ? 'Start a new Anytime tower' : 'Start an Anytime tower'}
             </button>
             {invite}
             {event}
@@ -562,7 +562,7 @@ function CityCard({ city, onCity, first, held }: { held?: number; city: Saved['c
           Tower City{chestReady && <span className="sr-only">, star chest full</span>}
         </strong>
         <small>
-          {held ? `Resume level ${held}` : `Level ${level}`} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
+          Level {held ?? level} · <Icon name="star" /> {Object.values(stars).reduce((a, b) => a + b, 0)}
           {streak > 0 && (
             <span role="img" aria-label={`, hot streak ${streak}`}>
               {' '}
@@ -582,7 +582,7 @@ function CityCard({ city, onCity, first, held }: { held?: number; city: Saved['c
         )}
       </span>
       {canPlay ? (
-        <span className="spin-go">PLAY</span>
+        <span className="spin-go">{held ? 'RESUME' : 'PLAY'}</span>
       ) : (
         // Out of lives: when the next one arrives.
         <span className="lives-wait">
@@ -602,12 +602,14 @@ export function DailyTowerCard({ today, tower, history, onPlay, shields, share, 
   const streak = streakOf(history, today);
   const palette = styleOf(share?.towerStyle);
   const target = !tower?.done && dailyGoal(history[today - 1]);
+  const started = !!tower && (floors > 0 || tower.guesses.length > 0 || !!tower.draft || tower.powers.length > 0);
   const powersLeft = POWER_UPS.filter((p) => !tower?.powers.includes(p.id));
+  const powerCount = powersLeft.length + (powersLeft.length === 1 ? ' power-up' : ' power-ups');
   const status = top
     ? 'You reached the top!'
     : fell
       ? `Fell on floor ${floors + 1} of ${DAILY_FLOORS}`
-      : tower && (floors > 0 || tower.guesses.length > 0)
+      : started
         ? `Floor ${floors + 1} of ${DAILY_FLOORS} · ${DAILY_LENGTHS[floors]} letters`
         : `${DAILY_FLOORS} floors · 3–${DAILY_LENGTHS[DAILY_FLOORS - 1]} letters · bonus\u00a0floor\u00a0${bonusFloorFor(today) + 1}`;
 
@@ -657,14 +659,14 @@ export function DailyTowerCard({ today, tower, history, onPlay, shields, share, 
         <>
           <div className="start-wrap">
             <button className="btn primary big" onClick={onPlay}>
-              {tower && (floors > 0 || tower.guesses.length > 0) ? 'Keep climbing' : 'Start climbing'}
+              {started ? 'Keep climbing' : 'Start climbing'}
             </button>
           </div>
-          <p className="powers-left" aria-label={`${powersLeft.length} power-ups left`}>
+          <p className="powers-left" aria-label={`${powerCount} left`}>
             {POWER_UPS.map((p) => (
               <Icon key={p.id} name={p.art} className={powersLeft.includes(p) ? '' : 'used'} />
             ))}
-            <small>{powersLeft.length === 3 ? '3 power-ups for the climb' : `${powersLeft.length} power-ups left`}</small>
+            <small>{powersLeft.length === 3 ? '3 power-ups for the climb' : `${powerCount} left`}</small>
           </p>
         </>
       ) : (
@@ -744,7 +746,7 @@ export function Week({ today, history }: { today: number; history: Record<number
           <li
             key={d}
             className={`${r?.top ? 'top' : r?.shielded ? 'shielded' : r ? 'fell' : ''}${d === today ? ' today' : ''}`}
-            aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : r.shielded ? 'kept by a shield' : `${r.floors} floors`) : 'not played'}`}
+            aria-label={`${dateOf(d).toLocaleDateString(undefined, { weekday: 'long' })}: ${r ? (r.top ? 'reached the top' : r.shielded ? 'kept by a shield' : `${r.floors} ${r.floors === 1 ? 'floor' : 'floors'}`) : 'not played'}`}
           >
             <span>{label}</span>
             <b>{r?.top ? <Check /> : r?.shielded ? <Icon name="shield" /> : r ? r.floors : '·'}</b>

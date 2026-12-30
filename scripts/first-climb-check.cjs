@@ -77,7 +77,7 @@ async function daily(browser, width) {
   const held = (await read(page)).anytimeTower;
   assert.equal(held.personalGoal, 3);
   await page.reload();
-  await page.getByRole('button', { name: /Continue tower/ }).tap();
+  await page.getByRole('button', { name: /Resume Anytime/ }).tap();
   await page.locator('.floor-meter .rival').waitFor();
   await climb(page, held.seed, 3);
   await page.locator('.toast.climb').filter({ hasText: /Goal reached/ }).waitFor();
@@ -87,7 +87,7 @@ async function daily(browser, width) {
   await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'));
   await page.reload();
   await page.locator('.daily-goal').filter({ hasText: 'floor 3' }).waitFor();
-  await page.getByRole('button', { name: /Continue tower.*floor 4/ }).waitFor();
+  await page.getByRole('button', { name: /Resume Anytime.*floor 4/ }).waitFor();
   await page.getByRole('button', { name: 'Start climbing', exact: true }).tap();
   await page.locator('.floor-meter .rival').waitFor();
   const back = await read(page);
