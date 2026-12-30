@@ -1,3 +1,4 @@
+import { readPrint, type TowerPrint } from './towerPrint';
 import { readPace, type CityPace } from './cityBreaks';
 import { type CitySave, readCitySave } from './citySave';
 import { type RescueReviews, loadReviews } from './rescueReview';
@@ -75,6 +76,7 @@ export interface Saved {
   event: EventState | null;
   /** Tower style in use (see towerStyles.ts); bought ones go in `owned`. */
   towerStyle: string;
+  towerPrint?: TowerPrint;
   /** Tile theme in use, and the ones bought. */
   theme: string;
   owned: string[];
@@ -258,6 +260,7 @@ export function load(): Saved {
       ...DEFAULTS,
       ...raw,
       cityPace: readPace(raw.cityPace),
+      towerPrint: readPrint(raw.towerPrint),
       owned: Array.isArray(raw.owned) ? raw.owned.filter((id: unknown) => typeof id === 'string') : DEFAULTS.owned,
       noAds: raw.noAds === true,
       starterPack: raw.starterPack === true,
@@ -314,6 +317,7 @@ export function save(saved: Saved) {
       ...{ name, sound, kind, minutes, best, games, solved, dailyRace, dailyTower, history, seenPowerTip },
       ...{ raceHistory, stats, badges, xp, coins, lastSpin, spinStreak, missions: saved.missions, theme: saved.theme, owned: saved.owned, shields: saved.shields, anytimeTower: saved.anytimeTower, hardMode: saved.hardMode, lastSeen: saved.lastSeen, welcomeGift: saved.welcomeGift, seenTutorial: saved.seenTutorial, haptics: saved.haptics, music: saved.music, city: saved.city },
       ...{ noAds: saved.noAds, clubUntil: saved.clubUntil, bonusSpinDay: saved.bonusSpinDay, lastInterstitial: saved.lastInterstitial, cityPace: saved.cityPace, reminders: saved.reminders, event: saved.event, starterPack: saved.starterPack, giftSent: saved.giftSent, giftCollected: saved.giftCollected, rivals: saved.rivals, installId: saved.installId, towerStyle: saved.towerStyle, reviewAsks: saved.reviewAsks, reviewAskedAt: saved.reviewAskedAt, streakAdDay: saved.streakAdDay, reminderAsks: saved.reminderAsks, reminderAskDay: saved.reminderAskDay, jar: saved.jar, book: saved.book, climb: saved.climb },
+      towerPrint: saved.towerPrint,
       rescue: saved.rescue,
       cityHeld: saved.cityHeld,
       rescueReviews: saved.rescueReviews,
@@ -321,8 +325,10 @@ export function save(saved: Saved) {
       ...{ past: saved.past, pastFree: saved.pastFree, pastTower: saved.pastTower },
     };
     replaceSave(JSON.stringify(data));
+    return true;
   } catch {
-    // Private mode or full storage: play on without saving.
+    // Private mode or full storage: play on without ads.
+    return false;
   }
 }
 

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "words": "node scripts/build-words.mjs",
     "cap": "npx --yes node@24 node_modules/@capacitor/cli/bin/capacitor",
+    "phase1:native": "node scripts/phase-one-native.mjs",
     "cap:sync": "npm run build && npm run cap -- sync",
     "ios": "npm run cap:sync && npm run cap -- open ios",
     "android": "npm run cap:sync && npm run cap -- open android"

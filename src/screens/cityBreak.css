@@ -6,25 +6,31 @@
   text-decoration: underline;
   text-underline-offset: .18em;
 }
-.city-celebration {
-  text-align: center;
+.city-win-credit {
+  display: flex;
   justify-content: center;
-  gap: 1rem;
-  min-height: 90svh;
+  align-items: center;
+  gap: .38rem;
+  color: #ffed9d;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.city-win-credit img { width: 1.5rem; }
+.city-break {
+  grid-column: 1 / -1;
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: .6rem 1rem;
+  border-radius: 1.2rem;
+  border: 1px solid #b6a8e2;
+  color: #fff;
+  background: #201945;
+  text-align: left;
   overflow-wrap: anywhere;
 }
-.city-celebration section p { font-size: 2.6rem; margin: .25rem 0; }
-.city-celebration aside {
-  display: grid;
-  justify-items: center;
-  gap: .7rem;
-  padding: 1rem;
-  background: #201945;
-  color: white;
-  border-radius: 1.5rem;
-  width: min(100%, 24rem);
-  margin: 0 auto;
-}
-.city-celebration aside small { text-transform: uppercase; letter-spacing: .12em; }
-.city-celebration a { color: #d9dcff; padding: .75rem; }
-.city-celebration button { min-height: 48px; min-width: 10rem; }
+.city-break-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.city-break-heading strong { color: #ffed9d; font-size: 1.05rem; }
+.city-break-heading .btn { width: auto; min-width: 7rem; min-height: 48px; font-size: 1rem; padding: .65rem; }
+.city-break p { margin: .55rem 0 0; line-height: 1.32; }
+.city-break a { display: inline-flex; align-items: center; min-height: 44px; color: #e3ddff; text-decoration: underline; }

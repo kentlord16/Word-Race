@@ -326,3 +326,32 @@
 @media (prefers-reduced-motion: reduce) {
   .edition-preview .tower-sample div { animation: none; }
 }
+
+.try-edition { padding: 0; width: 100%; color: #fff; }
+.try-edition span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.try-card .try-close {
+  min-width: 4.5rem;
+  min-height: 44px;
+  padding-inline: .85rem;
+  border-radius: 1.25rem;
+  background: #32197d;
+  color: #fff;
+  font-weight: 600;
+}
+.try-card .try-png, .try-card .edition-preview, .try-card .try-loading {
+  display: grid;
+  place-items: center;
+  width: min(94%, clamp(10rem, 45dvh, 18rem));
+  aspect-ratio: 4 / 5;
+  border-radius: .65rem;
+  box-shadow: 0 .4rem 1rem #1b0d5759;
+}
+.try-card p { text-align: center; margin: .25rem 0; color: #fff; }
+.try-card .share-switch button { min-width: 0; overflow-wrap: anywhere; }

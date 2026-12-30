@@ -24,3 +24,13 @@ export function cityWin(p: CityPace, day: number, now: number, lastAt: number,
     day === state.day && wins % 3 === 0 && state.shown < 2 && now - lastAt >= CITY_GAP;
   return { pace: { ...state, wins, shown: state.shown + Number(due) }, due };
 }
+
+// Reserve the longest possible break before paint. A kill or crash must never
+// shorten the cooldown, even if no dismissal callback can run.
+export const SUMMARY_MS = 1800;
+export const DISPLAY_MS = 5000;
+export const BREAK_WINDOW = SUMMARY_MS + DISPLAY_MS;
+export function canStartBreak(started: number, now: number, until: number) {
+  const elapsed = now - started;
+  return elapsed >= SUMMARY_MS && elapsed <= SUMMARY_MS + 200 && now < until;
+}
