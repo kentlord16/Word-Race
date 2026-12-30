@@ -2,7 +2,7 @@
 //  - Answers (words a round can ask for): 5 letters come from the hand-picked
 //    scripts/answers.txt; other lengths from the most common tiers of SCOWL
 //    (wordlist-english), minus plurals and scripts/blocked.txt.
-//  - Allowed guesses: a general English dictionary (an-array-of-english-words).
+//  - Allowed guesses: a general English dictionary minus exact entries in blocked-guesses.txt.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -13,7 +13,9 @@ const scowl = require('wordlist-english');
 
 export const LENGTHS = [3, 4, 5, 6, 7, 8, 9, 10];
 const words = (file) => readFileSync(new URL(file, here), 'utf8').split(/\s+/).filter(Boolean);
-const blocked = new Set(words('blocked.txt'));
+// Answer curation also excludes ordinary words that are fine as guesses.
+const blockedGuesses = new Set(words('blocked-guesses.txt'));
+const blocked = new Set([...words('blocked.txt'), ...blockedGuesses]);
 const plain = (w) => /^[a-z]+$/.test(w) && !blocked.has(w);
 const plural = (w) => w.endsWith('s') && !w.endsWith('ss');
 
@@ -45,7 +47,7 @@ for (const n of LENGTHS) {
 
 const allowed = {};
 for (const n of LENGTHS) {
-  const set = new Set(dictionary.filter((w) => w.length === n && /^[a-z]+$/.test(w)));
+  const set = new Set(dictionary.filter((w) => w.length === n && /^[a-z]+$/.test(w) && !blockedGuesses.has(w)));
   for (const w of answers[n]) set.add(w);
   allowed[n] = [...set].sort();
 }
