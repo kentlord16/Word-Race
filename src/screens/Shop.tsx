@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { MAX_SHIELDS, SHIELD_PRICE, dailyNumber } from '../game';
 import { THEMES, type Theme } from '../themes';
 import { ALL_STYLES, RALLY_STYLES, TOWER_STYLES, type TowerStyle, ownsStyle, styleOf } from '../towerStyles';
@@ -6,7 +6,9 @@ import { ALBUM_GOAL, rallyAlbum } from '../rally';
 import { type Saved } from '../store';
 import { styleSets, type StyleSet } from '../styleSets';
 import { PRODUCTS, type Product, priceOf, storeAvailable } from '../monetize';
-import { currentSponsor } from '../nativeStore';
+import { connectStore, currentSponsor } from '../nativeStore';
+import { previewTower } from '../towerPrint';
+import { usePicture } from './ShareSheet';
 import { drawFrame } from '../frames';
 import { useFocusTrap } from '../useFocusTrap';
 import { createPortal } from 'react-dom';
@@ -64,12 +66,16 @@ export function Shop({
   const [category, selectCategory] = useState<(typeof categories)[number]>(showStyles ? 'Special' : 'Towers');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TowerStyle | null>(null);
   async function purchase(p: Product) {
-    if (busy || !priceOf(p.id)) return;
+    if (busy || !priceOf(p.id) || (p.id === 'remove_ads' && !currentSponsor())) return;
     setBusy(p.id);
     setNote(null);
     try {
-      setNote(await onPurchase(p) ? 'Yours to keep. Choose Use style whenever you’re ready.' : 'Purchase not completed.');
+      const purchased = await onPurchase(p);
+      setNote(purchased ? 'Yours to keep. Choose Use style whenever you’re ready.' :
+        'Purchase unconfirmed. If you were charged, use Restore purchases.');
+      if (!purchased) await connectStore();
     } finally {
       setBusy(null);
     }
@@ -158,7 +164,8 @@ export function Shop({
       )}
       {category === 'Special' && (
         <section className="special-styles" aria-label="Special tower styles">
-          <p>Each tower comes with a matching share frame.</p>
+          <p>Try a tower and its matching share frame. Your score stays the same.</p>
+          {preview && <StylePreview saved={saved} initial={preview} onClose={() => setPreview(null)} />}
           {PRODUCTS.map(p => {
             const style = styleOf(p.style);
             const owned = ownsStyle(saved.owned, style);
@@ -167,10 +174,14 @@ export function Shop({
             const price = removal && (!currentSponsor() || saved.clubUntil > Date.now()) ? undefined : priceOf(p.id);
             return (
               <article key={p.id} className={'edition ' + p.style}>
-                <FramePreview style={style} />
+                <button type="button" className="try-edition" aria-haspopup="dialog"
+                  aria-label={`Preview ${style.name}`} onClick={() => setPreview(style)}>
+                  <FramePreview style={style} />
+                  <span>Preview</span>
+                </button>
                 <div className="edition-info">
                   <h2>{removal && !owned && price ? p.name : style.name}</h2>
-                  <p>{removal && !owned && price ? p.blurb : style.blurb}</p>
+                  <p>{!owned && price ? p.blurb : style.blurb}</p>
                   {owned ? equipped ? <strong><Check /> In use</strong> :
                     <button className="btn secondary" onClick={() => onEquipStyle(style)}>Use style</button>
                     : price ? (
@@ -194,6 +205,42 @@ export function Shop({
       )}
       {tabs}
     </main>
+  );
+}
+
+function StylePreview({ saved, initial, onClose }: { saved: Saved; initial: TowerStyle; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [style, select] = useState(initial);
+  const { result, sample } = useMemo(() => previewTower(saved), [saved.towerPrint, saved.dailyTower]);
+  const request = useMemo(() => ({
+    result, options: { name: sample ? '' : saved.name, palette: style },
+  }), [result, style, sample, saved.name]);
+  const picture = usePicture(request);
+  useFocusTrap(panel, true, onClose);
+  const base = styleOf(saved.towerStyle);
+  const compare = PRODUCTS.some(p => p.style === base.id) ? TOWER_STYLES[0] : base;
+  const styles = [compare, ...PRODUCTS.map(p => styleOf(p.style))];
+  return createPortal(
+    <div className="pause-sheet share-sheet" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="try-title" className="pause-card try-card">
+        <header>
+          <h2 id="try-title">{sample ? 'Sample tower' : 'Your last tower'}</h2>
+          <button autoFocus className="try-close" onClick={onClose}>Done</button>
+        </header>
+        <div className="share-stage">
+          {picture ? <img className="try-png" src={picture.src} alt={`${style.name} share card`} /> :
+            picture === null ? <FramePreview style={style} /> : <div className="try-loading">Drawing tower…</div>}
+        </div>
+        <p role="status">{style.name} · {picture === null ? 'Sample only' : 'Preview only'}</p>
+        <div className="share-switch" role="group" aria-label="Compare tower styles">
+          {styles.map((s, i) => (
+            <button key={s.id} aria-pressed={style.id === s.id} onClick={() => select(s)}>
+              {i === 0 ? (compare === base ? 'Current' : 'Rainbow') : i === 1 ? 'Midnight' : 'Firefly'}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>, document.body,
   );
 }
 
