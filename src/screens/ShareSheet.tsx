@@ -22,7 +22,7 @@ interface ShareSheetProps extends ShareDetails {
 type Picture = { blob: Blob; src: string };
 
 /** Draw before the tap. iOS needs navigator.share called in the tap handler itself. */
-export function usePicture(request: { result: Result; options: ShareDetails & { palette?: TowerStyle } }) {
+function usePicture(request: { result: Result; options: ShareDetails & { palette?: TowerStyle } }) {
   const [rendered, setRendered] = useState<{ request: typeof request; picture: Picture | null }>();
   useEffect(() => {
     let live = true;

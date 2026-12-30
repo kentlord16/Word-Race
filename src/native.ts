@@ -60,7 +60,7 @@ async function initBackButton() {
   // (both answer Escape), then leave a screen like the browser's back would, and
   // close the app from the home screen.
   await App.addListener('backButton', ({ canGoBack }) => {
-    if (document.querySelector('[aria-modal="true"], main.play, .city-break')) {
+    if (document.querySelector('[aria-modal="true"], main.play')) {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     } else if (canGoBack) history.back();
     else void App.exitApp();

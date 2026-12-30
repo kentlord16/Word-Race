@@ -109,7 +109,6 @@ interface CityProps {
   /** The map has shown this level unlocking. */
   onShown: (n: number) => void;
   onBuyLives: () => void;
-  removePrice?: string;
   onRemoveAds?: () => void;
   /** Out of lives: Sky Climb needs none. */
   onClimb?: () => void;
@@ -125,7 +124,7 @@ const tint = (hex: string, alpha: number) => {
 };
 
 /** Tower City: the level map, climbing upward, district by district. */
-export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, removePrice, onRemoveAds, onClimb, onGift, tabs }: CityProps) {
+export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBuyUnlimited, onStarChest, onRemoveAds, onClimb, onGift, tabs }: CityProps) {
   const now = useNow();
   const unlocked = unlockedLevel(saved.city.stars);
   const totalStars = starTotal(saved.city.stars);
@@ -201,7 +200,7 @@ export function City({ saved, openLevel, held, onPlay, onShown, onBuyLives, onBu
         onDetails={() => setOpen(primary)}
         onPlay={() => onPlay(primary, false)}
       />
-      {removePrice && onRemoveAds && <button className="city-no-ads" onClick={onRemoveAds}>Remove ads · {removePrice}</button>}
+      {onRemoveAds && <button className="city-no-ads" onClick={onRemoveAds}>Remove Ads Forever</button>}
       <CityPath scores={saved.city.stars} name={saved.name} unlocked={unlocked} fresh={fresh} onSelect={setOpen} />
       {open !== null && (
         <LevelSheet

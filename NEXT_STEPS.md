@@ -1,9 +1,5 @@
 # Next steps (handoff notes)
 
-## Monetization implementation phase 1
-
-“Delete monetization implementation phase 1” means restore the [ad-free checkpoint](docs/launch-commerce.md#delete-monetization-implementation-phase-1), keeping player progress and unrelated later work. The web game and ordinary builds remain ad-free.
-
 ## Launch commerce update
 
 [Current launch rules](docs/launch-commerce.md) replace older notes about ad networks, reward ads, paid coins, subscriptions and first-game experiments. Prior build notes below are historical. Keep public release and live commerce disabled until the owner authorizes them.

@@ -1,8 +1,8 @@
 export const OFFERS = [
   { id: 'remove_ads', name: 'Remove Ads Forever', style: 'tower-midnight', usPrice: '$4.99',
-    blurb: 'End City ad breaks forever. Includes Midnight Skyline and its matching share frame. No subscription.' },
+    blurb: 'No more ad breaks. Includes Midnight Skyline and its matching share frame.' },
   { id: 'firefly', name: 'Firefly', style: 'tower-firefly', usPrice: '$1.99',
-    blurb: 'A twilight tower and glowing share frame. Appearance only. Ad breaks stay the same.' },
+    blurb: 'A twilight tower and a glowing frame for your results. Appearance only.' },
 ] as const;
 export type Product = typeof OFFERS[number];
 export type ProductId = Product['id'];

@@ -1,4 +1,3 @@
-import { printOf } from './towerPrint';
 import { addMisses } from './rescue';
 import { gemProgress } from './gems';
 import { settleRally } from './rally';
@@ -85,7 +84,6 @@ export function settleGame(saved: Saved, result: Result, from: Challenge | null,
   const stake = saved.city.stake ?? 0;
   const next: Saved = {
     ...saved,
-    ...(result.kind === 'tower' && { towerPrint: printOf(result) }),
     ...(levelN && {
       cityHeld: null,
       city: {

@@ -76,7 +76,7 @@ import {
   track,
 } from './monetize';
 import { grant } from './editions';
-import { BREAK_WINDOW, cityWin, playDay } from './cityBreaks';
+import { cityWin, playDay } from './cityBreaks';
 import { connectStore, currentSponsor, type Sponsor } from './nativeStore';
 import { CityBreak } from './screens/CityBreak';
 import { syncGameCenter } from './gameCenter';
@@ -102,14 +102,12 @@ import { createPortal } from 'react-dom';
 import { monthProgress, pastCost, pastToClimb } from './past';
 import { PastSheet } from './screens/PastTowers';
 
-type CityPlacement = Sponsor & { started: number; day: number };
-
 type Screen =
   | { name: 'duel' }
   | { name: 'home' }
   | { name: 'play'; personalGoal?: number; kind: Kind; seed: string; minutes: Minutes | null; challenge: Challenge | null; daily?: number; past?: number; level?: number; free?: boolean; boosted?: boolean; endless?: boolean }
   | { name: 'city'; open?: number }
-  | { name: 'done'; opponent?: ReturnType<typeof opponentFor>; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; sponsor?: CityPlacement; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
+  | { name: 'done'; opponent?: ReturnType<typeof opponentFor>; personalGoal?: number; result: Result; challenge: Challenge | null; newBest: boolean; best?: Score; badges: Badge[]; xp: XpGain; xpBefore: number; coins: CoinGain; completed: number[]; event: { before: number; points: number; bonus: number }; sponsor?: Sponsor; fresh: string[]; bookSize: number; bookPages: number[]; streakPrize?: StreakPrize; fullMonth?: boolean; hot?: { streak: number; lost: number }; chest?: { before: number; after: number; opened: number } }
   | { name: 'badges' }
   | { name: 'rewards' }
   | { name: 'shop'; styles?: boolean };
@@ -171,25 +169,17 @@ export function App() {
 
   // Pick up Tower Club renewals the store has charged for since the last visit.
   useEffect(() => {
-    const sync = async () => {
-      if (!isNative() || document.hidden) return;
-      const ids = await connectStore();
-      if (!storeAvailable()) return;
-      const expiry = await clubExpiry();
-      setSaved(s => {
-        const next = grant(s, ids ?? []);
-        const months = expiry ? clubMonthsOwed(next.clubUntil, expiry, Date.now()) : 0;
-        return months && expiry ? grantClub(next, months, expiry) : { ...next };
+    void connectStore().then((ids) => {
+      if (ids) setSaved(s => ({ ...grant(s, ids) }));
+      return clubExpiry();
+    }).then((expiry) => {
+      if (!expiry) return;
+      setSaved((s) => {
+        const months = clubMonthsOwed(s.clubUntil, expiry, Date.now());
+        return months ? grantClub(s, months, expiry) : s;
       });
-    };
-    void sync();
-    document.addEventListener('visibilitychange', sync);
-    window.addEventListener('online', sync);
+    });
     track('app_open', { games: saved.games, streak: streakOf(saved.history, dailyNumber()), native: isNative() });
-    return () => {
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('online', sync);
-    };
   }, []);
   const [ranking, setRanking] = useState<{ day: number; standing: Standing }>();
   const onRank = (day: number, standing: Standing) => setRanking({ day, standing });
@@ -532,19 +522,15 @@ export function App() {
     });
     const settledAt = Date.now();
     const { updated: next, summary, cleared, won, dailyTower } = settleGame(saved, result, from, today, settledAt, freeLevel);
-    let sponsor: CityPlacement | undefined;
-    if (cleared && result.kind === 'tower' && result.level && !from && !result.daily && !result.past && !result.endless) {
+    let sponsor: Sponsor | undefined;
+    if (cleared && result.level && !from && !result.daily && !result.past && !result.endless) {
       const ready = document.visibilityState === 'visible' && priceOf('remove_ads') ? currentSponsor() : undefined;
-      const day = dailyNumber();
-      const decision = cityWin(saved.cityPace, day, settledAt, saved.lastInterstitial,
-        hasNoAds(saved) || freeLevel || unlimitedLives(saved.city, settledAt),
-        !!ready && ready.until >= settledAt + BREAK_WINDOW);
+      const decision = cityWin(saved.cityPace, dailyNumber(), settledAt, saved.lastInterstitial,
+        hasNoAds(saved) || freeLevel || unlimitedLives(saved.city, settledAt), !!ready);
       next.cityPace = decision.pace;
-      if (decision.due && ready) {
-        // Persist all earned progress and a conservative reservation before
-        // showing any commercial content. A failed write skips this break.
-        next.lastInterstitial = settledAt + BREAK_WINDOW;
-        if (save(next)) sponsor = { ...ready, started: settledAt, day };
+      if (decision.due) {
+        sponsor = ready;
+        next.lastInterstitial = settledAt;
       }
     }
     const { bookPages, streakPrize, newBest } = summary;
@@ -750,21 +736,17 @@ export function App() {
 
   if (screen.name === 'done') {
     const { result } = screen;
-    const ad = screen.sponsor;
-    const cityBreak = ad && result.level ? (
-      <CityBreak sponsor={ad} started={ad.started}
-        eligible={() => !hasNoAds(currentSave.current) && !!priceOf('remove_ads') &&
-          dailyNumber() === ad.day && !unlimitedLives(currentSave.current.city, Date.now()) &&
-          currentSponsor()?.brand === ad.brand}
-        onClose={(shown) => {
+    if (screen.sponsor && result.level) {
+      return <CityBreak sponsor={screen.sponsor} level={result.level} stars={result.stars ?? 0}
+        coins={screen.coins.total} started={saved.lastInterstitial} onClose={(shown) => {
           if (shown) {
             const at = Date.now();
             setSaved(s => ({ ...s, lastInterstitial: at, cityPace: { ...s.cityPace, seen: true } }));
             track('ad_interstitial', { level: result.level });
           }
           setScreen(s => s === screen ? { ...screen, sponsor: undefined } : s);
-        }} />
-    ) : null;
+        }} />;
+    }
     const aim = nextGoal(result, !!saved.anytimeTower || !!screen.challenge);
     // After collecting a stamp, the other mode is one tap away. Never
     // spend a City life or replace a held game to finish the pair.
@@ -789,7 +771,6 @@ export function App() {
         {pastLayer}
         <Done
           {...screen}
-          cityBreak={cityBreak}
           dailyPair={result.daily === today ? dailyPair : undefined}
           rescue={saved.rescue}
           onRescued={word => setSaved(s => ({ ...s, rescue: removeRescue(s.rescue, word), rescueReviews: recordRescue(s.rescueReviews, word, dailyNumber()) }))}
@@ -881,8 +862,8 @@ export function App() {
         onPlay={startLevel}
         onShown={(n) => setSaved((s) => ({ ...s, city: { ...s.city, shown: Math.max(n, s.city.shown ?? 0) } }))}
         onGift={sendGift}
-        removePrice={saved.cityPace.seen && !hasNoAds(saved) && currentSponsor() ? priceOf('remove_ads') : undefined}
-        onRemoveAds={() => setScreen({ name: 'shop', styles: true })}
+        onRemoveAds={saved.cityPace.seen && !hasNoAds(saved) && currentSponsor() && priceOf('remove_ads')
+          ? () => setScreen({ name: 'shop', styles: true }) : undefined}
         onBuyLives={() => {
           if (saved.coins < LIFE_PRICE) return;
           sfx.power();
@@ -939,12 +920,7 @@ export function App() {
         onRestore={() => restoreInto(setSaved)}
         onPurchase={async (p) => {
           if (saved.owned.includes(p.style) || (p.id === 'remove_ads' && (hasNoAds(saved) || !currentSponsor()))) return false;
-          if (!(await buy(p.id))) {
-            // A store can finish a payment after its sheet has closed.
-            const ids = await connectStore();
-            if (ids) setSaved(s => grant(s, ids));
-            return !!ids?.includes(p.id);
-          }
+          if (!(await buy(p.id))) return false;
           sfx.chest('jackpot');
           setSaved((s) => grant(s, [p.id]));
           return true;

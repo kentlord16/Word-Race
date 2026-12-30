@@ -37,7 +37,6 @@ import { Icon } from '../Icon';
 import './results.css';
 
 export interface DoneProps extends RankingProps, RescueProps {
-  cityBreak?: ReactNode;
   rally: RallyState | null;
   onClaimRally: () => void;
   opponent?: RaceOpponent;
@@ -173,11 +172,9 @@ export function Done(props: DoneProps) {
 
   // Enter plays again — but not in the first moments, when a player still
   // typing as the clock hit zero would skip straight past their score.
-  const inBreak = !!props.cityBreak;
   const againRef = useRef(onAgain);
   againRef.current = onAgain;
   useEffect(() => {
-    if (inBreak) return;
     const readyAt = Date.now() + 1500;
     const onKey = (e: KeyboardEvent) => {
       const busy = e.target instanceof Element && !!e.target.closest('.rescue, button, input, textarea, summary, [role=button], [role=dialog]');
@@ -188,7 +185,7 @@ export function Done(props: DoneProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [inBreak]);
+  }, []);
 
   function creditShare() {
     const earned = props.onShared();
@@ -211,11 +208,11 @@ export function Done(props: DoneProps) {
 
   return (
     <main className={`screen done ${result.kind}${tower && !top ? ' fell' : ''}`}>
-      {!inBreak && <button className="icon-btn home-btn" onClick={onHome} aria-label={result.level ? 'Back to Tower City' : 'Home'}>
+      <button className="icon-btn home-btn" onClick={onHome} aria-label={result.level ? 'Back to Tower City' : 'Home'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5" />
         </svg>
-      </button>}
+      </button>
       {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0 || (endless && newBest)) && <Confetti big={top || (endless && newBest)} />}
       <div className="result-layout">
         <div className="result-round">
@@ -249,9 +246,6 @@ export function Done(props: DoneProps) {
               )}
             </div>
           </div>
-          {inBreak && <div className="city-win-credit" role="status" aria-label={`Level ${result.level} saved. ${result.stars} stars, ${props.coins.total} coins.`}>
-            +{props.coins.total} <Icon name="coin" label="coins" /> · Saved
-          </div>}
           {challenge && tower && (
             <div className="versus">
               <div className={versus >= 0 ? 'lead' : ''}>
@@ -276,7 +270,7 @@ export function Done(props: DoneProps) {
           )}
           {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
           {tower ? (
-            <TowerView locked={inBreak} boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} palette={props.towerStyle}>
+            <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} palette={props.towerStyle}>
               {review}
             </TowerView>
           ) : (
@@ -288,7 +282,7 @@ export function Done(props: DoneProps) {
             </>
           )}
         </div>
-        <div className="result-extras" inert={inBreak}>
+        <div className="result-extras">
           {result.daily === props.today && <Friends result={result} name={name} onShare={rival => setSharing(rival ?? true)} />}
           {result.level && top && result.level % LEVELS_PER_DISTRICT === 0 && result.level < LEVEL_COUNT && <DistrictUnlocked first={result.level + 1} />}
           {showGoals(props.games) && props.hot && (top || props.hot.lost > 0) && <HotLine {...props.hot} />}
@@ -370,23 +364,21 @@ export function Done(props: DoneProps) {
 
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
-        {props.cityBreak ?? <>
-          {props.aim ? (
-            <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
-          ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
-          <button className="btn primary play-next" onClick={onAgain}>
-            {againLabel}
-            {againLives && (
-              <span className="cost-chip">
-                <Icon name="heart" label={againLives === 1 ? '1 life' : 'unlimited lives'} />
-                {againLives}
-              </span>
-            )}
-          </button>
-          <button className="btn secondary" onClick={() => setSharing(true)}>
-            {challenge && !challenge.random ? 'Send your score back' : tower ? 'Share my tower' : 'Share my race'}
-          </button>
-        </>}
+        {props.aim ? (
+          <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
+        ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
+        <button className="btn primary play-next" onClick={onAgain}>
+          {againLabel}
+          {againLives && (
+            <span className="cost-chip">
+              <Icon name="heart" label={againLives === 1 ? '1 life' : 'unlimited lives'} />
+              {againLives}
+            </span>
+          )}
+        </button>
+        <button className="btn secondary" onClick={() => setSharing(true)}>
+          {challenge && !challenge.random ? 'Send your score back' : tower ? 'Share my tower' : 'Share my race'}
+        </button>
       </div>
 
     </main>
@@ -661,7 +653,6 @@ export function TowerView({
   goal,
   endless = false,
   cheer = false,
-  locked = false,
   children,
   palette,
 }: {
@@ -671,7 +662,6 @@ export function TowerView({
   endless?: boolean;
   /** Brix cheers even though it fell (a Sky Climb's new best). */
   cheer?: boolean;
-  locked?: boolean;
   children?: ReactNode;
   palette?: TowerStyle;
 }) {
@@ -709,7 +699,7 @@ export function TowerView({
     </p>
   );
   return (
-    <section inert={locked} className={topped ? 'tower-view topped' : 'tower-view'} aria-label="Your tower">
+    <section className={topped ? 'tower-view topped' : 'tower-view'} aria-label="Your tower">
       {fellOn && meaning}
       {!topped && children}
       {shown
