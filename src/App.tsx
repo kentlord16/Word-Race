@@ -939,7 +939,12 @@ export function App() {
         onRestore={() => restoreInto(setSaved)}
         onPurchase={async (p) => {
           if (saved.owned.includes(p.style) || (p.id === 'remove_ads' && (hasNoAds(saved) || !currentSponsor()))) return false;
-          if (!(await buy(p.id))) return false;
+          if (!(await buy(p.id))) {
+            // A store can finish a payment after its sheet has closed.
+            const ids = await connectStore();
+            if (ids) setSaved(s => grant(s, ids));
+            return !!ids?.includes(p.id);
+          }
           sfx.chest('jackpot');
           setSaved((s) => grant(s, [p.id]));
           return true;

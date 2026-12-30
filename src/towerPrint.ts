@@ -19,7 +19,7 @@ export function printOf(r: Result): TowerPrint {
   return {
     widths: r.boards.filter(b => b.solved).map(b => b.word.length),
     fallen: r.boards.find(b => !b.solved && !b.forgiven)?.word.length,
-    goal: r.floors?.length, daily: r.daily, past: r.past, level: r.level,
+    goal: r.endless ? undefined : r.floors?.length, daily: r.daily, past: r.past, level: r.level,
     stars: r.stars, endless: !!r.endless, aided: !!r.powers.length,
     continued: r.boards.some(b => b.forgiven),
   };

@@ -19,10 +19,11 @@ export function CityBreak({ sponsor, started, eligible, onClose }: {
     callbacks.current.onClose(visible);
   };
   useLayoutEffect(() => {
-    if (!visible) return;
     const box = button.current?.getBoundingClientRect();
     const score = document.querySelector('.city-win-credit')?.getBoundingClientRect();
-    if (!box || !score || score.top < 0 || score.bottom > box.top ||
+    const panel = button.current?.closest('aside')?.getBoundingClientRect();
+    if (!box || !score || !panel || score.top < 0 || score.bottom > panel.top ||
+        panel.bottom > window.innerHeight + 1 || box.left < 0 || box.right > window.innerWidth ||
         box.bottom > window.innerHeight || !callbacks.current.eligible() || document.hidden) {
       // A compact/zoomed screen must never obscure the result or exit.
       if (!closed.current) {
@@ -31,7 +32,7 @@ export function CityBreak({ sponsor, started, eligible, onClose }: {
       }
       return;
     }
-    button.current?.focus({ preventScroll: true });
+    if (visible) button.current?.focus({ preventScroll: true });
   }, [visible]);
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export function CityBreak({ sponsor, started, eligible, onClose }: {
     document.addEventListener('visibilitychange', hidden);
     window.addEventListener('pagehide', finish);
     window.addEventListener('keydown', key);
+    window.addEventListener('offline', finish);
     window.addEventListener('resize', finish);
     window.addEventListener('scroll', finish);
     return () => {
@@ -58,6 +60,7 @@ export function CityBreak({ sponsor, started, eligible, onClose }: {
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('pagehide', finish);
       window.removeEventListener('keydown', key);
+      window.removeEventListener('offline', finish);
       window.removeEventListener('resize', finish);
       window.removeEventListener('scroll', finish);
     };

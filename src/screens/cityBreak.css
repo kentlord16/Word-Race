@@ -17,6 +17,9 @@
 }
 .city-win-credit img { width: 1.5rem; }
 .city-break {
+  grid-column: 1 / -1;
+  min-width: 0;
+  box-sizing: border-box;
   width: 100%;
   padding: .6rem 1rem;
   border-radius: 1.2rem;

@@ -28,7 +28,8 @@ async function start() {
   const platform = Capacitor.getPlatform();
   if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('Purchases')) return null;
   const apiKey = platform === 'ios' ? env.VITE_RC_IOS : env.VITE_RC_ANDROID;
-  if (!apiKey) return null;
+  const prefix = platform === 'ios' ? 'appl_' : platform === 'android' ? 'goog_' : null;
+  if (!prefix || !apiKey || !(apiKey.startsWith(prefix) || apiKey.startsWith('test_'))) return null;
   if (!session) {
     const plugin = registerPlugin<PurchasesBridge>('Purchases');
     await plugin.configure({ apiKey });

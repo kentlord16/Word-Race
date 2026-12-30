@@ -6,7 +6,7 @@ import { ALBUM_GOAL, rallyAlbum } from '../rally';
 import { type Saved } from '../store';
 import { styleSets, type StyleSet } from '../styleSets';
 import { PRODUCTS, type Product, priceOf, storeAvailable } from '../monetize';
-import { connectStore, currentSponsor } from '../nativeStore';
+import { currentSponsor } from '../nativeStore';
 import { previewTower } from '../towerPrint';
 import { usePicture } from './ShareSheet';
 import { drawFrame } from '../frames';
@@ -75,7 +75,6 @@ export function Shop({
       const purchased = await onPurchase(p);
       setNote(purchased ? 'Yours to keep. Choose Use style whenever you’re ready.' :
         'Purchase unconfirmed. If you were charged, use Restore purchases.');
-      if (!purchased) await connectStore();
     } finally {
       setBusy(null);
     }
@@ -171,7 +170,7 @@ export function Shop({
             const owned = ownsStyle(saved.owned, style);
             const equipped = saved.towerStyle === p.style;
             const removal = p.id === 'remove_ads';
-            const price = removal && (!currentSponsor() || saved.clubUntil > Date.now()) ? undefined : priceOf(p.id);
+            const price = removal && (!currentSponsor() || saved.noAds || saved.clubUntil > Date.now()) ? undefined : priceOf(p.id);
             return (
               <article key={p.id} className={'edition ' + p.style}>
                 <button type="button" className="try-edition" aria-haspopup="dialog"

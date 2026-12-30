@@ -218,7 +218,7 @@ export function Done(props: DoneProps) {
       </button>}
       {score.solved > 0 && versus >= 0 && (!tower || top || versus > 0 || (endless && newBest)) && <Confetti big={top || (endless && newBest)} />}
       <div className="result-layout">
-        <div className="result-round" inert={inBreak}>
+        <div className="result-round">
           <h1 className={celebrate ? 'eyebrow victory' : 'eyebrow'}><span>{headline}</span></h1>
           {result.level && top && (
             <div className="level-stars" role="img" aria-label={`${result.stars} of 3 stars`}>
@@ -249,7 +249,7 @@ export function Done(props: DoneProps) {
               )}
             </div>
           </div>
-          {inBreak && <div className="city-win-credit" role="status">
+          {inBreak && <div className="city-win-credit" role="status" aria-label={`Level ${result.level} saved. ${result.stars} stars, ${props.coins.total} coins.`}>
             +{props.coins.total} <Icon name="coin" label="coins" /> · Saved
           </div>}
           {challenge && tower && (
@@ -276,7 +276,7 @@ export function Done(props: DoneProps) {
           )}
           {moment && <p className="climb-moment"><Icon name="star" /> {moment}</p>}
           {tower ? (
-            <TowerView boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} palette={props.towerStyle}>
+            <TowerView locked={inBreak} boards={result.boards} goal={endless ? undefined : goal} endless={endless} cheer={endless && newBest} palette={props.towerStyle}>
               {review}
             </TowerView>
           ) : (
@@ -371,21 +371,21 @@ export function Done(props: DoneProps) {
       {/* Always in reach: the next game, and the brag. */}
       <div className="actions sticky">
         {props.cityBreak ?? <>
-        {props.aim ? (
-          <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
-        ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
-        <button className="btn primary play-next" onClick={onAgain}>
-          {againLabel}
-          {againLives && (
-            <span className="cost-chip">
-              <Icon name="heart" label={againLives === 1 ? '1 life' : 'unlimited lives'} />
-              {againLives}
-            </span>
-          )}
-        </button>
-        <button className="btn secondary" onClick={() => setSharing(true)}>
-          {challenge && !challenge.random ? 'Send your score back' : tower ? 'Share my tower' : 'Share my race'}
-        </button>
+          {props.aim ? (
+            <p className="next-attempt"><Icon name="flag" /> New tower · your streak won’t change</p>
+          ) : showGoals(props.games) ? <NextMission state={props.missions} /> : null}
+          <button className="btn primary play-next" onClick={onAgain}>
+            {againLabel}
+            {againLives && (
+              <span className="cost-chip">
+                <Icon name="heart" label={againLives === 1 ? '1 life' : 'unlimited lives'} />
+                {againLives}
+              </span>
+            )}
+          </button>
+          <button className="btn secondary" onClick={() => setSharing(true)}>
+            {challenge && !challenge.random ? 'Send your score back' : tower ? 'Share my tower' : 'Share my race'}
+          </button>
         </>}
       </div>
 
@@ -661,6 +661,7 @@ export function TowerView({
   goal,
   endless = false,
   cheer = false,
+  locked = false,
   children,
   palette,
 }: {
@@ -670,6 +671,7 @@ export function TowerView({
   endless?: boolean;
   /** Brix cheers even though it fell (a Sky Climb's new best). */
   cheer?: boolean;
+  locked?: boolean;
   children?: ReactNode;
   palette?: TowerStyle;
 }) {
@@ -707,7 +709,7 @@ export function TowerView({
     </p>
   );
   return (
-    <section className={topped ? 'tower-view topped' : 'tower-view'} aria-label="Your tower">
+    <section inert={locked} className={topped ? 'tower-view topped' : 'tower-view'} aria-label="Your tower">
       {fellOn && meaning}
       {!topped && children}
       {shown
